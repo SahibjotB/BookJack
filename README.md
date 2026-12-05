@@ -2,7 +2,7 @@
 
 A free blackjack game about counting cards as a team. Play money only. Live at bookjack.ca.
 
-Story: Jack, named after the game by his late grandfather Walt, is kidnapped on vacation in Mexico and promises a cartel boss he can beat his casinos by counting cards. In every city an old-timer remembers Walt. See `STORY.md`.
+Story: Jack, named after the game by his late grandfather Walt, wins big counting cards at a casino in Mexico that a cartel boss owns. The boss recognises him as the grandson of his old partner and makes him the lead man on his casino heists. In every city an old-timer remembers Walt. See `STORY.md`.
 
 The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting on a deck of cards.
 
@@ -16,12 +16,14 @@ The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting
 - Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle
 - Full assist (exact count on every table, real odds from the cards left, book moves), Practice and Pro modes. Level 1 and the first casino have no tests
 - Deal speed 1x, 2x, 4x
-- Title screen with three save files. The prologue starts at the resort, with illustrated scenes behind the story text (resort, taxi, the road, a cell, the boss's office, La Perla, and one for each city) Story scenes play in a text box along the bottom: click or press Space to go on
+- Title screen with three save files. The prologue starts at the resort and puts you straight at a La Perla table at a true count of +12, with every card in the shoe remembered and the exact win chance of each move shown. Then the kidnapping, with illustrated scenes behind the story text (resort, taxi, the road, a cell, the boss's office, La Perla, and one for each city) Story scenes play in a text box along the bottom: click or press Space to go on
 - Casino floor: a 2D map of six tables with the exact count, live hands and the best bet at each; click a table to sit
 - The first night follows Grandpa's six rules: the book, card values, running and true count, the crew, and betting the count. Then the story skips six weeks to the $250,000 and Don Severo's $100,000 for your own team
 - Photographic memory: the odds panel uses every card you have seen from the shoe, plus the count for cards dealt before you sat. It never peeks at the real shoe
-- New crew as you rank up: Valeria (heat builds slower), El Profe (spots a fourth table), Los Cuervos (casinos forget you faster), El Silencio (back-offs end quietly)
-- Jack's office menu after the first night: casinos, crew, businesses that pay out every night, Grandpa Walt's story, and settings
+- Skip to a signal: deal real rounds at the other tables, fast, until a spotter signals
+- Skills: one point per rank, for things like teaching the crew your memory, insurance sense and sharper signals
+- New crew as you rank up: Valeria (heat builds slower), Lucía (a croupier with a memory like yours), El Profe (spots a fourth table), Los Cuervos (casinos forget you faster), El Silencio (back-offs end quietly)
+- Jack's office menu after the first night: casinos, crew, skills, businesses that pay out every night, Grandpa Walt's story, and settings
 - Built for phones: small and large screens, portrait and landscape, with large tap targets
 - Five casinos across Mexico (Puerto Ámbar, Tijuana, Monterrey, Mazatlán, Mexico City). Each one keeps its own heat, which cools while you play elsewhere. Getting backed off, and side bets (21+3, Perfect Pairs)
 

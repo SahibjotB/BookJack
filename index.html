@@ -51,7 +51,7 @@ p{margin:0}
 /* layout */
 main{flex:1;min-height:0;padding:10px max(2.4vw,14px) 12px;max-width:1400px;width:100%;margin:0 auto}
 .play{display:grid;height:100%;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"crew rail" "felt rail" "dock rail";gap:10px 16px}
-.crew{grid-area:crew;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.crew{grid-area:crew;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
 .crew .tm .av{width:32px;height:32px}
 .crew .tm .nm{font-size:11px}
 .tm .openav{background:none;border:2px dashed #ffffff55;box-sizing:border-box}
@@ -198,6 +198,22 @@ main{flex:1;min-height:0;padding:10px max(2.4vw,14px) 12px;max-width:1400px;widt
 .orow b{font:800 14px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums}
 .orow .bar2{grid-column:span 2;height:5px}
 .orow .bar2 i{background:var(--gold)}
+.memory .mgrid2{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.mc{display:grid;justify-items:center;gap:1px;padding:5px 2px;border-radius:10px;background:#ffffff0d;border:1px solid var(--line)}
+.mc b{font:800 13px/1 Unbounded,sans-serif}
+.mc span{font-size:11px;font-weight:800;color:var(--mute);font-variant-numeric:tabular-nums}
+.mc.rich{background:color-mix(in oklab,var(--ok),transparent 82%);border-color:color-mix(in oklab,var(--ok),transparent 50%)}.mc.rich span{color:var(--ok)}
+.mc.thin{background:color-mix(in oklab,var(--bad),transparent 84%);border-color:color-mix(in oklab,var(--bad),transparent 55%)}.mc.thin span{color:#ffb3b3}
+.moveodds{gap:6px}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:baseline;font-size:13px;font-weight:700}
+.mrow b{font:800 15px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;color:var(--gold)}
+.mrow i{grid-column:span 2;font-size:11px;color:var(--mute);font-weight:700}
+.ffbtn{cursor:pointer;color:inherit;font:inherit;border-color:color-mix(in oklab,var(--acc),transparent 40%)}
+.ffbtn .ficon{display:grid;place-items:center;background:var(--panel2);color:var(--acc);border-radius:50%}
+.ffbtn .ficon svg{width:55%;height:55%}
+.ffbtn:disabled{opacity:.45;cursor:default}
+.mcard.own{--sc:var(--ok);background:color-mix(in oklab,var(--panel2),var(--ok) 8%)}
+.mtab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:5px;vertical-align:middle}
 .lesson{border-color:var(--acc)}
 .key{font:700 15px/1.3 Unbounded,sans-serif}
 .move{font:800 24px/1.05 Unbounded,sans-serif;color:var(--acc)}
@@ -300,7 +316,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 .mtab[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
 .mtab:disabled{opacity:.4}
 .mtab .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
-.route[hidden],.mpanel[hidden]{display:none}
+.route[hidden],.mpanel[hidden],.crew[hidden]{display:none}
 .mpanel{max-height:min(62dvh,560px);overflow-y:auto;padding:2px}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
 .mcard{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--sc,var(--acc));border-radius:16px;padding:12px}
@@ -404,7 +420,8 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 @media(max-width:900px){
   .play{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"crew" "felt" "rail" "dock";gap:7px}
   .rail{overflow:visible}
-  .rail:not(.open)>*:not(.prime):not(.signal){display:none}
+  .rail:not(.open)>*:not(.prime):not(.signal):not(.keep){display:none}
+  .rail:not(.open)>.prime.quiet{display:none}
   .rail:not(.open) .signal~.prime{display:none}
   .rail.open{position:fixed;inset:auto 0 0 0;max-height:78dvh;overflow-y:auto;z-index:20;background:var(--bg);padding:12px 14px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -20px 40px #000a}
   .morebtn{display:inline-flex;margin-left:auto}
