@@ -25,7 +25,7 @@
 
   const an = d => d === 11 ? 'an Ace' : d === 8 ? 'an 8' : 'a ' + d;
 
-  /* Basic strategy for 6 to 8 decks, double after split allowed, late surrender where offered.
+  /* Basic strategy for 4 or more decks, double after split allowed, late surrender where offered.
      rules: {h17}, opt: {canDouble, canSplit, canSurrender}
      Returns {move: H|S|D|P|R, raw: chart code (Dh, Ds...), why} */
   function advise(cards, upRank, rules, opt) {

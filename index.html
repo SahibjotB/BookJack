@@ -157,9 +157,34 @@ body.on-table footer{display:none}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:18px;height:18px;border-radius:5px;display:inline-block}
 .rules li{margin-bottom:6px}
+.sub{color:var(--mute);font-size:15px;margin:4px 0 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:10px 0 14px}
+.steps{display:grid;gap:8px;margin-top:14px}
+.tile{background:#ffffff08;border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:4px;font-size:14px;line-height:1.35}
+.tile b{font:700 13px/1.2 Unbounded,sans-serif;color:var(--ink)}
+.tile span{color:var(--mute)}
+.steps .tile{grid-template-columns:28px minmax(0,1fr);column-gap:12px;align-items:start}
+.steps .tile i{grid-row:span 2;font:800 14px/28px Unbounded,sans-serif;font-style:normal;width:28px;height:28px;border-radius:50%;text-align:center;background:color-mix(in oklab,var(--acc),transparent 75%);color:var(--acc)}
+.stat-strip{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-strip div{border-radius:14px;padding:12px 14px;background:color-mix(in oklab,var(--acc),transparent 88%)}
+.stat-strip b{display:block;font:800 22px/1.1 Unbounded,sans-serif;color:var(--acc)}
+.stat-strip span{font-size:13px;color:var(--mute)}
+.chips3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.chips3>div{background:#ffffff0a;border-radius:12px;padding:8px 10px;display:grid;gap:2px}
+.chips3 b{font:800 17px/1.1 Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.chips3 span{font-size:11px;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.key{font:700 16px/1.3 Unbounded,sans-serif}
+.lesson h3{margin:0;font-size:18px}
+.word.quiet{color:var(--mute);font-size:18px}
+.card2.miss{border-color:color-mix(in oklab,var(--bad),transparent 40%)}
+.card2.hit{border-color:color-mix(in oklab,var(--ok),transparent 40%)}
+.card2.miss .lbl{color:#ffb3b3}.card2.hit .lbl{color:var(--ok)}
+#mtext{white-space:pre-line;color:var(--mute)}
+#mtext::first-line{color:#fff;font-weight:800}
+
 .pay{width:100%;border-collapse:collapse;font-size:15px}
 .pay td{padding:6px 0;border-bottom:1px solid var(--line)}
-.pay td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.pay td:last-child:not([colspan]){text-align:right;font-weight:800;white-space:nowrap}
 .route{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px}
 .stop{scroll-snap-align:start;flex:0 0 min(80vw,272px);border-radius:22px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;grid-template-rows:auto 1fr}
 .stop.cur{border-color:var(--sa);box-shadow:0 0 0 2px var(--sa)}
@@ -307,17 +332,19 @@ footer{max-width:1300px;margin:0 auto;padding:0 max(3vw,16px) 30px;font-size:13p
     </div>
     <div class="panel">
       <h2>How blackjack works</h2>
-      <ul class="rules">
-        <li>Beat the dealer's total without going over 21. Going over is a bust, and you lose even if the dealer busts later.</li>
-        <li>Cards 2 to 10 count their number. J, Q and K count 10. An Ace counts 11, or 1 if 11 would bust you. A hand with an Ace counted as 11 is <b>soft</b>.</li>
-        <li>An Ace plus a 10-value card as your first two cards is a <b>blackjack</b> and pays 3 to 2. Ordinary wins pay 1 to 1, ties push.</li>
-        <li>The dealer has no choices: draw to 16, stand on 17. At "hits soft 17" tables the dealer also draws to a soft 17, which shifts a few plays.</li>
-        <li><b>Hit</b> takes a card. <b>Stand</b> ends your hand. <b>Double</b> doubles your bet for exactly one more card. <b>Split</b> turns a pair into two hands. <b>Surrender</b>, where offered, gives up the hand on your first two cards for half your bet back.</li>
-        <li><b>Insurance</b> is a side bet that the dealer's Ace hides a blackjack. Without counting, never take it.</li>
-        <li>Played perfectly, a 6-deck game leaves the house an edge of about half a percent. Counting is how you flip it.</li>
-      </ul>
+      <div class="tiles">
+        <div class="tile"><b>Goal</b><span>Beat the dealer without going over 21.</span></div>
+        <div class="tile"><b>Values</b><span>2–10 face value. J Q K are 10. Ace is 11 or 1.</span></div>
+        <div class="tile"><b>Blackjack</b><span>Ace + 10 on the deal. Pays 3 to 2.</span></div>
+        <div class="tile"><b>Dealer</b><span>Draws to 16, stands on 17. No choices.</span></div>
+        <div class="tile"><b>Double</b><span>Twice the bet, exactly one more card.</span></div>
+        <div class="tile"><b>Split</b><span>A pair becomes two hands.</span></div>
+        <div class="tile"><b>Surrender</b><span>Fold the first two cards, keep half.</span></div>
+        <div class="tile"><b>Insurance</b><span>Skip it, unless the true count is +3.</span></div>
+      </div>
+      <div class="stat-strip"><div><b>0.4%</b><span>House edge, 4 decks, perfect play</span></div><div><b>+0.5%</b><span>Your gain per +1 true count</span></div></div>
       <h3 style="margin-top:20px">Side bets</h3>
-      <p>Settled the moment the cards are dealt. Fun, but they carry a much bigger house edge than the main game.</p>
+      <p class="sub">Paid on the deal. Fun, but a far bigger house edge.</p>
       <table class="pay"><tbody>
         <tr><td colspan="2"><b>21+3</b>: your two cards plus the dealer's up card as a poker hand</td></tr>
         <tr><td>Suited trips</td><td>100 to 1</td></tr><tr><td>Straight flush</td><td>40 to 1</td></tr><tr><td>Three of a kind</td><td>30 to 1</td></tr><tr><td>Straight</td><td>10 to 1</td></tr><tr><td>Flush</td><td>5 to 1</td></tr>
@@ -332,20 +359,20 @@ footer{max-width:1300px;margin:0 auto;padding:0 max(3vw,16px) 30px;font-size:13p
   <div class="grid2">
     <div class="panel">
       <h2>Counting with Hi-Lo</h2>
-      <p>Small cards help the dealer, tens and Aces help you. Counting tracks which are left so you bet big when the shoe is rich in tens and Aces.</p>
+      <p class="sub">Small cards leaving = good for you. Bet big when tens and Aces are left.</p>
       <div class="hilo" id="hilo"></div>
-      <ol class="rules">
-        <li><b>Running count.</b> Start at 0 after every shuffle. Add each card's value as it turns face up, including the dealer's hole card.</li>
-        <li><b>True count.</b> Divide by the decks left in the shoe (the meter on the table) and round toward zero. +9 with 3 decks left is +3.</li>
-        <li><b>Bet with the count.</b> True count +1 or less: table minimum. +2: two units. +3: four units. +4 and up: eight units.</li>
-        <li><b>Insurance.</b> Take it at a true count of +3 or higher. The coach grades it that way.</li>
-        <li><b>Mind the heat.</b> Jumping your bet fast draws the pit boss's eye. Ramp up a step at a time, and walk away before you're backed off.</li>
-      </ol>
+      <div class="steps">
+        <div class="tile"><i>1</i><b>Running count</b><span>Start at 0. Add every card you see.</span></div>
+        <div class="tile"><i>2</i><b>True count</b><span>Running ÷ decks left, round toward 0. +9 with 3 left is +3.</span></div>
+        <div class="tile"><i>3</i><b>Bet the count</b><span>+1 or less: 1 unit · +2: 2 · +3: 4 · +4: 8</span></div>
+        <div class="tile"><i>4</i><b>Insurance</b><span>Take it at +3 or higher.</span></div>
+        <div class="tile"><i>5</i><b>Heat</b><span>Ramp one step at a time. Leave before you're spotted.</span></div>
+      </div>
     </div>
     <div style="display:grid;gap:18px">
       <div class="panel">
         <h3>Speed drill</h3>
-        <p>Cards flash one at a time. Keep the running count, then type it in.</p>
+        <p class="sub">Keep the running count as cards flash.</p>
         <div class="drill">
           <div class="cards" id="flash"></div>
           <div class="lbl" id="flashinfo">Pick a speed and press Start.</div>

@@ -22,21 +22,21 @@ const Monetize = {
 
 /* ---------- the route ---------- */
 const STOPS = [
-  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 6, h17: false, surrender: false, min: 5, max: 500, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [1, 5, 25, 100, 500], heat: 0, goal: { lessons: 8 },
-    intro: 'Vera Kane counted her way out of a dozen casinos before they hung her photo in the back office. Now she runs a quiet basement game for students who are good with numbers. "Blackjack is the one casino game you can beat with math," she says. "At my table you do exactly what I say. Eight lessons, then a final exam. Pass it and I\'ll take you on the road."',
-    outro: 'Vera slides a train ticket across the felt. "You count like a machine. Good. From now on my help is optional, so lean on it less every day. The riverboat is next, and their dealers hit soft 17. Read the book again before we board."' },
-  { name: 'Riverboat Royale', where: 'Mississippi River', decks: 6, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
-    intro: 'Paddlewheels, brass rails and a dealer who hits soft 17. That rule shifts a handful of plays, and the coach knows them all. The pit here is sleepy, but they do watch: jump your bet too fast and the heat meter climbs. Take $400 and stay cool.',
-    outro: '"Now the real lesson," Vera says, tapping the shoe. "Out west they deal eight decks. From here on you count every card, and you bet with the count."' },
-  { name: 'Desert Mirage', where: 'Reno, Nevada', decks: 8, h17: false, surrender: true, min: 25, max: 2500, side: 500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [5, 25, 100, 500, 1000], heat: 1, goal: { profit: 1000, checks: 2 },
-    intro: 'Eight decks and late surrender. This is where counting starts to pay. Hide the count, keep it in your head, and pass the count checks. When the true count climbs, raise your bet a step at a time. Raise too fast and security will notice.',
-    outro: 'Two more counters join the crew. "Spotters," Vera explains. "They sit at cold tables, flat-betting, and wave you in when a shoe gets hot." Next stop: the Strip.' },
-  { name: 'Neon Strip', where: 'Las Vegas', decks: 6, h17: true, surrender: true, min: 100, max: 10000, side: 1000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 4000, checks: 3 },
-    intro: '$100 minimums, cameras over every felt, and a surveillance room that has seen every trick. Dealers hit soft 17 and surrender is allowed: every rule at once. Take $4,000 off the Strip without getting backed off.',
-    outro: 'An envelope arrives at the hotel: an invitation to a private salon on the Riviera. "They know who we are," Vera says. "They want to beat us anyway. Let\'s go."' },
-  { name: 'Monte Royale Salon', where: 'The Riviera', decks: 8, h17: false, surrender: true, min: 500, max: 50000, side: 2500, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 20000, checks: 3 },
-    intro: 'The final table. $500 minimum, eight decks, and a pit boss who has read every book on counting. Take $20,000 from the house and the crew retires as legends.',
-    outro: 'Book Jack beat the house. Vera raises a glass: "Same time next year?" Every casino stays open to you. Keep climbing ranks, keep your streak alive, and keep the crew earning.' }
+  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 4, h17: false, surrender: false, min: 5, max: 500, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [1, 5, 25, 100, 500], heat: 0, goal: { lessons: 8 },
+    intro: 'Vera Kane was the best counter on the Strip until they banned her. Eight lessons, one exam, and you\'re on her team.',
+    outro: 'You passed. Vera hands you a train ticket: the riverboat is next.' },
+  { name: 'Riverboat Royale', where: 'Mississippi River', decks: 4, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
+    intro: 'The dealer hits soft 17 here. Count quietly, bet with it, and watch the heat.',
+    outro: 'Vera taps the shoe. "Out west, the real money."' },
+  { name: 'Desert Mirage', where: 'Reno, Nevada', decks: 4, h17: false, surrender: true, min: 25, max: 2500, side: 500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [5, 25, 100, 500, 1000], heat: 1, goal: { profit: 1000, checks: 2 },
+    intro: 'Late surrender and a sharper pit. Pass the count checks and spread your bets.',
+    outro: 'Two spotters join the crew. Next stop: the Strip.' },
+  { name: 'Neon Strip', where: 'Las Vegas', decks: 4, h17: true, surrender: true, min: 100, max: 10000, side: 1000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 4000, checks: 3 },
+    intro: '$100 minimums and cameras on every felt. Take $4,000 without getting backed off.',
+    outro: 'An invitation arrives from a private salon on the Riviera.' },
+  { name: 'Monte Royale Salon', where: 'The Riviera', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 2500, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 20000, checks: 3 },
+    intro: '$500 minimum. Take $20,000 and the crew retires as legends.',
+    outro: 'You beat the house with nothing but arithmetic. Every casino stays open.' }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -57,17 +57,20 @@ const WORDS = ['Even', 'Solo', 'Twins', 'Tricycle', 'Clover', 'High five', 'Six-
 const codeWord = n => Math.abs(n) > 21 ? (n > 0 ? 'Off the chart' : 'Deep freeze') : n < 0 ? 'Cold ' + WORDS[-n].toLowerCase() : WORDS[n];
 const WHY = ['Even: back where the shuffle started', 'Solo: one', 'Twins: two', 'Tricycle: three wheels', 'Clover: four leaves', 'High five', 'Six-pack', 'Lucky seven', 'Octopus: eight arms', 'Cloud nine', 'Perfect ten', 'Legs eleven', 'Dozen: twelve', 'Baker\'s dozen: thirteen', 'Valentine: February 14', 'Quince: fifteen', 'Sweet sixteen', 'Stand: the dealer stands on 17', 'Grown-up: eighteen', 'Nearly twenty', 'Score: twenty', 'Blackjack: twenty-one'];
 // rough player edge for these games: about -0.5% off the top, +0.5% for every point of true count
-const edgeAt = t => Math.round((-0.5 + 0.5 * t) * 10) / 10;
+// 4-deck shoe: about 0.4% house edge off the top (S17, double after split), more if the dealer hits soft 17,
+// a little less with surrender. Each point of true count moves about 0.5% to the player.
+const baseEdge = () => { const s = stop(); return -0.4 - (s.h17 ? 0.2 : 0) + (s.surrender ? 0.08 : 0); };
+const edgeAt = t => Math.round((baseEdge() + 0.5 * t) * 10) / 10;
 /* Level 1 is Vera's counting school. Each lesson lasts a few hands; the last is an exam with the count hidden. */
 const LESSONS = [
-  { t: 'The house edge', hands: 2, x: 'Every casino game is built so the house wins over time. In blackjack the edge is small, about half a percent, but only if you play every hand perfectly. That perfect play is called basic strategy, or "the book". I\'ll light up the right move. At my table it\'s the only move you\'re allowed to make.' },
-  { t: 'Why blackjack can be beaten', hands: 2, x: 'Roulette forgets every spin. Blackjack remembers: dealt cards don\'t come back until the shuffle. When lots of small cards are gone, the shoe is rich in tens and Aces. That helps you: more blackjacks paid 3 to 2, more dealer busts, better doubles. Counting tells you when that\'s happening.' },
-  { t: 'Every card has a value', hands: 2, x: 'We use Hi-Lo. Cards 2 to 6 are +1, because small cards leaving is good for you. 7, 8 and 9 are 0. Tens, faces and Aces are −1. Watch the tags that pop above each card as it lands, and say each value in your head.' },
-  { t: 'The running count and code words', hands: 3, x: 'Add the values from the shuffle onward: that\'s the running count. My crew calls it with code words so nobody hears numbers. +2 is Twins, +5 High five, +9 Cloud nine, +16 Sweet, as in sweet sixteen. Below zero we say Cold: −2 is Cold twins. The panel shows the word every time it changes. Learn them, the crew uses them on the road.' },
-  { t: 'The true count', hands: 2, x: 'A +6 means a lot more with 1 deck left than with 6. Divide the running count by the decks left in the shoe (the shoe meter shows how much is gone) and round toward zero. That\'s the true count, and it\'s the number you bet on.' },
-  { t: 'Bet with the count', hands: 3, x: 'Here\'s the money. True count +1 or less: bet 1 unit, the table minimum. +2: 2 units. +3: 4 units. +4 and up: 8 units. When the count falls, drop straight back down. I\'ll call the exact bet before every hand, and I won\'t deal until you bet it.' },
-  { t: 'Why the math wins', hands: 3, x: 'Each point of true count moves about half a percent to your side. At +1 the game is roughly even. At +3 you have about a 1% edge, at +5 about 2%. You bet small when the house has the edge and big when you do, so over thousands of hands the big bets win more than the small ones lose. Not luck. Arithmetic.' },
-  { t: 'Final exam', hands: 3, x: 'I\'m hiding the count. Keep it in your head for three hands and bet by the true count on your own. Then I\'ll ask for the running count. Get it exactly right and you\'re on the team.' }
+  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. Perfect play is called the book.' },
+  { t: 'Why it can be beaten', hands: 2, k: 'Small cards gone = your edge', x: 'Dealt cards stay out until the shuffle. Tens and Aces left behind favour you.' },
+  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Count every card as it lands. Watch the tags.' },
+  { t: 'Running count', hands: 3, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add them up since the shuffle. The crew calls it in code.' },
+  { t: 'True count', hands: 2, k: '+6 ÷ 2 decks = +3', x: 'Divide by decks left in the 4-deck shoe. Round toward zero.' },
+  { t: 'Bet the count', hands: 3, k: '+1: 1 unit · +2: 2 · +3: 4 · +4: 8', x: 'Raise as it climbs. Drop the moment it falls.' },
+  { t: 'Why the math wins', hands: 3, k: 'Each +1 true ≈ +0.5% to you', x: 'Four decks swing fast, so you get the edge often. Bet big only then.' },
+  { t: 'Final exam', hands: 3, k: 'No help', x: 'Count hidden for 3 hands. Then name it exactly.' }
 ];
 const need = L => 50 * L * (L - 1);
 const levelOf = xp => { let L = 1; while (xp >= need(L + 1)) L++; return L; };
@@ -337,57 +340,54 @@ const curBet = () => phase === 'bet' ? S.bets.main : R ? R.hands[0].bet / (R.han
 const mustBet = () => tut() && !exam() && phase === 'bet' && S.bets.main !== betTarget();
 function betCall() {
   const t = tc(), u = betUnits(), tg = betTarget(), cur = curBet();
-  const why = tut() && S.tut < 5 ? 'Flat-bet the minimum while you learn.' : `True count ${sgn(t)} means ${u} unit${u > 1 ? 's' : ''}.`;
-  if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet: ${fmt(tg)}`, why };
-  if (cur < tg) return { cls: 'up', txt: `Raise your bet to ${fmt(tg)}`, why };
-  if (cur > tg) return { cls: 'down', txt: `Lower your bet to ${fmt(tg)}`, why };
-  return { cls: '', txt: `Hold at ${fmt(tg)}`, why };
+  const why = '';
+  if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet ${fmt(tg)}`, why };
+  if (cur < tg) return { cls: 'up', txt: `▲ Raise to ${fmt(tg)}`, why };
+  if (cur > tg) return { cls: 'down', txt: `▼ Lower to ${fmt(tg)}`, why };
+  return { cls: '', txt: `Hold ${fmt(tg)}`, why };
 }
 function veraTip() {
-  const s = stop();
-  if (tut()) {
-    if (phase === 'bet' && mustBet()) return `Bet ${fmt(betTarget())}. ${S.tut >= 5 ? 'That\'s what the true count says.' : 'Flat bets while you learn.'}`;
-    if (phase === 'play') return 'Press the glowing move. Watch the card values as they land.';
-    if (phase === 'ins') return 'Insurance only makes sense at a true count of +3 or more.';
-    if (exam()) return 'Count silently. Bet by the true count. I\'ll ask soon.';
-    return `Running count ${sgn(rc)}, code word ${codeWord(rc)}. Deal when you\'re ready.`;
-  }
-  if (phase === 'ins') return 'Insurance is a bet that I\'ve got blackjack under this Ace. Off the count, it\'s a sucker bet.';
-  if (phase === 'play') return S.mode === 'pro' ? 'You\'re on your own. Play it by the book.' : 'Think about what I\'m likely to have under there. Assume it\'s a ten.';
-  if (S.backed === S.stop) return 'They made us. Pay for a disguise, or move on down the route.';
-  if (S.heat >= 70) return 'The pit boss just picked up a phone. Flat-bet a few hands, or walk before they walk you.';
-  if (S.stop >= 2 && tc() >= 2) return `This shoe is rich in tens. Bet ${unitsFor(tc())} units, but climb a step at a time.`;
-  if (S.stop >= 2 && tc() <= -1) return 'The count is negative. Bet the minimum and wait for the shoe to turn.';
-  if (S.stop === 0) return 'Every decision has one right answer. Learn the chart in "The book" and the money follows.';
-  return s.h17 ? 'Dealer hits soft 17 here. A few doubles against a 2 and an Ace change. Watch for them.' : 'Bet small when the count is low, big when it\'s high. That\'s the whole trick.';
+  if (phase === 'ins') return 'Insure only at true +3 or more.';
+  if (phase === 'play') return S.mode === 'pro' ? 'No help. Play the book.' : 'Play the glowing move.';
+  if (S.backed === S.stop) return 'They made us. Disguise, or move on.';
+  if (S.heat >= 70) return 'The pit is watching. Flat-bet a while.';
+  if (tut() && mustBet()) return `Bet ${fmt(betTarget())}.`;
+  if (exam()) return 'Count in your head.';
+  return 'Deal when ready.';
 }
 
 function renderCoach() {
-  const m = MODES[S.mode];
+  const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#coach').classList.contains('open');
+  const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'More'}</button>`;
   let html = '';
-  const cv = countVisible(), bc = cv ? betCall() : null, t0 = tc(), ed = edgeAt(t0);
-  const more = `<button class="link morebtn" data-a="rail" style="min-height:0;padding:0">${$('#coach').classList.contains('open') ? 'Close' : 'More'}</button>`;
-  html += `<div class="card2 prime"><div class="vera">${VERA}<div><b>Vera</b><br>${veraTip()}</div></div>${cv ? `<div class="cw"><span class="word">${sgn(rc)} · ${codeWord(rc)}</span><span>True ${sgn(t0)} · <span class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `Your edge +${ed}%` : ed === 0 ? 'Dead even' : `House edge ${-ed}%`}</span></span>${more}</div>` : `<div class="cw">${more}</div>`}${cv ? `<div class="betcall ${bc.cls}">${bc.txt} <span class="lbl" style="font-weight:600">${bc.why}</span></div>` : ''}</div>`;
-  if (tut()) { const L = LESSONS[S.tut]; html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`}</span><h3 style="margin:0">${L.t}</h3><p style="margin:0">${L.x}</p><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div><span class="lbl">Hand ${Math.min(S.tutHands + 1, L.hands)} of ${L.hands}</span></div>`; }
-  if (phase === 'play' || phase === 'ins') {
-    if (S.mode === 'coach') {
-      if (phase === 'ins') { const t = tc(); html += `<div class="card2"><span class="lbl">Book move</span><div class="move">${t >= 3 ? 'Insure' : 'No insurance'}</div><p style="margin:0">${t >= 3 ? `True count ${sgn(t)}: enough tens left that insurance pays for itself.` : 'Without a true count of +3 or more, insurance loses about 7% of what you put on it.'}</p></div>`; }
-      else { const a = advice(); html += `<div class="card2"><span class="lbl">Book move</span><div class="move">${NAMES[a.move]}</div><p style="margin:0">${a.why}</p></div>`; }
-    } else if (S.mode === 'practice') {
-      html += `<div class="card2"><span class="lbl">Your call</span>${R.hint ? `<div class="move">${R.hint}</div><p class="lbl" style="margin:0">Hinted moves earn no XP.</p>` : '<button class="link" data-a="hint">Show me the book move</button>'}</div>`;
-    }
+  // 1. the count, the edge and the bet: the one card that always shows
+  if (cv) {
+    const bc = betCall();
+    html += `<div class="card2 prime"><div class="cw"><span class="word">${sgn(rc)} ${codeWord(rc)}</span>${more}</div><div class="chips3"><div><b>${sgn(t0)}</b><span>True count</span></div><div><b class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `+${ed}%` : ed === 0 ? '0%' : `${-ed}%`}</b><span>${ed > 0 ? 'Your edge' : 'House edge'}</span></div><div><b>${E.decksLeft(shoe.length)}</b><span>Decks left</span></div></div><div class="betcall ${bc.cls}">${bc.txt}</div></div>`;
+  } else {
+    html += `<div class="card2 prime"><div class="cw"><span class="word quiet">${exam() ? 'Exam: count hidden' : 'Count hidden'}</span>${more}</div><span class="lbl">${veraTip()}</span></div>`;
+  }
+  // 2. the lesson
+  if (tut()) {
+    const L = LESSONS[S.tut];
+    html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1}/8`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
+  }
+  // 3. the book move or the last verdict
+  if ((phase === 'play' || phase === 'ins') && S.mode === 'coach' && !tut()) {
+    const mv = phase === 'ins' ? (t0 >= 3 ? 'Insure' : 'No insurance') : NAMES[advice().move];
+    html += `<div class="card2"><span class="lbl">Book move</span><div class="move">${mv}</div></div>`;
+  } else if ((phase === 'play' || phase === 'ins') && S.mode === 'practice') {
+    html += `<div class="card2">${R.hint ? `<span class="lbl">Book move</span><div class="move">${R.hint}</div>` : '<button class="link" data-a="hint">Show the book move</button>'}</div>`;
   }
   if (R && R.dec.length && (S.mode !== 'pro' || phase === 'bet')) {
-    const list = S.mode === 'pro' ? R.dec : R.dec.slice(-2);
-    html += `<div class="card2"><span class="lbl">${phase === 'bet' ? 'Last hand' : 'Your moves'}</span><div class="fb">${list.map(x => `<span class="ic ${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'}</span><span>${x.ok ? `${x.you}${x.gain ? `, +${x.gain} XP` : ''}` : `You chose ${x.you}. The book says <b>${x.book}</b>. ${x.why}`}</span>`).join('')}</div>${phase === 'bet' && R.net !== undefined ? `<span class="lbl">Hand result ${R.net >= 0 ? '+' : '−'}${fmt(Math.abs(R.net))}</span>` : ''}</div>`;
+    const bad = R.dec.filter(x => !x.ok), last = bad[bad.length - 1];
+    html += last
+      ? `<div class="card2 miss"><span class="lbl">Missed</span><div><b>${last.you}</b> → book says <b>${last.book}</b></div><span class="lbl">${last.why}</span></div>`
+      : `<div class="card2 hit"><b>All book moves</b><span class="lbl">${R.dec.length} of ${R.dec.length}</span></div>`;
   }
-  if (cv) {
-    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><div class="trio"><div><b>${sgn(rc)}</b><span>Running</span></div><div><b>${E.decksLeft(shoe.length)}</b><span>Decks left</span></div><div><b>${sgn(t0)}</b><span>True</span></div></div><span>Code word: <b>${codeWord(rc)}</b>. ${WHY[Math.min(21, Math.abs(rc))] ? (rc < 0 ? 'Cold means below zero. ' : '') + WHY[Math.min(21, Math.abs(rc))] + '.' : ''}</span><span class="lbl">Each point of true count is worth about half a percent. Bet ramp: +1 or less 1 unit, +2 two, +3 four, +4 and up eight.</span>${tut() ? '' : '<label class="tog"><input type="checkbox" id="cshow" checked> Show the count</label>'}</div>`;
-  } else {
-    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><p style="margin:0">${exam() ? 'Hidden for the exam. Keep it in your head and bet by it.' : 'Hidden. Keep it in your head.'}</p>${S.mode === 'coach' && !tut() ? '<label class="tog"><input type="checkbox" id="cshow"> Show the count</label>' : ''}${tut() ? '' : `<label class="tog"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count check every 5 hands</label>`}</div>`;
-  }
+  // 4. settings and stats
   const acc = S.stats.dec ? Math.round(100 * S.stats.ok / S.stats.dec) : 0;
-  html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book moves</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.skills.spot ? short(idleRate()) : '—'}</b><span>Crew / min</span></div></div><span class="lbl">${m.name}: ${m.desc}</span></div>`;
+  html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.skills.spot ? short(idleRate()) : '—'}</b><span>Crew/min</span></div></div>${tut() ? '' : `${S.mode === 'coach' ? `<label class="tog"><input type="checkbox" id="cshow"${S.opts.showCount ? ' checked' : ''}> Show count</label>` : ''}${cv ? '' : `<label class="tog"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count checks</label>`}`}</div>`;
   $('#coach').innerHTML = html;
 }
 
@@ -595,11 +595,11 @@ function lessonTick() {
 }
 function showLesson() {
   const L = LESSONS[S.tut];
-  story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.x, exam() ? 'I\'m ready' : 'Got it');
+  story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.k + '\n' + L.x, exam() ? 'I\'m ready' : 'Got it');
   render();
 }
 function examCheck() {
-  openModal('Final exam', 'What\'s the running count?', 'Three hands, no help. Hi-Lo since the last shuffle.', { input: true, cb: v => {
+  openModal('Final exam', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { input: true, cb: v => {
     if (v === rc) { S.tut = 8; S.tutHands = 0; S.prog[0].checks++; S.stats.checks++; Snd.good(); toast(`Exactly ${sgn(rc)}: ${codeWord(rc)}. Welcome to the team.`); checkMission(); }
     else { S.tutHands = 0; Snd.wrong(); toast(`It was ${sgn(rc)} (${codeWord(rc)}), not ${v === null ? 'skipped' : sgn(v)}. Three more hands, then I ask again.`); }
     rebet(); save(); render();
@@ -637,7 +637,7 @@ function openModal(kick, title, text, opt) {
 function story(kick, title, text, button, cb) { openModal(kick, title, text, { button, cb: cb ? () => cb() : null }); }
 function closeModal(v) { $('#modal').hidden = true; const cb = modalCb; modalCb = null; if (cb) cb(v); }
 function askCount() {
-  openModal('Count check', 'What\'s the running count?', 'Vera leans in before the next deal. Hi-Lo, since the last shuffle.', { input: true, cb: v => {
+  openModal('Count check', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { input: true, cb: v => {
     S.since = 0;
     if (v === null || v === undefined) { save(); render(); return; }
     const gain = Math.round((S.mode === 'pro' ? 25 : 15) * (1 + 0.2 * S.skills.study));
@@ -741,7 +741,7 @@ $('#fform').addEventListener('submit', e => {
 });
 let tq = null;
 function nextTc() {
-  const decks = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5][Math.floor(Math.random() * 10)];
+  const decks = [0.5, 1, 1.5, 2, 2.5, 3, 3.5][Math.floor(Math.random() * 7)];
   const r2 = Math.round((Math.random() * 2 - 1) * decks * 4) || 3;
   tq = { rc: r2, decks, ans: Math.trunc(r2 / decks) };
   $('#tcq').textContent = `${sgn(r2)} with ${decks} decks left`;

@@ -7,7 +7,8 @@ Play money only. Chips have no cash value.
 
 ## Features
 
-- Basic strategy coach for 6 and 8 deck games, S17 and H17, double after split, late surrender
+- Every casino deals from a 4-deck shoe; basic strategy coach for S17 and H17, double after split, late surrender
+- Edge model: about -0.4% off the top with perfect play, +0.5% per true count
 - Three modes: Coach (hints), Practice (verdict after each move), Pro (no assistance, most XP)
 - XP, ranks, streak multiplier and skill points
 - Five casinos as levels, each with a mission and its own rules
