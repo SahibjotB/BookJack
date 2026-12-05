@@ -285,6 +285,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 .stop .sky svg{position:absolute;inset:0;width:100%;height:100%}
 .stop .num{position:absolute;left:10px;top:10px;font:800 11px/1 Unbounded,sans-serif;background:#000a;color:#fff;border-radius:999px;padding:5px 9px}
 .stop .bd{padding:12px 14px 14px;display:grid;gap:8px;align-content:start}
+.locheat{font-weight:800;color:var(--ok)}.locheat.warm{color:var(--gold)}.locheat.hot{color:var(--bad)}
 .stop.lock .sky{filter:grayscale(1) brightness(.45)}
 .stop.lock .bd{opacity:.7}
 .goal{display:grid;gap:4px;font-size:13px}
@@ -418,7 +419,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
   <button class="casino" id="mapbtn" aria-label="Open the casino map"><svg class="mapic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><b id="cname"></b><span>Casino map</span></button>
   <div class="rank"><div class="ring" id="ring"><b id="lvl">1</b></div><div class="xp"><span id="xptxt"></span><div class="bar2"><i id="xpbar"></i></div></div></div>
   <div class="stat"><span>Bankroll</span><b id="bank">$0</b></div>
-  <div class="stat debt"><span>Student debt</span><b id="debt">$0</b></div>
+  <div class="stat debt"><span id="debtlbl">The test</span><b id="debt">$0</b></div>
   <div class="stat heat" id="heatbox"><span id="heattxt">Heat</span><div class="bar2"><i id="heatbar"></i></div></div>
   <div class="right">
     <div class="seg" role="group" aria-label="Assistance">
@@ -471,7 +472,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
   <button type="button" class="btn" id="mskip">Skip</button>
 </form></div>
 <div class="modal" id="map" hidden><div class="panel wide" style="max-width:1100px">
-  <div class="mhead"><div style="display:grid;gap:6px"><span class="kicker">The route</span><h3>Five casinos. One crew.</h3></div><button class="iconbtn" id="mapclose" style="margin-left:auto" aria-label="Close map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mhead"><div style="display:grid;gap:6px"><span class="kicker">Puerto Ámbar</span><h3>Five casinos. Never the same room too long.</h3></div><button class="iconbtn" id="mapclose" style="margin-left:auto" aria-label="Close map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="route" id="route"></div>
 </div></div>
 <div class="dlg" id="dlg" hidden>

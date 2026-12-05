@@ -2,22 +2,26 @@
 
 A free blackjack game about counting cards as a team. Play money only. Live at bookjack.ca.
 
+Story: kidnapped on vacation in Puerto Ámbar, you promise the cartel boss you can beat the city's casinos by counting cards. Your grandfather called it bookjack: play by the book and it isn't gambling. See `STORY.md`.
+
 The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting on a deck of cards.
 
 - Tables with a dealer, two or three other players with their own faces and personalities, and table talk
 - Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk. Any table running above the count you're sitting at gets called in, and you can switch tables at any time from the table view
 - XP comes from winning hands, yours and your crew's (a spotter's win at their own table). At the end of the night (End the night on the floor, travelling, or the save menu) you get a summary of XP and money won, plus bonus XP
-- The story opens with a signal: Maya says her drink is "too sweet" (Sweet is the code for a running count of +16), and you walk over to her table
+- The first table: Maya says her drink is "too sweet" (Sweet is the code for a running count of +16), and you walk over to her table
 - A bankroll bar along the bottom flashes +$ or −$ after every hand and side bet, with tonight's total beside it
 - Music made live in the browser: a laid-back hip hop beat on the casino floor, a softer score for story scenes, a tense track when heat is high, and faster, louder tracks on a hot table or a win streak (true count +2 or three straight wins) and a blazing count (+5 or five straight wins)
 - Chips stack up with a clack for each chip when you win or a side bet hits; a bust plays a falling loss sound
 - Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle
 - Full assist (exact count on every table, real odds from the cards left, book moves), Practice and Pro modes. Level 1 and the first casino have no tests
 - Deal speed 1x, 2x, 4x
-- Title screen with three save files; a prologue where Professor Mercer hires you to pay off student debt. Story scenes play in a text box along the bottom: click or press Space to go on
+- Title screen with three save files; a prologue where you are kidnapped and talk your way out by promising to beat the boss's casinos. Story scenes play in a text box along the bottom: click or press Space to go on
 - Casino floor: a 2D map of six tables with the exact count, live hands and the best bet at each; click a table to sit
-- Level 1 is Mercer's school: card values, running and true count, team play, and a live 100,000-round simulation of playing alone versus with the crew
-- Five casinos on the route map, heat and getting backed off, side bets (21+3, Perfect Pairs)
+- The first night follows Grandpa's six rules: the book, card values, running and true count, the crew, and betting the count. Then the story skips six weeks to the $250,000 and Don Severo's $100,000 for your own team
+- Photographic memory: the odds panel uses every card you have seen from the shoe, plus the count for cards dealt before you sat. It never peeks at the real shoe
+- New crew as you rank up: Valeria (heat builds slower), El Profe (spots a fourth table), Los Cuervos (casinos forget you faster), El Silencio (back-offs end quietly)
+- Five casinos in the city. Each one keeps its own heat, which cools while you play elsewhere. Getting backed off, and side bets (21+3, Perfect Pairs)
 
 Engine (`engine.js`): basic strategy, multi-seat rounds, Hi-Lo, odds. Measured house edge with perfect play: 0.40% (4 decks, S17, DAS) over 8 million hands.
 

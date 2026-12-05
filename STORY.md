@@ -1,28 +1,38 @@
 # Book Jack: the story
 
-**Premise.** You owe $86,400 in student loans. Professor Elias Mercer, who ran probability at a state university, recognises your maths and hires you for his weekend team. The team counts cards at small casinos, bets the count, and walks before the pit boss notices. Every casino you clear is a rung up the ladder. At the top, the counting is automated and you no longer sit at the table. You are the one who watches, coaches, and splits the money.
+**Premise.** You're on your first vacation in years, in Puerto Ámbar, a coastal city full of casinos. A taxi takes a wrong turn and the Lugo cartel takes you. Through the wall you hear that their boss, Don Severo Lugo, keeps losing fortunes at the city's casinos. To save your life, you tell him you can beat those casinos for him by counting cards. You have a photographic memory, and your late grandfather taught you the game.
 
-## Cast
-- **Prof. Elias Mercer**: your coach. Patient, dry, never raises his voice. Ran the team for eleven years. His secret: he quit counting after a bad night in Reno and never talked about it.
-- **Maya Okafor, Theo Lindqvist, Priya Raman**: the spotters. They count live tables at the minimum and call you in with the count in small talk.
-- **Rosa, Jules, Marisol, Victor, Élodie**: the dealers, one per casino. Rosa at the Clover Room knows everyone's name. Jules at the Riverboat is a gambler's ally. Victor on the Strip is the first person who recognises you.
-- **The pit boss**: changes with each casino. Each one watches a little harder.
+**The name.** Your grandfather, Walt, never called it blackjack. He called it *bookjack*: play every hand by the book, perfectly, and it isn't gambling. It's arithmetic.
 
-## Stops
-1. **The Clover Room (downtown card room).** Four decks, small minimums, friendly tables. Goal: seven lessons in Mercer's school, then a proof. Beat: you sit down and the crew calls you in for the first time.
-2. **Riverboat Royale (Mississippi River).** The dealer hits soft 17, so the edge is worse. The pit boss notices fast jumps in bets. Beat: a crewmate, Birdie, asks to learn the count; Mercer says no, not yet.
-3. **Desert Mirage (Reno).** Late surrender and a sharper pit. Mercer's old partner, Hank, is at the next table. He stopped counting after a bad night here. Beat: he warns you about the cameras and tells you why Mercer quit.
-4. **Neon Strip (Las Vegas).** $100 minimums, cameras over every felt, professional counters at the tables. Victor, the dealer, recognises the count pattern. Beat: a rival team, the Kestrel group, tries to buy your spotters.
-5. **Monte Royale Salon (The Riviera).** Private salon, $500 minimum, invitation only. Élodie runs the salon. Beat: the Kestrel group is here too; the choice is to fold or merge.
+## Act 1: the test
+Don Severo gives you $25,000 of his money. Turn it into $250,000 and you live. You recruit three people you met at the resort: Maya, a bartender; Theo, a card dealer; and Priya, who never loses at trivia. You teach them a code that hides the running count in small talk.
 
-## Endgame: the board
-After the Salon, the crew merges with the Kestrel group, the rival team. You now run an operation with automated counters: tablets read the shoe, machines flag the count, and humans only place the bets. You stop sitting at tables. You stand over the floor, coach the new counters, and decide which tables get money. Each night the pot is split: the counters get a share, Mercer gets a share, and you take the rest, which pays off the loans in full.
+Your first table is La Perla. Maya complains that her drink is "way too sweet". In your code, Sweet means a running count of +16. You never saw the cards that came out before you sat down. You only know the count. From then on you remember every card that leaves that shoe.
 
-The last screen: the loans are paid, and you are the one watching the floor.
+You play that first night for real, with Grandpa's six rules as your guide. The story then skips ahead six weeks of the same system. The $25,000 has become $250,000.
 
-## Money and progression
-- Each stop unlocks bigger minimums, higher maximums, and more seats filled by named players.
-- Count speed: at each stop you get faster counting. Quick arithmetic earns XP; slow counts lose the signal.
-- Other big hitters: at bigger casinos, some tables have professional counters who bet the same way you do. Their count is visible on the floor, so you can read their bets.
-- Employees: stops add a dealer, a pit boss, and eventually a surveillance room. The surveillance room is what forces you to walk.
-- The split: after the Salon, every night's profit is divided between the counters, Mercer, and you.
+## Act 2: your own team
+Don Severo likes you now. He hands you $100,000 of his money to run your own team. You pay it back from the casinos that robbed him.
+
+| Casino | Where | Rules | Goal |
+|---|---|---|---|
+| Casino Marea | Harbor district | Hits soft 17 | Take $5,000 |
+| Hotel Imperial | Plaza de Armas | Late surrender | Take $10,000 |
+| El Faro Grand | The Malecón | Hits soft 17, surrender, $100 minimum | Take $20,000 |
+| Club Zafiro | Private salon | $500 minimum | Take $40,000 |
+
+**Heat by location.** Each casino remembers you. When you leave a casino, its heat stays high. Each time you go somewhere else, it cools a little. Go back too soon and you start the night already being watched. That is why you never hit the same room too many nights in a row.
+
+## The people you meet
+| Rank | Who | What they do |
+|---|---|---|
+| 2 | **Valeria Ríos**, a con artist who can talk anyone into anything | She keeps the pit boss busy, so heat builds 30% slower |
+| 4 | **Tomás "El Profe" Aranda**, an old professional counter | He spots Table 5, which adds a fourth table calling you in |
+| 6 | **Chuy and Los Cuervos**, a street gang | They watch the doors, the cars and the cameras, so casinos forget you twice as fast |
+| 8 | **El Silencio**, a hitman who never speaks | Once he stands by your table, a back-off ends quietly: no disguise needed, and that casino cools off |
+
+## Ending
+You clear every casino in the city and pay back the $100,000. Don Severo offers you a partnership. Grandpa had the last word: it was never gambling. It was the book.
+
+## Real odds
+None of the blackjack is simulated. Every table, including the ones you are not sitting at, deals from a real 4-deck shoe. Your odds panel uses your memory: the exact cards you have seen from this shoe, plus the most likely mix for the cards dealt before you sat down. For those you only know the count your crew signaled. The panel never uses the real order of the cards still in the shoe.

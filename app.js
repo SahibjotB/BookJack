@@ -16,7 +16,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* Monetization hooks. Nothing here takes real money.
    adsEnabled: show [data-ad-slot] placeholders once an ad network is wired in.
    premium: a future membership (no ads, bigger stakes, extra felts).
-   stake: later this can play a rewarded ad before Mercer re-stakes a broke player. */
+   stake: later this can play a rewarded ad before Don Severo re-stakes a broke player. */
 const Monetize = {
   adsEnabled: false,
   premium: false,
@@ -63,7 +63,18 @@ function face(l) {
 const avatar = (p, cls = '') => `<span class="av ${cls}" style="--sc:${p.c || '#7a6f8a'}">${face(p.look)}</span>`;
 
 /* ---------- the cast ---------- */
-const VERA = { n: 'Prof. Elias Mercer', short: 'Mercer', c: '#b8f25c', look: { skin: 1, hair: 'bald', hc: '#c9c4cf', shirt: '#6b4f2a', tie: '#7f1d1d', glasses: 1, beard: 1, build: 1.08 } };
+// Grandpa Walt taught you the count. He's gone; his voice in your head is the coach.
+const VERA = { n: 'Grandpa Walt', short: 'Grandpa', c: '#b8f25c', look: { skin: 0, hair: 'bald', hc: '#e5e2dc', shirt: '#7c5a3a', glasses: 1, beard: 1, build: 1.02 } };
+const BOSS = { n: 'Don Severo Lugo', short: 'Don Severo', c: '#ffd36b', look: { skin: 2, hair: 'short', hc: '#3a3a3a', shirt: '#f5f5f4', tie: '#7f1d1d', shades: 1, beard: 1, build: 1.32, mood: 'flat' } };
+// People you meet as you rank up. Each one does a job, in the casino or outside it.
+const RECRUITS = [
+  { id: 'valeria', rank: 2, n: 'Valeria Ríos', short: 'Valeria', c: '#ff6fb5', job: 'Talks the pit boss away from your table. Heat builds 30% slower.', look: { skin: 2, hair: 'long', hc: '#2a1208', shirt: '#be123c', build: 0.88, ear: 1 } },
+  { id: 'profe', rank: 4, n: 'Tomás "El Profe" Aranda', short: 'El Profe', c: '#a3e635', job: 'An old pro counter. He spots Table 5 for you.', look: { skin: 3, hair: 'short', hc: '#9ca3af', shirt: '#374151', glasses: 1, beard: 1, build: 1.05 } },
+  { id: 'cuervos', rank: 6, n: 'Chuy, of Los Cuervos', short: 'Chuy', c: '#94a3b8', job: 'His gang watches doors, cars and phones. Casinos forget you twice as fast between visits.', look: { skin: 3, hair: 'buzz', hc: '#111', hat: 'cap', hatc: '#111', shirt: '#1f2937', build: 1.2 } },
+  { id: 'silencio', rank: 8, n: 'El Silencio', short: 'Silencio', c: '#e5e7eb', job: 'Never says a word. A back-off no longer costs you a disguise, and that casino cools off.', look: { skin: 1, hair: 'buzz', hc: '#222', shirt: '#0a0a0a', tie: '#0a0a0a', shades: 1, build: 1.25, mood: 'flat' } }
+];
+const RC = Object.fromEntries(RECRUITS.map(r => [r.id, r]));
+const has = id => !!(S && S.recruits && S.recruits.includes(id));
 const CREW = [
   { n: 'Maya Okafor', short: 'Maya', c: '#ff8a73', look: { skin: 4, hair: 'curly', hc: '#1b1210', shirt: '#c2410c', build: 0.95, ear: 1 } },
   { n: 'Theo Lindqvist', short: 'Theo', c: '#5fd3ff', look: { skin: 0, hair: 'short', hc: '#e8c477', shirt: '#1e3a8a', build: 1.18, beard: 1 } },
@@ -89,6 +100,7 @@ const NPCS = [
   { n: 'Bea', c: '#2dd4bf', style: 'book', look: { skin: 3, hair: 'bun', hc: '#4a2c1a', shirt: '#0f766e', build: 1.2, glasses: 1 }, idle: ['Seventeen again. Of course.', 'My grandson taught me the chart.', 'Lovely evening.'] }
 ].map(p => ({ ...p, short: p.n }));
 CREW.forEach(p => { p.style = 'book'; });
+RC.profe.style = 'book';
 const SAY = {
   win: ['Yes!', 'There it is.', 'Pay me.', 'Finally!', 'Ha! Thank you.'],
   bj: ['Blackjack, baby!', 'Look at that!', 'Twenty-one!'],
@@ -99,23 +111,23 @@ const SAY = {
 };
 
 /* ---------- the route ---------- */
+const CITY = 'Puerto Ámbar';
 const STOPS = [
-  { name: 'The Clover Room', where: 'Downtown card room', decks: 4, h17: false, surrender: false, min: 10, max: 1000, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 10, 25, 100, 500], heat: 0, goal: { lessons: 7 },
+  { name: 'La Perla', where: 'Old town card room', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 6 },
     dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#2a1a12', shirt: '#111', vest: 1, build: 0.95 } },
-    intro: ['The Clover Room. Small, friendly, four decks.', 'Rosa knows every regular by name. Keep your bets small and your count quiet.', 'I\'ll be in your ear the whole night. Just do what I say.'],
-    outro: 'Mercer grins. "You just watched arithmetic beat a casino. Pack a bag. The riverboat is next."' },
-  { name: 'Riverboat Royale', where: 'Mississippi River', decks: 4, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
-    dealer: { n: 'Jules', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
-    intro: ['Riverboat Royale. Jules deals, and the dealer hits soft 17 here. That costs us 0.2%.', 'Birdie wants to learn the count. Not yet. Wait for the signal, and don\'t ramp at a cold table: the pit is watching.'], outro: 'Mercer taps the shoe. "Out west, the real money."' },
-  { name: 'Desert Mirage', where: 'Reno, Nevada', decks: 4, h17: false, surrender: true, min: 25, max: 2500, side: 500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [5, 25, 100, 500, 1000], heat: 1, goal: { profit: 1000, hands: 60 },
+    intro: [[VERA, 'La Perla. Don Severo has lost a fortune at these tables.'], [VERA, 'Four decks, cut at 75%. Count every card, bet the count, play the book.']] },
+  { name: 'Casino Marea', where: 'Harbor district', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
+    dealer: { n: 'Julio', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
+    intro: [[BOSS, 'The Marea. Floating casino, owned by men who laughed at me. Take $5,000 off them.'], [VERA, 'The dealer hits soft 17 here. That costs you 0.2%. Only bet big when the crew calls you in.']] },
+  { name: 'Hotel Imperial', where: 'Plaza de Armas', decks: 4, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
     dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
-    intro: ['Reno. Late surrender, and a sharper pit. Marisol deals.', 'Hank counted here once, before he quit. He\'s at the next table. Trust the spotters, bet the count, then walk.'], outro: 'Two more casinos. Next stop: the Strip.' },
-  { name: 'Neon Strip', where: 'Las Vegas', decks: 4, h17: true, surrender: true, min: 100, max: 10000, side: 1000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 4000, hands: 80 },
-    dealer: { n: 'Victor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
-    intro: ['The Strip. $100 minimums, and a camera over every felt. Victor deals, and he has seen this count before.', 'The Kestrel team is in town too. They want your spotters. Take $4,000 without getting backed off.'], outro: 'An invitation arrives from a private salon on the Riviera.' },
-  { name: 'Monte Royale Salon', where: 'The Riviera', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 2500, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 20000, hands: 100 },
-    dealer: { n: 'Élodie', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
-    intro: ['An invitation to the Riviera salon. $500 minimum, Élodie runs the room.', 'The Kestrel team is here too. Fold, or merge. Take $20,000 and decide what the crew becomes.'], outro: 'You beat the house with nothing but arithmetic.' }
+    intro: [[BOSS, 'The Imperial. Old money, old cameras, sharp pit. $10,000.'], [VERA, 'Late surrender here. And remember: never the same room too many nights in a row.']] },
+  { name: 'El Faro Grand', where: 'The Malecón', decks: 4, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
+    dealer: { n: 'Víctor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
+    intro: [[BOSS, 'El Faro. The biggest room on the Malecón, and a camera over every felt.'], [BOSS, 'They took two million from me last year. Bring me $20,000 of it back.']] },
+  { name: 'Club Zafiro', where: 'Private salon, invitation only', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
+    dealer: { n: 'Inés', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
+    intro: [[BOSS, 'The Zafiro. Invitation only. It belongs to the man who sold me out.'], [BOSS, '$500 minimum. Take $40,000 and this city is finished with me.']] }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -136,7 +148,6 @@ const HOT = 2; // spotters call you in at a true count of +2
    Each point of true count moves about 0.5% to the player. */
 const baseEdge = () => { const s = stop(); return -0.4 - (s.h17 ? 0.2 : 0) + (s.surrender ? 0.08 : 0); };
 const edgeAt = t => Math.round((baseEdge() + 0.5 * t) * 10) / 10;
-const unitsFor = t => t >= 5 ? 16 : t === 4 ? 12 : t === 3 ? 8 : t === 2 ? 4 : 1; // used by the proof simulation
 /* The mathematically best bet: Kelly. Bet bankroll x edge / variance (about 1.33 for blackjack), in whole chips.
    No edge: the table minimum. */
 function kellyBet(t, bank) {
@@ -147,15 +158,14 @@ function kellyBet(t, bank) {
   return Math.max(s.min, Math.min(s.max, Math.floor(raw / step) * step));
 }
 
-/* Level 1 is Mercer's school, no tests. hot: hands only count at a spotter's table. hands 0: the proof. */
+/* The first night is Grandpa's rules, no tests. hot: hands only count at a spotter's table. */
 const LESSONS = [
-  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. That play is called the book.' },
-  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Count every card on the table: every player\'s, and the dealer\'s.' },
-  { t: 'Running count', hands: 2, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add them up since the shuffle. The crew says it in code.' },
-  { t: 'True count and the bet', hands: 2, k: 'True +5 → edge +2.1% → bet 1.6% of bankroll', x: 'Running ÷ decks left. Then bet your edge: bankroll × edge ÷ 1.33. That\'s the Kelly bet, the math\'s best bet.' },
-  { t: 'Meet the crew', hands: 1, hot: true, k: 'Tap a hot table on the floor', x: 'Maya, Theo and Priya each count a table. When one turns hot, they drop the count in small talk and you walk over.' },
-  { t: 'Bet big, then walk', hands: 3, hot: true, k: 'Bet the number on the table', x: 'Raise as the count climbs, drop as it falls. Walk when it cools.' },
-  { t: 'The proof', hands: 0, k: 'Same cards, same rules', x: 'Watch the math play out.' }
+  { t: 'Play it by the book', hands: 2, k: 'Play the glowing move', x: '"Play every hand by the book and the house keeps only about 0.4%. That\'s why I call it bookjack."' },
+  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: '"Count every card on the table: every player\'s, and the dealer\'s. You never forget a card. Use it."' },
+  { t: 'Running count', hands: 2, k: '+2 Twins · +5 High five · +16 Sweet', x: '"Add them up since the shuffle. Your crew says it in code."' },
+  { t: 'True count and the bet', hands: 2, k: 'True +5 → edge +2.1% → bet 1.6% of bankroll', x: '"Running count ÷ decks left. Then bet your edge: bankroll × edge ÷ 1.33. That\'s the Kelly bet."' },
+  { t: 'Your crew', hands: 1, hot: true, k: 'Tap a hot table on the floor', x: 'Maya, Theo and Priya each count a table. When one turns hot, they drop the count in small talk and you walk over.' },
+  { t: 'Bet big, then walk', hands: 3, hot: true, k: 'Bet the number on the table', x: '"Raise as the count climbs, drop as it falls. Walk when it cools."' }
 ];
 const curLesson = () => LESSONS[S.tut] || { hands: 0, hot: false, t: '', k: '', x: '' };
 const need = L => 50 * L * (L - 1);
@@ -342,7 +352,7 @@ function addXp(n, el, from = 'you') {
   const b = levelOf(S.xp);
   if (el) pop(el, `+${n} XP`);
   renderTop();
-  if (b > a) setTimeout(() => { Snd.level(); confetti(); toast(`Rank ${b}! Mercer nods. "Keep it up."`); renderTop(); }, 350);
+  if (b > a) setTimeout(() => { Snd.level(); confetti(); toast(`Rank ${b}! Word reaches Don Severo.`); renderTop(); setTimeout(meetRecruits, 1200); }, 350);
 }
 
 /* ---------- save ---------- */
@@ -350,7 +360,7 @@ const KEY = 'hoc.save.v2';
 // one night at a casino: from the first hand to the end-of-night summary
 const freshNight = () => ({ hands: 0, won: 0, lost: 0, net: 0, dec: 0, ok: 0, xpYou: 0, xpCrew: 0, xpBonus: 0 });
 const DEF = {
-  name: '', debt: 86400, paid: 0, bank: 10000, xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
+  name: '', debt: 0, paid: 0, bank: 25000, story: 2, recruits: [], loc: STOPS.map(() => 0), xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
   bets: { main: 0, pp: 0, t3: 0 }, last: { main: 10, pp: 0, t3: 0 }, prevBet: 10,
   opts: { countChecks: true, sound: true, speed: 1 },
   stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, checks: 0 },
@@ -385,7 +395,7 @@ const tcOf = t => E.trueCount(t.rc, t.shoe.length);
 const cutOf = t => Math.round(t.size * 0.25);
 const shuffling = t => t.shufUntil > Date.now();
 const SHUFFLE_MS = 10000;
-function freshShoe(t) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; t.shufUntil = 0; t.last = []; t.watched = t === T(); }
+function freshShoe(t) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; t.mem = Array(12).fill(0); t.shufUntil = 0; t.last = []; t.watched = t === T(); }
 function seatPlayers(t, pool) {
   t.seats = Array(7).fill(null);
   if (t.host) t.seats[t.hostSeat] = { p: t.host, bet: stop().min, crew: true };
@@ -398,13 +408,19 @@ function seatPlayers(t, pool) {
 }
 function initTables() {
   const pool = [...NPCS].sort(() => Math.random() - 0.5);
-  tables = [null, CREW[0], null, CREW[1], null, CREW[2]].map((host, k) => {
+  tables = [null, CREW[0], null, CREW[1], has('profe') ? RC.profe : null, CREW[2]].map((host, k) => {
     const t = { k, host, name: `Table ${k + 1}`, hostSeat: pick([0, 1, 5, 6]), sig: null, nextAt: Date.now() + 1500 + k * 1700 };
     freshShoe(t); seatPlayers(t, pool);
     if (host) for (let i = Math.floor(Math.random() * 110); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r); // shoes already in progress
     return t;
   });
   at = 0; tables[0].watched = true;
+}
+// El Profe takes Table 5 the moment he joins
+function seatProfe() {
+  const t = tables[4]; if (!t || t.host) return;
+  t.host = RC.profe; t.hostSeat = [0, 1, 5, 6].find(i => !t.seats[i]) ?? 0; t.seats[t.hostSeat] = { p: RC.profe, bet: stop().min, crew: true };
+  render();
 }
 // a player leaves now and then when the shoe is shuffled, and someone new sits down
 function churn(t) {
@@ -467,8 +483,9 @@ function openerSignal() {
   S.opener = true;
   signal(t, 'Ugh, this drink\'s way too sweet. Somebody send it back.');
   setTimeout(() => dialog([
-    { who: VERA, kick: `${t.name} · ${t.host.short}`, text: 'Listen to her. "Too sweet" is the code for Sweet: a running count of +16. Sixteen more low cards than high ones since the shuffle.' },
-    { who: VERA, kick: `${t.name} · ${t.host.short}`, text: 'Walk over and sit in. Keep your bets small for now. I\'ll tell you when to go big.', btn: 'Walk over' }
+    { who: YOU, name: 'You', kick: `${t.name} · ${t.host.short}`, text: 'Maya, across the room. "Too sweet." Your code: Sweet is a running count of +16. Sixteen more low cards than high ones have left that shoe.' },
+    { who: YOU, name: 'You', kick: `${t.name} · ${t.host.short}`, text: 'You never saw those cards. Only the count. From here on, you remember every card that comes out of that shoe.' },
+    { who: VERA, name: VERA.n, kick: 'A memory', text: '"When the shoe goes sweet, you sit down. Play by the book and it isn\'t gambling. That\'s bookjack."', btn: 'Walk over' }
   ], () => setTimeout(showLesson, 200)), 700);
 }
 
@@ -514,7 +531,7 @@ function dealerSay(text) {
   addChat({ ...d, short: d.n + ' (dealer)' }, text);
   if (view === 'table') bubbleAt($('#dtag'), text, 'dealer');
 }
-function veraSay(text) { addChat({ ...VERA, short: 'Mercer (earpiece)' }, text, 'crewmsg'); }
+function veraSay(text) { addChat({ ...VERA, short: 'Grandpa (in your head)' }, text, 'crewmsg'); }
 
 /* ---------- cards ---------- */
 const SUITN = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
@@ -529,7 +546,7 @@ const chipHTML = (v, cls = '') => `<span class="chip ${cls}" style="--c:${CHIP[v
 const topChip = amt => { const vs = Object.keys(CHIP).map(Number).filter(v => v <= amt); return vs.length ? vs[vs.length - 1] : 1; };
 const totalTxt = cards => { const { t, soft } = E.total(cards); return soft && t < 21 ? `${t - 10} / ${t}` : String(t); };
 const callouts = [];
-function draw(up = true) { const t = T(), c = { ...t.shoe.pop(), up }; if (up) { t.rc += E.hilo(c.r); callouts.push(c); } Snd.card(); return c; }
+function draw(up = true) { const t = T(), c = { ...t.shoe.pop(), up }; if (up) { t.rc += E.hilo(c.r); t.mem[E.val(c.r)]++; callouts.push(c); } Snd.card(); return c; }
 function announce() {
   if (!callouts.length) return;
   const list = callouts.splice(0);
@@ -558,7 +575,7 @@ function renderTop() {
   $('#xptxt').textContent = `Rank ${L} · ${S.xp - lo} / ${hi - lo} XP`;
   $('#xpbar').style.width = p + '%';
   $('#cname').textContent = stop().name;
-  $('#debt').textContent = short(S.debt);
+  $('#debt').textContent = short(tut() ? TEST_GOAL : S.debt); $('#debtlbl').textContent = tut() ? 'The test' : S.debt ? 'Owed to boss' : 'Free';
   tweenBank();
   $('#heatbox').hidden = !stop().heat;
   $('#heattxt').textContent = S.heat >= 70 ? 'Heat: watched' : 'Heat';
@@ -603,7 +620,7 @@ const tableHands = t => {
 };
 function renderFloor() {
   const el = $('#floor'); if (!el || view !== 'floor') return;
-  const idle = phase === 'bet' && !busy, lock = tut() && S.tut < 4, keep = 10000;
+  const idle = phase === 'bet' && !busy, lock = tut() && S.tut < 4, keep = 25000;
   const pods = tables.map(t => {
     const here = t === T(), v = tcOf(t), left = Math.ceil((t.shufUntil - Date.now()) / 1000), shuf = t.shufUntil && left > 0;
     const seats = t.seats.map((st, i) => {
@@ -622,7 +639,7 @@ function renderFloor() {
     </button>`;
   }).join('');
   const spare = Math.max(0, Math.min(S.debt, Math.floor(S.bank - keep)));
-  el.innerHTML = `<div class="fbar"><div><span class="kick">Casino floor · ${esc(stop().name)}</span><span class="lbl">${lock ? 'Learn the count at your own table first.' : 'Tap a table to sit. Every count and best bet is live.'}</span></div><div class="debtbox"><span class="lbl">Student debt</span><b>${fmt(S.debt)}</b><button class="btn primary sm" data-a="pay"${spare > 0 && idle ? '' : ' disabled'} title="Pays what you have above a ${fmt(keep)} bankroll">Pay ${fmt(spare)}</button></div></div><div class="pods">${pods}</div>`;
+  el.innerHTML = `<div class="fbar"><div><span class="kick">Casino floor · ${esc(stop().name)}</span><span class="lbl">${lock ? 'Learn the count at your own table first.' : 'Tap a table to sit. Every count and best bet is live.'}</span></div>${tut() ? `<div class="debtbox"><span class="lbl">The test</span><b>${fmt(TEST_GOAL)}</b></div>` : `<div class="debtbox"><span class="lbl">${S.debt ? 'Owed to Don Severo' : 'Paid in full'}</span><b>${fmt(S.debt)}</b><button class="btn primary sm" data-a="pay"${spare > 0 && idle ? '' : ' disabled'} title="Pays what you have above a ${fmt(keep)} bankroll">Pay ${fmt(spare)}</button></div>`}</div><div class="pods">${pods}</div>`;
 }
 
 function renderFeltTop() {
@@ -697,26 +714,44 @@ function tip() {
   return 'Deal when ready.';
 }
 function unseen() { const u = [...T().shoe]; if (R && R.dealer[1] && !R.dealer[1].up) u.push(R.dealer[1]); return u; }
+/* Photographic memory: you know exactly which cards you have seen come out of this shoe. Cards dealt before you sat down
+   you never saw: you only know how many there were and, from the crew's signal, their running count. So the odds use
+   your exact memory plus the most likely mix for the cards you missed, never the real order of the shoe. */
+function memComp() {
+  const t = T(), D = stop().decks, m = t.mem || Array(12).fill(0), grp = v => v <= 6 ? 'L' : v >= 10 ? 'H' : 'N';
+  const avail = Array(12).fill(0);
+  for (let v = 2; v <= 11; v++) avail[v] = Math.max(0, (v === 10 ? 16 : 4) * D - m[v]);
+  const seenN = m.reduce((a, b) => a + b, 0), seenRc = m.reduce((a, c, v) => a + (v < 2 ? 0 : v <= 6 ? c : v >= 10 ? -c : 0), 0);
+  const hole = R && R.dealer[1] && !R.dealer[1].up ? 1 : 0;
+  const missN = Math.max(0, t.size - t.shoe.length - hole - seenN), missRc = t.rc - seenRc;
+  const tot = { L: 0, N: 0, H: 0 }; for (let v = 2; v <= 11; v++) tot[grp(v)] += avail[v];
+  const all = tot.L + tot.N + tot.H || 1, cl = (x, hi) => Math.max(0, Math.min(hi, x));
+  let N = missN * tot.N / all, L = cl((missN - N + missRc) / 2, tot.L), H = cl((missN - N - missRc) / 2, tot.H);
+  N = cl(missN - L - H, tot.N);
+  const take = { L, N, H };
+  return { cm: avail.map((x, v) => v < 2 ? 0 : tot[grp(v)] ? x - take[grp(v)] * x / tot[grp(v)] : 0), seenN, missN };
+}
 function oddsHTML() {
-  const u = unseen(), cm = E.comp(u), n = u.length || 1;
+  const M = memComp(), cm = M.cm, n = cm.reduce((a, b) => a + b, 0) || 1;
   const ta = (cm[10] + cm[11]) / n, sm = (cm[2] + cm[3] + cm[4] + cm[5] + cm[6]) / n;
   const bj = n > 1 ? 2 * (cm[11] / n) * (cm[10] / (n - 1)) : 0;
   const row = (name, v, base, note) => `<div class="orow"><span>${name}</span><b>${pct(v)}</b><div class="bar2"><i style="width:${Math.min(100, v * 100 / Math.max(base * 2, v))}%"></i></div><span class="lbl" style="grid-column:span 2">${note}</span></div>`;
-  let rows = row('Tens and Aces left', ta, 20 / 52, `${cm[10] + cm[11]} of ${n} cards · fresh shoe 38.5%`);
+  let rows = row('Tens and Aces left', ta, 20 / 52, `about ${Math.round(cm[10] + cm[11])} of ${Math.round(n)} cards · fresh shoe 38.5%`);
   const h = phase === 'play' && R && R.hands[R.active];
   if (h) {
     const bust = E.bustIfHit(h.cards, cm), dl = E.dealerOdds(R.dealer[0].r, cm, stop().h17);
-    rows += row('You bust if you hit', bust, 0.5, `from the ${n} unseen cards`);
+    rows += row('You bust if you hit', bust, 0.5, `from the ${Math.round(n)} cards you haven't seen`);
     rows += row(`Dealer busts with ${R.dealer[0].r} up`, dl.bust, 0.3, 'drawing from this shoe');
   } else {
     rows += row('Small cards left (2–6)', sm, 20 / 52, `fresh shoe 38.5%`);
     rows += row('Blackjack next hand', bj, 0.0475, 'fresh 4-deck shoe 4.7%');
   }
-  return `<div class="card2 odds"><span class="kick">Real odds · this shoe</span>${rows}</div>`;
+  rows += `<span class="lbl">You remember all ${M.seenN} cards you've seen from this shoe.${M.missN ? ` ${M.missN} came out before you sat: you only know their count.` : ''}</span>`;
+  return `<div class="card2 odds"><span class="kick">Your memory · this shoe</span>${rows}</div>`;
 }
 function goalHTML(i) {
   const g = STOPS[i].goal, p = S.prog[i], out = [];
-  if (g.lessons) out.push([`Mercer's lessons`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
+  if (g.lessons) out.push([`Grandpa's rules`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
   if (g.profit) out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
   if (g.book) out.push([`${g.book} book moves`, p.book, g.book, `${Math.min(p.book, g.book)} / ${g.book}`]);
   if (g.hands) out.push([`Play ${g.hands} hands`, p.hands || 0, g.hands, `${Math.min(p.hands || 0, g.hands)} / ${g.hands}`]);
@@ -740,7 +775,7 @@ function renderRail() {
   }
   if (tut()) {
     const L = curLesson();
-    if (L.hands) html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 7`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
+    if (L.hands) html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Grandpa's rule ${S.tut + 1} of 6`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
   } else html += `<div class="card2"><span class="kick">${esc(stop().name)}</span>${S.prog[S.stop].done ? '<span class="lbl">Mission complete. Play on, or open the map.</span>' : goalHTML(S.stop)}</div>`;
   if ((phase === 'play' || phase === 'ins') && assist() && !tut()) {
     const mv = phase === 'ins' ? (t0 >= 3 ? 'Insure' : 'No insurance') : NAMES[advice().move];
@@ -773,8 +808,8 @@ function renderDock() {
     const broke = S.bank + S.bets.main < c.min;
     // a table above your count is running hot: one tap to move there
     const sgI = tables.findIndex((x, i) => x.sig && i !== at), sgBtn = sgI >= 0 ? `<button class="btn primary book" data-join="${sgI}">Switch to ${esc(tables[sgI].name)} · true ${sgn(tcOf(tables[sgI]))}</button>` : '';
-    if (!broke && mustBet()) { bar.innerHTML = `${sgBtn}<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Mercer says</button>`; return; }
-    bar.innerHTML = `${sgBtn}<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Ask Mercer for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
+    if (!broke && mustBet()) { bar.innerHTML = `${sgBtn}<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Grandpa taught you</button>`; return; }
+    bar.innerHTML = `${sgBtn}<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Call Don Severo</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
   } else if (phase === 'ins') {
     const hint = S.mode === 'coach' || tut();
     bar.innerHTML = `<button class="btn act${hint && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${hint && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
@@ -799,7 +834,7 @@ const advice = () => { const h = curHand(); return h ? E.advise(h.cards, R.deale
 /* ---------- betting ---------- */
 function addBet(k) {
   if (phase !== 'bet' || busy || S.backed === S.stop) return;
-  if (tut() && k !== 'main') { toast('Mercer: side bets after tonight.'); return; }
+  if (tut() && k !== 'main') { toast('Grandpa: side bets after tonight.'); return; }
   const c = stop(), v = S.chip, cap = k === 'main' ? c.max : c.side;
   if (S.bank < v) { toast('Not enough chips for that one.'); return; }
   if (S.bets[k] + v > cap) { toast(`The limit on that circle is ${fmt(cap)}.`); return; }
@@ -826,7 +861,7 @@ function rebet() {
 }
 function addHeat(n, why) {
   const s = stop(); if (!s.heat || n <= 0) return;
-  const g = Math.round(n * s.heat);
+  const g = Math.round(n * s.heat * (has('valeria') ? 0.7 : 1));
   if (g <= 0) return;
   S.heat = Math.min(100, S.heat + g);
   pop($('#heatbox'), `+${g} heat`, 'heat');
@@ -842,9 +877,9 @@ async function deal() {
   const c = stop(), t = T();
   if (shuffling(t)) return;
   if (S.bets.main < c.min) { banner = `Place at least ${fmt(c.min)} on the Bet circle.`; render(); return; }
-  if (mustWalk()) { banner = 'Mercer: the count is gone. Walk.'; Snd.wrong(); render(); return; }
-  if (waitSignal()) { banner = 'Mercer: wait for a signal from the crew.'; render(); return; }
-  if (mustBet()) { banner = `Mercer: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
+  if (mustWalk()) { banner = 'Grandpa: the count is gone. Walk.'; Snd.wrong(); render(); return; }
+  if (waitSignal()) { banner = 'Grandpa: wait for a signal from the crew.'; render(); return; }
+  if (mustBet()) { banner = `Grandpa: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
   if (t.shoe.length < cutOf(t)) { startShuffle(); return; }
   busy = true;
   const ratio = S.bets.main / Math.max(c.min, S.prevBet);
@@ -892,12 +927,12 @@ function record(ok, you, book, why, el, bust = false) {
 async function insurance(take, el) {
   if (phase !== 'ins' || busy) return;
   const t = tc(), book = t >= 3;
-  if (tut() && take !== book) { toast(`Mercer: ${book ? 'take' : 'no'} insurance here.`); return; }
+  if (tut() && take !== book) { toast(`Grandpa: ${book ? 'take' : 'no'} insurance here.`); return; }
   record(take === book, take ? 'Insure' : 'No insurance', book ? 'Insure' : 'No insurance', book ? `True count ${sgn(t)}. At +3 or more, insurance is a good bet.` : 'Insurance loses about 7% unless the true count is +3 or higher.', el);
   if (take) { R.ins = R.hands[0].bet / 2; S.bank -= R.ins; Snd.chip(); }
   phase = 'deal'; await afterIns();
 }
-async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; T().rc += E.hilo(h.r); callouts.push(h); Snd.flip(); render(); await wait(320); } }
+async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; T().rc += E.hilo(h.r); T().mem[E.val(h.r)]++; callouts.push(h); Snd.flip(); render(); await wait(320); } }
 async function afterIns() {
   busy = true;
   const up = E.val(R.dealer[0].r), h = R.hands[0];
@@ -949,7 +984,7 @@ async function act(m, el) {
   const h = curHand(), o = opts(h);
   if ((m === 'D' && !o.canDouble) || (m === 'P' && !o.canSplit) || (m === 'R' && !o.canSurrender)) return;
   const a = E.advise(h.cards, R.dealer[0].r, stop(), o);
-  if (tut() && a.move !== m) { toast(`Mercer: the book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
+  if (tut() && a.move !== m) { toast(`Grandpa: the book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
   busy = true; banner = '';
   el = el || $(`[data-m=${m}]`);
   if (m === 'H') { h.cards.push(draw()); render(); await wait(220); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; } }
@@ -1042,7 +1077,7 @@ function finish(msg) {
 function join(k) {
   const t = tables[k];
   if (phase !== 'bet' || busy || !t || t === T() || !$('#modal').hidden || dlgOpen()) return;
-  if (tut() && S.tut < 4 && k && !(S.opener && t.sig)) { toast('Mercer: learn the count at your own table first.'); return; }
+  if (tut() && S.tut < 4 && k && !(S.opener && t.sig)) { toast('Grandpa: learn the count at this table first.'); return; }
   S.opener = false;
   view = 'table';
   refund();
@@ -1070,7 +1105,7 @@ function join(k) {
   });
 }
 
-/* ---------- Mercer's school: guided, no tests ---------- */
+/* ---------- Grandpa's rules: the first night, guided, no tests ---------- */
 function lessonTick() {
   const L = curLesson();
   if (L.hot && !atCrew()) return;
@@ -1082,9 +1117,9 @@ function lessonTick() {
 }
 function showLesson() {
   const L = curLesson();
-  if (!L.hands) { proof(); return; }
+  if (!L.hands) { render(); checkMission(); return; }
   veraSay(L.k);
-  story(`Lesson ${S.tut + 1} of 7 · ${L.t}`, 'Mercer', L.k + '\n' + L.x, 'Got it', null, VERA);
+  story(`Grandpa's rule ${S.tut + 1} of 6 · ${L.t}`, 'Grandpa', L.k + '\n' + L.x, 'Got it', null, VERA);
   render();
 }
 function examCheck() {
@@ -1096,48 +1131,6 @@ function examCheck() {
   } });
 }
 
-/* ---------- the proof: a real simulation with the same engine and rules ---------- */
-function proof() {
-  openModal('Lesson 7 of 7', 'The proof', 'Same cards, same rules, full tables.\nLeft alone at one table, betting the minimum, the house grinds you down. With the crew counting three tables and calling you in at +2 or better, the math flips.',
-    { who: VERA, html: `<div class="proof"><svg id="pchart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="plegend"><span class="pt"><i></i>Your crew <b id="pteam">$0</b></span><span class="pf"><i></i>Playing alone <b id="pflat">$0</b></span></div><div class="lbl" id="pinfo">Ready</div></div><button type="button" class="btn primary" data-a="proofgo">Deal 100,000 rounds</button>`,
-      button: 'Let\'s go make money', cb: () => { S.tut = 7; S.tutHands = 0; save(); render(); checkMission(); } });
-  $('#mskip').disabled = true;
-}
-let proofTok = 0;
-function runProof() {
-  const go = $('[data-a=proofgo]'); if (go) go.disabled = true;
-  const tok = ++proofTok, rules = stop(), unit = rules.min, N = 100000, STEP = 2500, NPC = 3;
-  const mk = () => ({ s: E.newShoe(rules.decks), rc: 0 }), crewT = [mk(), mk(), mk()];
-  let flat = mk(), fNet = 0, tNet = 0, n = 0, act = 0;
-  const pf = [0], pt = [0], others = Array(NPC).fill(unit);
-  const chunk = () => {
-    if (tok !== proofTok || $('#modal').hidden) return;
-    for (let k = 0; k < STEP; k++, n++) {
-      if (flat.s.length < 52) flat = mk();
-      fNet += E.playTable(flat.s, rules, [unit, ...others]).nets[0];
-      let best = null;
-      for (const x of crewT) { if (x.s.length < 52) { x.s = E.newShoe(rules.decks); x.rc = 0; } const t = E.trueCount(x.rc, x.s.length); if (t >= HOT && (!best || t > best.t)) best = { x, t }; }
-      for (const x of crewT) {
-        const bp = best && best.x === x ? unit * unitsFor(best.t) : 0;
-        const r = E.playTable(x.s, rules, bp ? [unit, bp, ...others] : [unit, ...others]);
-        tNet += r.nets[0] + (bp ? r.nets[1] : 0); act += unit + bp;
-        r.seen.forEach(c => { x.rc += E.hilo(c.r); });
-      }
-    }
-    pf.push(fNet); pt.push(tNet);
-    const lo = Math.min(0, ...pf, ...pt), hi = Math.max(1, ...pf, ...pt), y = v => (140 - 130 * (v - lo) / (hi - lo)).toFixed(1), x = i => (320 * i / (N / STEP)).toFixed(1);
-    const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${a.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
-    $('#pchart').innerHTML = `<line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="#ffffff40" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${line(pf, '#ff6b6b')}${line(pt, 'var(--acc)')}`;
-    $('#pteam').textContent = fmt(Math.round(tNet)); $('#pflat').textContent = fmt(Math.round(fNet));
-    $('#pinfo').textContent = `${n.toLocaleString('en-US')} rounds · about ${Math.round(n / 60).toLocaleString('en-US')} hours at a full table`;
-    if (n < N) { if (n % 10000 === 0) Snd.chip(); requestAnimationFrame(chunk); return; }
-    const fe = (100 * fNet / (unit * n)).toFixed(2), te = (100 * tNet / act).toFixed(2);
-    $('#pinfo').textContent = `Alone: ${fe}% of every dollar bet. Crew: ${te > 0 ? '+' : ''}${te}%. Same cards. Only the bets changed.`;
-    tNet > fNet ? (Snd.level(), confetti(80)) : Snd.push();
-    $('#mskip').disabled = false; if (go) go.hidden = true;
-  };
-  chunk();
-}
 
 /* ---------- modal ---------- */
 let modalCb = null, modalInput = false;
@@ -1216,7 +1209,49 @@ $('#dlgskip').addEventListener('click', e => { e.stopPropagation(); dlgClose(); 
 function closeModal(v) { $('#modal').hidden = true; const cb = modalCb; modalCb = null; if (cb) cb(v); }
 
 /* ---------- missions and the route ---------- */
+const TEST_GOAL = 250000, FUND = 100000;
+// The first night is played for real. The next six weeks of the same system are told, not dealt.
+function timeSkip() {
+  storySeq([
+    [VERA, 'First night done. Every hand by the book.'],
+    [null, 'Six weeks later.'],
+    [null, `Every night, the same system: the crew counts, signals the hot shoes, and you bet them. La Perla, back rooms, card clubs, never the same table twice.`],
+    [null, `Don Severo's ${fmt(25000)} became ${fmt(TEST_GOAL)}.`],
+    [BOSS, 'A quarter of a million. From a tourist I almost threw in the sea.'],
+    [BOSS, `Bookjack. Your grandfather was right. Here: ${fmt(FUND)}. Your own team, my money. Pay it back from the casinos that robbed me.`],
+    [BOSS, 'Five rooms in this city. Hit them all. But never the same one too many nights: they talk to each other.']
+  ], null, 'Six weeks later', 'The test', () => {
+    refund(); S.bank = FUND; S.debt = FUND; S.paid = 0; save(); render(); openMap();
+  });
+}
+function checkEnding() {
+  if (STOPS.some((x, k) => !S.prog[k].done) || S.ended) return;
+  if (S.debt) { storySeq([[BOSS, 'Every casino in the city. Now pay me what you owe, and you are free.']], BOSS, 'The city is yours', CITY); return; }
+  S.ended = true; save();
+  confetti(200);
+  storySeq([
+    [BOSS, 'Every casino in Puerto Ámbar. Every peso paid back.'],
+    [BOSS, 'You came here a hostage. You leave a partner, if you want it.'],
+    [VERA, 'It was never gambling. It was the book.'],
+    [null, 'Book Jack. The end, for now. The tables are still open.']
+  ], null, 'Ending', CITY);
+}
+function meetRecruits() {
+  if (!S || dlgOpen() || !$('#modal').hidden) return;
+  const L = levelOf(S.xp), r = RECRUITS.find(x => x.rank <= L && !S.recruits.includes(x.id));
+  if (!r) return;
+  S.recruits.push(r.id); save();
+  if (r.id === 'profe') seatProfe();
+  const lines = {
+    valeria: [[BOSS, 'The pit bosses are starting to know your face. Meet Valeria.'], [r, 'Pit bosses are lonely men, cariño. I talk, they forget to watch you.']],
+    profe: [[null, 'An old man at the next table has the same bet ramp as you. Exactly the same.'], [r, 'Forty years counting. Nobody ever caught me, because nobody looks at old men.'], [r, 'Your grandfather taught you well. Let me take a table.']],
+    cuervos: [[BOSS, 'Casino security has been following my people to the parking lot. I am lending you Los Cuervos.'], [r, 'We watch the doors, the cars, the cameras. You just play.']],
+    silencio: [[BOSS, 'This is Silencio. He does not talk. He does not need to.'], [null, 'Silencio nods once. He will stand near your table every night from now on.']]
+  }[r.id];
+  storySeq([...lines, [null, `${r.n} joins the crew. ${r.job}`]], r, `Rank ${r.rank} · new crew`, r.n, () => { Snd.level(); render(); setTimeout(meetRecruits, 400); });
+}
 function backedOff() {
+  if (has('silencio')) { S.heat = 30; S.loc[S.stop] = Math.max(0, S.loc[S.stop] - 20); refund(); Snd.alarm(); addChat(PIT, 'Sir, a word...'); save(); render(); story('Security', 'Backed off?', 'The pit boss walks over, sees Silencio standing behind your chair, and remembers somewhere else he needs to be. Keep playing, but keep your bets quieter.', 'Keep playing', null, RC.silencio); return; }
   S.backed = S.stop; S.heat = 0; refund();
   Snd.alarm(); addChat(PIT, 'You\'re done at blackjack tonight.'); save(); render();
   story('Security', 'Backed off', `The pit boss taps your shoulder. "Play anything else you like. Not blackjack." Your chips are safe. Come back in a disguise for ${fmt(stop().min * 10)}, or leave town.`, 'Understood', null, PIT);
@@ -1226,9 +1261,11 @@ function checkMission() {
   if (p.done) return;
   if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
     p.done = true; save();
-    const nx = STOPS[i + 1];
     Snd.level(); confetti(110);
-    story(nx ? 'Mission complete' : 'You beat the house', STOPS[i].name, STOPS[i].outro, nx ? `Travel to ${nx.name}` : 'Keep playing', nx ? () => travel(i + 1) : null, VERA);
+    if (i === 0) { timeSkip(); return; }
+    const nx = STOPS.findIndex((x, k) => !S.prog[k].done);
+    if (nx < 0) { checkEnding(); return; }
+    storySeq([[BOSS, `${STOPS[i].name} is done. ${fmt(Math.floor(S.prog[i].profit))} of their money, and they never saw it leave.`], [BOSS, `Next: ${STOPS[nx].name}. Don't go back to a room that knows your face.`]], BOSS, 'Casino cleared', STOPS[i].name, () => { save(); render(); openMap(); });
   }
 }
 function skyline(i) {
@@ -1247,8 +1284,9 @@ function skyline(i) {
 function renderRoute() {
   $('#route').innerHTML = STOPS.map((s, i) => {
     const un = unlocked(i), p = S.prog[i], cur = i === S.stop;
-    const btn = cur ? '<button class="btn" disabled>You are here</button>' : un ? `<button class="btn primary" data-go="${i}">Travel here</button>` : `<button class="btn" disabled>Clear stop ${i} first</button>`;
-    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">Stop ${i + 1}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · 4 decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
+    const h = cur ? S.heat : S.loc[i] || 0, ht = h >= 60 ? 'Hot: they know your face' : h >= 30 ? 'Warm: they\'ve noticed you' : 'Cool';
+    const btn = cur ? '<button class="btn" disabled>You are here</button>' : un ? `<button class="btn primary" data-go="${i}">Go here</button>` : `<button class="btn" disabled>${i === 1 ? 'Pass the test first' : `Clear ${esc(STOPS[i - 1].name)} first`}</button>`;
+    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">${i ? `Casino ${i}` : 'The test'}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · 4 decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${i && un ? `<span class="lbl locheat${h >= 60 ? ' hot' : h >= 30 ? ' warm' : ''}">Heat here: ${ht}</span>` : ''}${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
   }).join('');
 }
 function openMap() { renderRoute(); $('#map').hidden = false; $('#mapclose').focus(); }
@@ -1273,7 +1311,7 @@ function endNight(then) {
     ${row('Bankroll now', fmt(S.bank))}
     <h4>XP</h4>
     ${row('Your winning hands', '+' + nt.xpYou)}
-    ${row(`Crew wins (${CREW.map(c => c.short).join(', ')})`, '+' + nt.xpCrew)}
+    ${row(`Crew wins (${[...CREW, ...(has('profe') ? [RC.profe] : [])].map(c => c.short).join(', ')})`, '+' + nt.xpCrew)}
     ${bonus.map(([k, v]) => row(`Bonus · ${k}`, '+' + v)).join('')}
     ${row('Total XP tonight', '+' + (nt.xpYou + nt.xpCrew + nt.xpBonus), ' total')}
   </div>`;
@@ -1287,11 +1325,17 @@ function travel(i) {
 }
 function moveTo(i) {
   refund();
-  S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set(); chat = [];
+  // the casino you leave remembers you; the others forget a little each time you go somewhere else
+  const prev = S.stop;
+  if (prev !== i) {
+    S.loc[prev] = Math.min(100, Math.max(S.loc[prev], S.heat) + 20);
+    S.loc = S.loc.map((h, k) => k === prev || k === i ? h : Math.max(0, h - (has('cuervos') ? 40 : 20)));
+  }
+  S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = prev === i ? S.heat : Math.round(S.loc[i] * 0.8); if (S.backed !== i) S.backed = -1; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set(); chat = [];
   initTables(); S.last = { main: STOPS[i].min, pp: 0, t3: 0 }; rebet(); S.since = 0;
   save(); render();
-  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); storySeq(STOPS[i].intro, VERA, `Stop ${i + 1} · ${STOPS[i].where}`, STOPS[i].name); }
-  else toast(`Welcome back to ${STOPS[i].name}.`);
+  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); storySeq(STOPS[i].intro, VERA, `${CITY} · ${STOPS[i].where}`, STOPS[i].name); }
+  else toast(S.heat >= 50 ? `${STOPS[i].name} remembers you. Heat starts at ${S.heat}.` : `Back at ${STOPS[i].name}.`);
 }
 
 /* ---------- idle table talk ---------- */
@@ -1324,20 +1368,19 @@ document.addEventListener('click', e => {
   if (a === 'setbet') { setBet(betTarget()); return; }
   if (a === 'rail') { $('#rail').classList.toggle('open'); renderRail(); return; }
   if (a === 'walk') { join(0); return; }
-  if (a === 'proofgo') { runProof(); return; }
   if (a === 'map') { openMap(); return; }
   if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }
-  if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 10000))); if (!amt || phase !== 'bet') return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); veraSay(S.debt ? `${fmt(amt)} off the loans. ${fmt(S.debt)} to go.` : 'Debt free. Told you it was arithmetic.'); save(); render(); return; }
+  if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 25000))); if (!amt || phase !== 'bet' || tut()) return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); addChat(BOSS, S.debt ? `${fmt(amt)} received. You still owe me ${fmt(S.debt)}.` : 'Paid in full. You are a free man. A rich one, if you stay.', 'crewmsg'); if (!S.debt) checkEnding(); save(); render(); return; }
   if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } refund(); endNight(() => { save(); showTitle(); }); return; }
-  if (a === 'endnight') { if (tut()) { toast('Finish Mercer\'s lessons first.'); return; } endNight(null); return; }
+  if (a === 'endnight') { if (tut()) { toast('Finish tonight first.'); return; } endNight(null); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
   else if (a === 'ins1') insurance(true, t);
   else if (a === 'ins0') insurance(false, t);
   else if (a === 'hint' && R) { const ad = advice(); if (ad) { R.hinted = true; R.hint = NAMES[ad.move]; renderRail(); } }
-  else if (a === 'stake') { const amt = Math.max(1000, stop().min * 40); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); veraSay(`Here's another ${fmt(got)} from the team bank. Bet the count this time.`); }); }
+  else if (a === 'stake') { const amt = Math.max(1000, stop().min * 40); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); addChat(BOSS, `Another ${fmt(got)}. Last time, genius. Bet the count.`, 'crewmsg'); }); }
   else if (a === 'disguise') {
     const fee = stop().min * 10;
     if (S.bank < fee) { toast('Not enough for a disguise.'); return; }
@@ -1381,7 +1424,7 @@ function migrate() {
 let delArm = -1;
 function showTitle() {
   const v = readSlots();
-  $('#title').innerHTML = `<div class="tbox"><div class="tlogo"><img src="logo.svg" alt="" width="64" height="61"><h1>Book Jack</h1></div><p class="tag">Count cards. Pay off your loans. Beat the house with math.</p><div class="slots">${v.slots.map((x, i) => x ? `<div class="slot"><span class="kick">File ${i + 1}</span><b>${esc(x.name || 'Player')}</b><span class="lbl">${esc(STOPS[x.stop || 0].name)} · Rank ${levelOf(x.xp || 0)}</span><span class="lbl">Bankroll ${short(x.bank)} · Debt ${short(x.debt ?? 86400)}</span><button class="btn primary" data-slot="${i}">Continue</button><button class="link" data-del="${i}">${delArm === i ? 'Tap again to erase' : 'Erase file'}</button></div>`
+  $('#title').innerHTML = `<div class="tbox"><div class="tlogo"><img src="logo.svg" alt="" width="64" height="61"><h1>Book Jack</h1></div><p class="tag">Kidnapped on vacation. Count cards for your life.</p><div class="slots">${v.slots.map((x, i) => x ? `<div class="slot"><span class="kick">File ${i + 1}</span><b>${esc(x.name || 'Player')}</b><span class="lbl">${esc(STOPS[x.stop || 0].name)} · Rank ${levelOf(x.xp || 0)}</span><span class="lbl">Bankroll ${short(x.bank)}${x.debt ? ` · Owed ${short(x.debt)}` : ''}</span><button class="btn primary" data-slot="${i}">Continue</button><button class="link" data-del="${i}">${delArm === i ? 'Tap again to erase' : 'Erase file'}</button></div>`
     : `<form class="slot empty" data-newform="${i}"><span class="kick">File ${i + 1}</span><b>New game</b><input type="text" maxlength="18" placeholder="Your name" aria-label="Your name" required><button class="btn primary">Start</button></form>`).join('')}</div><p class="lbl" style="text-align:center">Play money only. No real gambling.</p></div>`;
   $('#title').hidden = false;
 }
@@ -1397,14 +1440,20 @@ function launch(isNew) {
   if (isNew) {
     const nm = S.name || 'You';
     storySeq([
-      [null, 'Final semester. Applied mathematics.'],
-      [null, `Rent is late, and your student loans just hit ${fmt(S.debt)}.`],
-      [VERA, `${nm}. Your probability final was the only perfect score I've given in eleven years.`],
-      [VERA, 'I run a small team on weekends. We count cards. It\'s legal, it\'s quiet, and it pays.'],
-      [VERA, `I'll stake you ${fmt(S.bank)} from the team bank. Win, and those loans are gone before graduation.`],
-      [VERA, 'Tonight: the Clover Room. I\'ll be in your ear the whole time. Just do what I say.']
+      [null, `${CITY}, on the coast. Your first vacation in four years.`],
+      [null, 'A taxi takes a wrong turn. A van door slides open. Then a hood, and a long drive.'],
+      [null, 'Through the wall, a guard laughs: the boss lost another fortune at La Perla last night. Again.'],
+      [BOSS, 'Tourists who see my face do not go home. That is the rule.'],
+      [YOU, 'Wait. Your casinos. You keep losing to them. I can beat them for you.'],
+      [BOSS, 'You? Beat a casino?'],
+      [YOU, 'I count cards. I have a photographic memory: every card that leaves the shoe, I remember.'],
+      [YOU, 'My grandfather taught me. He never called it blackjack. He called it bookjack: play it by the book, perfectly, and it isn\'t gambling. It\'s arithmetic.'],
+      [null, '"Bookjack." He almost smiles.'],
+      [BOSS, 'Twenty-five thousand of my money. Turn it into a quarter of a million and you live.'],
+      [null, `You get a phone and one night to start. You call three people you met at the resort: Maya the bartender, Theo the card dealer, and Priya, who never loses at trivia.`],
+      [null, 'You teach them the code: the running count hidden in small talk. They spread out across La Perla and wait for a shoe to turn.']
     ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; save(); setTimeout(openerSignal, 200); });
-  } else if (tut() && !curLesson().hands) setTimeout(proof, 400);
+  } else if (tut() && !curLesson().hands) setTimeout(checkMission, 400);
   else setTimeout(() => dealerSay('Place your bets.'), 700);
 }
 function loadSlot(i) { const v = readSlots(); if (!v.slots[i]) return; slot = i; S = normalize(v.slots[i]); try { Snd.init(); } catch (e) {} launch(false); }
