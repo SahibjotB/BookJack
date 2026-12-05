@@ -431,9 +431,11 @@ let R = null, phase = 'bet', busy = false, banner = '', seen = new Set(), chat =
 const T = () => tables[at];
 const tc = () => E.trueCount(T().rc, T().shoe.length);
 const tcOf = t => E.trueCount(t.rc, t.shoe.length);
-const cutOf = t => Math.round(t.size * 0.25);
+const cutOf = t => Math.round(t.size * 0.2); // the cut card: 80% of the shoe is dealt before the shuffle
+// rounds until the cut card comes out: cards above the cut ÷ about 2.7 cards per hand, dealer included
+const roundsLeft = t => Math.max(0, Math.ceil((t.shoe.length - cutOf(t)) / (2.7 * (t.seats.filter(Boolean).length + (t === T() ? 0 : 0) + 2))));
 const shuffling = t => t.shufUntil > Date.now();
-const SHUFFLE_MS = 10000;
+const SHUFFLE_MS = 3500; // how long the dealer takes to shuffle; when to shuffle is set by the cut card only
 function freshShoe(t) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; t.mem = Array(12).fill(0); t.shufUntil = 0; t.last = []; t.watched = t === T(); }
 function seatPlayers(t, pool) {
   t.seats = Array(7).fill(null);
@@ -450,7 +452,7 @@ function initTables() {
   tables = [null, CREW[0], has('lucia') ? RC.lucia : null, CREW[1], has('profe') ? RC.profe : null, CREW[2]].map((host, k) => {
     const t = { k, host, name: `Table ${k + 1}`, hostSeat: pick([0, 1, 5, 6]), sig: null, nextAt: Date.now() + 1500 + k * 1700 };
     freshShoe(t); seatPlayers(t, pool);
-    if (host) for (let i = Math.floor(Math.random() * 110); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r); // shoes already in progress
+    if (host) for (let i = Math.floor(Math.random() * 50); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r); // shoes already in progress
     return t;
   });
   at = 0; tables[0].watched = true;
@@ -481,8 +483,9 @@ function tickTables() {
   for (const t of tables) {
     if (t === T()) continue;
     if (t.shufUntil) { if (now >= t.shufUntil) { freshShoe(t); churn(t); changed = true; } continue; }
-    if (t.sig || now < t.nextAt) continue;
-    t.nextAt = now + 6500 * pace() * (0.85 + Math.random() * 0.3);
+    // the other tables deal one round for each round you play, never on a clock
+    if (t.sig || !t.due || now < t.nextAt) continue;
+    t.due--; t.nextAt = now + 700 + Math.random() * 900;
     const idx = t.seats.map((s, i) => s && i !== 3 ? i : -1).filter(i => i >= 0);
     const r = E.playTable(t.shoe, stop(), idx.map(() => 1));
     t.snap = { dealer: r.dealer, seats: Object.fromEntries(idx.map((seatI, k) => [seatI, r.hands[k][0]])), at: now };
@@ -799,7 +802,7 @@ function renderFloor() {
 function renderFeltTop() {
   const t = T(), left = Math.ceil((t.shufUntil - Date.now()) / 1000);
   $('#fl').innerHTML = `<span class="pill${t.host ? ' seat' : ''}"${t.host ? ` style="background:${t.host.c}"` : ''}>${esc(t.name)}${t.host ? ' · ' + esc(t.host.short) : ''}</span><span class="pill">${countLine(t)} · TC ${sgn(tc())}</span>`;
-  $('#shoetxt').innerHTML = t.shufUntil && left > 0 ? `<span class="shuf">Shuffling · ${left}s</span>` : `${E.decksLeft(t.shoe.length)} decks left`;
+  $('#shoetxt').innerHTML = t.shufUntil && left > 0 ? `<span class="shuf">Shuffling · ${left}s</span>` : `${E.decksLeft(t.shoe.length)} decks · ${roundsLeft(t)} round${roundsLeft(t) === 1 ? '' : 's'} to the shuffle`;
   $('#shoem').style.width = (100 * t.shoe.length / t.size) + '%';
   $('#cutm').style.left = (100 * cutOf(t) / t.size) + '%';
   $('#cpill').innerHTML = '';
@@ -1068,6 +1071,7 @@ async function deal() {
   if (waitSignal()) { banner = 'Grandpa: wait for a signal from the crew.'; render(); return; }
   if (mustBet()) { banner = `Grandpa: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
   if (t.shoe.length < cutOf(t)) { startShuffle(); return; }
+  tables.forEach(x => { if (x !== t) x.due = Math.min(2, (x.due || 0) + 1); });
   busy = true;
   const ratio = S.bets.main / Math.max(c.min, S.prevBet);
   if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Pit boss: "Somebody\'s feeling lucky tonight."');
@@ -1091,6 +1095,7 @@ async function deal() {
 }
 function startShuffle() {
   const t = T();
+  if (shuffling(t)) return; // one shuffle per cut card
   t.shufUntil = Date.now() + SHUFFLE_MS; R = null; banner = 'Shuffle. The count starts over at 0.';
   dealerSay('Cut card. Shuffle up.'); Snd.shuffle(); setTimeout(() => Snd.shuffle(), 1200); setTimeout(() => Snd.shuffle(), 2600);
   if (tut() && !exam()) veraSay('Shuffle. Reset your count to zero.');
@@ -1713,6 +1718,10 @@ document.addEventListener('click', e => {
   if (t.dataset.speed) { S.opts.speed = +t.dataset.speed; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); if (!$('#map').hidden) openMap(); return; }
   if (t.dataset.snd) { S.opts.sound = t.dataset.snd === 'on'; Snd.init(); save(); renderTop(); openMap(); return; }
   if (t.dataset.mode) {
+    const seg = t.closest('.modeseg');
+    if (seg && !seg.classList.contains('open')) { seg.classList.add('open'); return; } // the button shows the current mode; tap it to choose another
+    if (seg) seg.classList.remove('open');
+    if (t.dataset.mode === S.mode) return;
     if (phase !== 'bet' || busy) { toast('Switch between hands.'); return; }
     S.mode = t.dataset.mode; S.since = 0; save(); render(); if (!$('#map').hidden) openMap(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'book moves glow, real odds, code words filled in.' : S.mode === 'practice' ? 'book move on request, decode the code words.' : 'no hints, most XP.'}`); return;
   }

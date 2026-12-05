@@ -45,6 +45,10 @@ p{margin:0}
 .seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:3px;gap:2px}
 .seg button{border:0;background:none;padding:7px 11px;border-radius:10px;min-height:36px;color:var(--mute);font-weight:800;font-size:13px;white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+/* the help level shows only the current mode; tap it and the others open beside it */
+.modeseg:not(.open) button[aria-pressed=false]{display:none}
+.modeseg:not(.open) button[aria-pressed=true]::after{content:"";display:inline-block;margin-left:6px;border:4px solid transparent;border-top:5px solid currentColor;vertical-align:-2px}
+.modeseg.open{box-shadow:0 0 0 2px var(--acc)}
 .iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;flex:none}
 .iconbtn svg{width:20px;height:20px}
 
@@ -473,9 +477,22 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
   .npc[data-seat="0"],.npc[data-seat="6"]{bottom:59%!important}
   .me .hands{padding:0 24%}
 }
+/* desktop and tablets: the same table. You in the middle, the dealer ahead, three smaller players in an arc down each side */
+@media(min-width:701px) and (min-height:521px){
+  .felt{--cw:clamp(56px,min(8.5cqw,14cqh),112px);--mw:clamp(24px,min(3.4cqw,6.5cqh),42px);--aw:clamp(28px,min(3.6cqw,6.5cqh),44px)}
+  #mid{position:static}
+  .banner{top:42%;width:34%}
+  .felt .npc{width:16%}
+  .npc[data-seat="2"]{left:76%!important;bottom:12%!important}.npc[data-seat="4"]{left:24%!important;bottom:12%!important}
+  .npc[data-seat="1"]{left:87%!important;bottom:37%!important}.npc[data-seat="5"]{left:13%!important;bottom:37%!important}
+  .npc[data-seat="0"]{left:84%!important;bottom:63%!important}.npc[data-seat="6"]{left:16%!important;bottom:63%!important}
+  .me .hands{padding:0 30%}
+}
 @media(max-width:700px) and (orientation:portrait) and (max-height:760px){.npc .bet{display:none}.felt .npc{gap:1px}}
 /* phones: the strip is just two buttons, the floor and the skip. Every table's count lives on the floor view. */
 @media(orientation:landscape) and (max-height:520px){.crew>.tm:not(.floorbtn):not(.ffbtn):not(.gamesbtn){display:none}}
+.crew>.tm:not(.floorbtn):not(.ffbtn):not(.gamesbtn){display:none}
+.crew{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){
   .crew>.tm:not(.floorbtn):not(.ffbtn):not(.gamesbtn){display:none}
   .crew{display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-flow:row;overflow:visible}
@@ -505,7 +522,7 @@ button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent
   .hud{padding-top:max(8px,env(safe-area-inset-top))}
 }
 @media(max-width:700px){#fl .pill+.pill{display:none}}
-@media(max-width:400px){.hud .seg{display:none}.stat b{font-size:14px}}
+@media(max-width:400px){.hud .seg:not(.modeseg){display:none}.stat b{font-size:14px}}
 /* phones on their side: felt on the left, the count on the right, everything smaller */
 @media(orientation:landscape) and (max-height:520px){
   .hud{padding:4px max(10px,env(safe-area-inset-left));gap:8px;min-height:0}
@@ -568,7 +585,7 @@ button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent
   <div class="stat debt"><span id="debtlbl">The test</span><b id="debt">$0</b></div>
   <div class="stat heat" id="heatbox"><span id="heattxt">Heat</span><div class="bar2"><i id="heatbar"></i></div></div>
   <div class="right">
-    <div class="seg" role="group" aria-label="Assistance">
+    <div class="seg modeseg" role="group" aria-label="Help level: tap to change">
       <button data-mode="coach" aria-pressed="true" title="Counts on every table, real odds, book moves, code words filled in"><span class="lg">Full assist</span><span class="sm">Assist</span></button>
       <button data-mode="practice" aria-pressed="false" title="Count hidden. Book move on request.">Practice</button>
       <button data-mode="pro" aria-pressed="false" title="No help. Most XP.">Pro</button>
