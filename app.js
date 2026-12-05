@@ -22,9 +22,9 @@ const Monetize = {
 
 /* ---------- the route ---------- */
 const STOPS = [
-  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 6, h17: false, surrender: false, min: 5, max: 500, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [1, 5, 25, 100, 500], heat: 0, goal: { profit: 200, book: 15 },
-    intro: 'Vera Kane counted her way out of a dozen casinos before they hung her photo in the back office. Now she runs a quiet basement game for students who are good with numbers. "First you learn the book," she says. "Every hand has one right answer. Take $200 off my table and make 15 book moves, and I\'ll take you on the road."',
-    outro: 'Vera slides a train ticket across the felt. "You play like a machine. Good. The riverboat is next, and their dealers hit soft 17. Read the book again before we board."' },
+  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 6, h17: false, surrender: false, min: 5, max: 500, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [1, 5, 25, 100, 500], heat: 0, goal: { lessons: 8 },
+    intro: 'Vera Kane counted her way out of a dozen casinos before they hung her photo in the back office. Now she runs a quiet basement game for students who are good with numbers. "Blackjack is the one casino game you can beat with math," she says. "At my table you do exactly what I say. Eight lessons, then a final exam. Pass it and I\'ll take you on the road."',
+    outro: 'Vera slides a train ticket across the felt. "You count like a machine. Good. From now on my help is optional, so lean on it less every day. The riverboat is next, and their dealers hit soft 17. Read the book again before we board."' },
   { name: 'Riverboat Royale', where: 'Mississippi River', decks: 6, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
     intro: 'Paddlewheels, brass rails and a dealer who hits soft 17. That rule shifts a handful of plays, and the coach knows them all. The pit here is sleepy, but they do watch: jump your bet too fast and the heat meter climbs. Take $400 and stay cool.',
     outro: '"Now the real lesson," Vera says, tapping the shoe. "Out west they deal eight decks. From here on you count every card, and you bet with the count."' },
@@ -52,6 +52,23 @@ const SKILLS = [
   { id: 'pockets', name: 'Deep pockets', max: 3, desc: r => `Vera stakes you ${50 * r}% more whenever you go broke.`, icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M16 13h2M7 7V5h10v2"/>' }
 ];
 const NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
+/* Crew code words for the running count, so a spotter can call it across the room without saying numbers */
+const WORDS = ['Even', 'Solo', 'Twins', 'Tricycle', 'Clover', 'High five', 'Six-pack', 'Lucky', 'Octopus', 'Cloud nine', 'Perfect', 'Legs', 'Dozen', 'Baker', 'Valentine', 'Quince', 'Sweet', 'Stand', 'Grown-up', 'Nearly', 'Score', 'Blackjack'];
+const codeWord = n => Math.abs(n) > 21 ? (n > 0 ? 'Off the chart' : 'Deep freeze') : n < 0 ? 'Cold ' + WORDS[-n].toLowerCase() : WORDS[n];
+const WHY = ['Even: back where the shuffle started', 'Solo: one', 'Twins: two', 'Tricycle: three wheels', 'Clover: four leaves', 'High five', 'Six-pack', 'Lucky seven', 'Octopus: eight arms', 'Cloud nine', 'Perfect ten', 'Legs eleven', 'Dozen: twelve', 'Baker\'s dozen: thirteen', 'Valentine: February 14', 'Quince: fifteen', 'Sweet sixteen', 'Stand: the dealer stands on 17', 'Grown-up: eighteen', 'Nearly twenty', 'Score: twenty', 'Blackjack: twenty-one'];
+// rough player edge for these games: about -0.5% off the top, +0.5% for every point of true count
+const edgeAt = t => Math.round((-0.5 + 0.5 * t) * 10) / 10;
+/* Level 1 is Vera's counting school. Each lesson lasts a few hands; the last is an exam with the count hidden. */
+const LESSONS = [
+  { t: 'The house edge', hands: 2, x: 'Every casino game is built so the house wins over time. In blackjack the edge is small, about half a percent, but only if you play every hand perfectly. That perfect play is called basic strategy, or "the book". I\'ll light up the right move. At my table it\'s the only move you\'re allowed to make.' },
+  { t: 'Why blackjack can be beaten', hands: 2, x: 'Roulette forgets every spin. Blackjack remembers: dealt cards don\'t come back until the shuffle. When lots of small cards are gone, the shoe is rich in tens and Aces. That helps you: more blackjacks paid 3 to 2, more dealer busts, better doubles. Counting tells you when that\'s happening.' },
+  { t: 'Every card has a value', hands: 2, x: 'We use Hi-Lo. Cards 2 to 6 are +1, because small cards leaving is good for you. 7, 8 and 9 are 0. Tens, faces and Aces are −1. Watch the tags that pop above each card as it lands, and say each value in your head.' },
+  { t: 'The running count and code words', hands: 3, x: 'Add the values from the shuffle onward: that\'s the running count. My crew calls it with code words so nobody hears numbers. +2 is Twins, +5 High five, +9 Cloud nine, +16 Sweet, as in sweet sixteen. Below zero we say Cold: −2 is Cold twins. The panel shows the word every time it changes. Learn them, the crew uses them on the road.' },
+  { t: 'The true count', hands: 2, x: 'A +6 means a lot more with 1 deck left than with 6. Divide the running count by the decks left in the shoe (the shoe meter shows how much is gone) and round toward zero. That\'s the true count, and it\'s the number you bet on.' },
+  { t: 'Bet with the count', hands: 3, x: 'Here\'s the money. True count +1 or less: bet 1 unit, the table minimum. +2: 2 units. +3: 4 units. +4 and up: 8 units. When the count falls, drop straight back down. I\'ll call the exact bet before every hand, and I won\'t deal until you bet it.' },
+  { t: 'Why the math wins', hands: 3, x: 'Each point of true count moves about half a percent to your side. At +1 the game is roughly even. At +3 you have about a 1% edge, at +5 about 2%. You bet small when the house has the edge and big when you do, so over thousands of hands the big bets win more than the small ones lose. Not luck. Arithmetic.' },
+  { t: 'Final exam', hands: 3, x: 'I\'m hiding the count. Keep it in your head for three hands and bet by the true count on your own. Then I\'ll ask for the running count. Get it exactly right and you\'re on the team.' }
+];
 const need = L => 50 * L * (L - 1);
 const levelOf = xp => { let L = 1; while (xp >= need(L + 1)) L++; return L; };
 const VERA = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="var(--acc)"/><path d="M10 44c2-9 8-13 14-13s12 4 14 13" fill="#2a2030"/><circle cx="24" cy="21" r="9" fill="#f1c9a5"/><path d="M14 22c0-9 5-13 10-13s11 3 10 14c-2-5-6-7-10-7s-8 1-10 6z" fill="#d9d4dc"/><rect x="17" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/><rect x="25" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/></svg>';
@@ -65,7 +82,7 @@ const DEF = {
   stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, idle: 0, checks: 0 },
   prog: STOPS.map(() => ({ profit: 0, book: 0, checks: 0, done: false, seen: false })),
   skills: { poker: 0, study: 0, spot: 0, pockets: 0 }, spent: 0,
-  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, idleAcc: 0
+  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, idleAcc: 0, tut: 0, tutHands: 0
 };
 let S;
 let shoe = [], shoeSize = 1, rc = 0, R = null, phase = 'bet', busy = false, banner = '', seen = new Set();
@@ -77,10 +94,28 @@ const unlocked = i => i === 0 || S.prog[i - 1].done;
 const topUnlocked = () => { let i = 0; while (i + 1 < STOPS.length && unlocked(i + 1)) i++; return i; };
 const idleRate = () => S.skills.spot * STOPS[topUnlocked()].min * 2; // dollars per minute
 const spLeft = () => levelOf(S.xp) - 1 - S.spent;
+const tut = () => S.stop === 0 && !S.prog[0].done;
+const exam = () => tut() && S.tut === 7;
 
 function newShoe() { shoe = E.newShoe(stop().decks); shoeSize = shoe.length; rc = 0; }
 const cutAt = () => Math.round(shoeSize * 0.25);
-function draw(up = true) { const c = { ...shoe.pop(), up }; if (up) rc += E.hilo(c.r); Snd.card(); return c; }
+const callouts = [];
+function draw(up = true) { const c = { ...shoe.pop(), up }; if (up) { rc += E.hilo(c.r); callouts.push(c); } Snd.card(); return c; }
+function announce() {
+  if (!callouts.length) return;
+  const show = countVisible(), list = callouts.splice(0);
+  if (show) setTimeout(() => callout(list), RM ? 0 : 300); // wait for the deal animation to land
+}
+function callout(list) {
+  while (list.length) {
+    const c = list.shift();
+    const el = document.querySelector(`[data-cid="${c.id}"]`); if (!el) continue;
+    const r = el.getBoundingClientRect(), v = E.hilo(c.r), t = document.createElement('div');
+    t.className = 'cval ' + (v > 0 ? 'p' : v < 0 ? 'm' : ''); t.textContent = v > 0 ? '+1' : v < 0 ? '−1' : '0';
+    t.style.left = (r.left + r.width * 0.72) + 'px'; t.style.top = (r.top + 4) + 'px';
+    fx.appendChild(t); setTimeout(() => t.remove(), 1250);
+  }
+}
 function mkHand(bet) { return { cards: [], bet, done: false, res: '', pay: 0 }; }
 
 /* ---------- sound: synthesised, no files ----------
@@ -193,7 +228,7 @@ function cardHTML(c, anim = true) {
   const k = c.id + (c.up ? 'u' : 'd');
   if (anim && !seen.has(k)) { seen.add(k); fr = ' fresh'; }
   if (!c.up) return `<div class="card back${fr}" role="img" aria-label="Face-down card"></div>`;
-  return `<div class="card${E.red(c.s) ? ' red' : ''}${fr}" role="img" aria-label="${c.r} of ${SUITN[c.s]}"><span class="ix">${c.r}<b>${c.s}&#xFE0E;</b></span><span class="pip">${c.s}&#xFE0E;</span></div>`;
+  return `<div class="card${E.red(c.s) ? ' red' : ''}${fr}" data-cid="${c.id}" role="img" aria-label="${c.r} of ${SUITN[c.s]}"><span class="ix">${c.r}<b>${c.s}&#xFE0E;</b></span><span class="pip">${c.s}&#xFE0E;</span></div>`;
 }
 const chipHTML = (v, cls = '') => `<span class="chip ${cls}" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}"><span>${chipLabel(v)}</span></span>`;
 const topChip = amt => { const vs = Object.keys(CHIP).map(Number).filter(v => v <= amt); return vs.length ? vs[vs.length - 1] : 1; };
@@ -236,11 +271,12 @@ function opts(h) {
 }
 const curHand = () => R && phase === 'play' ? R.hands[R.active] : null;
 const advice = () => { const h = curHand(); return h ? E.advise(h.cards, R.dealer[0].r, stop(), opts(h)) : null; };
-const countVisible = () => S.mode === 'coach' && S.opts.showCount;
+const countVisible = () => tut() ? !exam() : S.mode === 'coach' && S.opts.showCount;
 
 function goalLines(i) {
   const g = STOPS[i].goal, p = S.prog[i], out = [];
-  out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
+  if (g.lessons) out.push([`Vera's lessons`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
+  if (g.profit) out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
   if (g.book) out.push([`Make ${g.book} book moves`, p.book, g.book, `${Math.min(p.book, g.book)} / ${g.book}`]);
   if (g.checks) out.push([`Pass ${g.checks} count checks`, p.checks, g.checks, `${Math.min(p.checks, g.checks)} / ${g.checks}`]);
   return out;
@@ -283,19 +319,39 @@ function renderDock() {
   if (phase === 'bet') {
     if (S.backed === S.stop) { bar.innerHTML = `<button class="btn primary" data-a="disguise">Come back in a disguise (${fmt(c.min * 10)})</button><button class="btn" data-tab="route">Leave for the route</button>`; return; }
     const broke = S.bank + S.bets.main < c.min;
+    if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Vera says</button>`; return; }
     bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button><button class="btn" data-a="x2">×2 bets</button>${broke ? `<button class="btn primary" data-a="stake">Ask Vera for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}`;
   } else if (phase === 'ins') {
-    bar.innerHTML = `<button class="btn act${S.mode === 'coach' && tc() >= 3 ? ' book' : ''}" data-a="ins1">Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${S.mode === 'coach' && tc() < 3 ? ' book' : ''}" data-a="ins0">No insurance</button>`;
+    bar.innerHTML = `<button class="btn act${S.mode === 'coach' && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${S.mode === 'coach' && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
   } else if (phase === 'play') {
     const o = opts(curHand()), a = S.mode === 'coach' ? advice() : null;
-    const b = (m, k, ok = true) => `<button class="btn act${a && a.move === m ? ' book' : ''}" data-m="${m}"${ok && !busy ? '' : ' disabled'}>${NAMES[m]} <kbd>${k}</kbd></button>`;
+    const lock = tut() && a, b = (m, k, ok = true) => `<button class="btn act${a && a.move === m ? ' book' : ''}" data-m="${m}"${ok && !busy && !(lock && a.move !== m) ? '' : ' disabled'}>${NAMES[m]} <kbd>${k}</kbd></button>`;
     bar.innerHTML = b('H', 'H') + b('S', 'S') + b('D', 'D', o.canDouble) + b('P', 'P', o.canSplit) + (stop().surrender ? b('R', 'R', o.canSurrender) : '');
   } else bar.innerHTML = '<button class="btn act" disabled>Dealer\'s turn…</button>';
 }
 
 const unitsFor = t => t >= 4 ? 8 : t === 3 ? 4 : t === 2 ? 2 : 1;
+const betUnits = () => tut() && S.tut < 5 ? 1 : unitsFor(tc());
+const betTarget = () => Math.min(stop().max, betUnits() * stop().min);
+const curBet = () => phase === 'bet' ? S.bets.main : R ? R.hands[0].bet / (R.hands[0].dbl ? 2 : 1) : 0;
+const mustBet = () => tut() && !exam() && phase === 'bet' && S.bets.main !== betTarget();
+function betCall() {
+  const t = tc(), u = betUnits(), tg = betTarget(), cur = curBet();
+  const why = tut() && S.tut < 5 ? 'Flat-bet the minimum while you learn.' : `True count ${sgn(t)} means ${u} unit${u > 1 ? 's' : ''}.`;
+  if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet: ${fmt(tg)}`, why };
+  if (cur < tg) return { cls: 'up', txt: `Raise your bet to ${fmt(tg)}`, why };
+  if (cur > tg) return { cls: 'down', txt: `Lower your bet to ${fmt(tg)}`, why };
+  return { cls: '', txt: `Hold at ${fmt(tg)}`, why };
+}
 function veraTip() {
   const s = stop();
+  if (tut()) {
+    if (phase === 'bet' && mustBet()) return `Bet ${fmt(betTarget())}. ${S.tut >= 5 ? 'That\'s what the true count says.' : 'Flat bets while you learn.'}`;
+    if (phase === 'play') return 'Press the glowing move. Watch the card values as they land.';
+    if (phase === 'ins') return 'Insurance only makes sense at a true count of +3 or more.';
+    if (exam()) return 'Count silently. Bet by the true count. I\'ll ask soon.';
+    return `Running count ${sgn(rc)}, code word ${codeWord(rc)}. Deal when you\'re ready.`;
+  }
   if (phase === 'ins') return 'Insurance is a bet that I\'ve got blackjack under this Ace. Off the count, it\'s a sucker bet.';
   if (phase === 'play') return S.mode === 'pro' ? 'You\'re on your own. Play it by the book.' : 'Think about what I\'m likely to have under there. Assume it\'s a ten.';
   if (S.backed === S.stop) return 'They made us. Pay for a disguise, or move on down the route.';
@@ -308,7 +364,11 @@ function veraTip() {
 
 function renderCoach() {
   const m = MODES[S.mode];
-  let html = `<div class="card2"><div class="vera">${VERA}<div><b>Vera</b><br>${veraTip()}</div></div></div>`;
+  let html = '';
+  const cv = countVisible(), bc = cv ? betCall() : null, t0 = tc(), ed = edgeAt(t0);
+  const more = `<button class="link morebtn" data-a="rail" style="min-height:0;padding:0">${$('#coach').classList.contains('open') ? 'Close' : 'More'}</button>`;
+  html += `<div class="card2 prime"><div class="vera">${VERA}<div><b>Vera</b><br>${veraTip()}</div></div>${cv ? `<div class="cw"><span class="word">${sgn(rc)} · ${codeWord(rc)}</span><span>True ${sgn(t0)} · <span class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `Your edge +${ed}%` : ed === 0 ? 'Dead even' : `House edge ${-ed}%`}</span></span>${more}</div>` : `<div class="cw">${more}</div>`}${cv ? `<div class="betcall ${bc.cls}">${bc.txt} <span class="lbl" style="font-weight:600">${bc.why}</span></div>` : ''}</div>`;
+  if (tut()) { const L = LESSONS[S.tut]; html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`}</span><h3 style="margin:0">${L.t}</h3><p style="margin:0">${L.x}</p><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div><span class="lbl">Hand ${Math.min(S.tutHands + 1, L.hands)} of ${L.hands}</span></div>`; }
   if (phase === 'play' || phase === 'ins') {
     if (S.mode === 'coach') {
       if (phase === 'ins') { const t = tc(); html += `<div class="card2"><span class="lbl">Book move</span><div class="move">${t >= 3 ? 'Insure' : 'No insurance'}</div><p style="margin:0">${t >= 3 ? `True count ${sgn(t)}: enough tens left that insurance pays for itself.` : 'Without a true count of +3 or more, insurance loses about 7% of what you put on it.'}</p></div>`; }
@@ -321,22 +381,22 @@ function renderCoach() {
     const list = S.mode === 'pro' ? R.dec : R.dec.slice(-2);
     html += `<div class="card2"><span class="lbl">${phase === 'bet' ? 'Last hand' : 'Your moves'}</span><div class="fb">${list.map(x => `<span class="ic ${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'}</span><span>${x.ok ? `${x.you}${x.gain ? `, +${x.gain} XP` : ''}` : `You chose ${x.you}. The book says <b>${x.book}</b>. ${x.why}`}</span>`).join('')}</div>${phase === 'bet' && R.net !== undefined ? `<span class="lbl">Hand result ${R.net >= 0 ? '+' : '−'}${fmt(Math.abs(R.net))}</span>` : ''}</div>`;
   }
-  if (countVisible()) {
-    const t = tc(), u = unitsFor(t);
-    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><div class="trio"><div><b>${sgn(rc)}</b><span>Running</span></div><div><b>${E.decksLeft(shoe.length)}</b><span>Decks left</span></div><div><b>${sgn(t)}</b><span>True</span></div></div><span>Bet ${u} unit${u > 1 ? 's' : ''}: ${fmt(u * stop().min)}</span><label class="tog"><input type="checkbox" id="cshow" checked> Show the count</label></div>`;
+  if (cv) {
+    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><div class="trio"><div><b>${sgn(rc)}</b><span>Running</span></div><div><b>${E.decksLeft(shoe.length)}</b><span>Decks left</span></div><div><b>${sgn(t0)}</b><span>True</span></div></div><span>Code word: <b>${codeWord(rc)}</b>. ${WHY[Math.min(21, Math.abs(rc))] ? (rc < 0 ? 'Cold means below zero. ' : '') + WHY[Math.min(21, Math.abs(rc))] + '.' : ''}</span><span class="lbl">Each point of true count is worth about half a percent. Bet ramp: +1 or less 1 unit, +2 two, +3 four, +4 and up eight.</span>${tut() ? '' : '<label class="tog"><input type="checkbox" id="cshow" checked> Show the count</label>'}</div>`;
   } else {
-    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><p style="margin:0">Hidden. Keep it in your head.</p>${S.mode === 'coach' ? '<label class="tog"><input type="checkbox" id="cshow"> Show the count</label>' : ''}<label class="tog"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count check every 5 hands</label></div>`;
+    html += `<div class="card2"><span class="lbl">Hi-Lo count</span><p style="margin:0">${exam() ? 'Hidden for the exam. Keep it in your head and bet by it.' : 'Hidden. Keep it in your head.'}</p>${S.mode === 'coach' && !tut() ? '<label class="tog"><input type="checkbox" id="cshow"> Show the count</label>' : ''}${tut() ? '' : `<label class="tog"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count check every 5 hands</label>`}</div>`;
   }
   const acc = S.stats.dec ? Math.round(100 * S.stats.ok / S.stats.dec) : 0;
   html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book moves</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.skills.spot ? short(idleRate()) : '—'}</b><span>Crew / min</span></div></div><span class="lbl">${m.name}: ${m.desc}</span></div>`;
   $('#coach').innerHTML = html;
 }
 
-function render() { theme(); renderTop(); renderTable(); renderDock(); renderCoach(); }
+function render() { theme(); renderTop(); renderTable(); renderDock(); renderCoach(); announce(); }
 
 /* ---------- betting ---------- */
 function addBet(k) {
   if (phase !== 'bet' || busy || S.backed === S.stop) return;
+  if (tut() && k !== 'main') { toast('Vera: side bets after you graduate. Main bet only.'); return; }
   const c = stop(), v = S.chip, cap = k === 'main' ? c.max : c.side;
   if (S.bank < v) { toast('Not enough chips for that one. Try a smaller chip.'); return; }
   if (S.bets[k] + v > cap) { toast(`The limit on that circle is ${fmt(cap)}.`); return; }
@@ -352,7 +412,9 @@ function doubleBets() {
   S.bank -= sum; Snd.chip(); save(); render();
 }
 function rebet() {
+  if (tut() && !exam()) S.last = { main: betTarget(), pp: 0, t3: 0 };
   const c = stop(), l = S.last, sum = l.main + l.pp + l.t3;
+  if (S.bets.main + S.bets.pp + S.bets.t3 > 0) return;
   if (l.main < c.min || l.main > c.max || S.backed === S.stop) return;
   if (S.bank >= sum) { S.bets = { ...l }; S.bank -= sum; }
   else if (S.bank >= l.main) { S.bets = { main: l.main, pp: 0, t3: 0 }; S.bank -= l.main; }
@@ -367,12 +429,13 @@ function addHeat(n, why) {
 }
 
 /* ---------- the round ---------- */
-const checkDue = () => !countVisible() && S.opts.countChecks && S.since >= 5 && shoe.length < shoeSize;
+const checkDue = () => !tut() && !countVisible() && S.opts.countChecks && S.since >= 5 && shoe.length < shoeSize;
 
 async function deal() {
   if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden) return;
   const c = stop();
   if (S.bets.main < c.min) { banner = `Place at least ${fmt(c.min)} on the Bet circle.`; render(); return; }
+  if (mustBet()) { banner = `Vera: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
   if (checkDue()) { askCount(); return; }
   busy = true;
   if (shoe.length < cutAt()) { newShoe(); toast('The cut card came out. Fresh shoe, count back to 0.'); }
@@ -418,13 +481,14 @@ function record(ok, you, book, why, el) {
 async function insurance(take, el) {
   if (phase !== 'ins' || busy) return;
   const t = tc(), book = t >= 3;
+  if (tut() && take !== book) { toast(`Vera: ${book ? 'take' : 'no'} insurance here.`); return; }
   record(take === book, take ? 'Insure' : 'No insurance', book ? 'Insure' : 'No insurance',
     book ? `The true count was ${sgn(t)}. At +3 or more, insurance is a good bet.` : 'Insurance loses about 7% in the long run unless the true count is +3 or higher.', el);
   if (take) { R.ins = R.hands[0].bet / 2; S.bank -= R.ins; Snd.chip(); }
   phase = 'deal'; await afterIns();
 }
 
-async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; rc += E.hilo(h.r); Snd.flip(); render(); await wait(320); } }
+async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; rc += E.hilo(h.r); callouts.push(h); Snd.flip(); render(); await wait(320); } }
 
 async function afterIns() {
   busy = true;
@@ -446,9 +510,10 @@ async function act(m, el) {
   if (phase !== 'play' || busy) return;
   const h = curHand(), o = opts(h);
   if ((m === 'D' && !o.canDouble) || (m === 'P' && !o.canSplit) || (m === 'R' && !o.canSurrender)) return;
+  const a = E.advise(h.cards, R.dealer[0].r, stop(), o);
+  if (tut() && a.move !== m) { toast(`Vera: not that one. The book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
   busy = true; banner = '';
   el = el || $(`[data-m=${m}]`);
-  const a = E.advise(h.cards, R.dealer[0].r, stop(), o);
   record(a.move === m, NAMES[m], NAMES[a.move], a.why, el);
   if (m === 'H') { h.cards.push(draw()); render(); await wait(200); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; shake(); } }
   else if (m === 'S') h.done = true;
@@ -515,8 +580,30 @@ function finish(msg) {
   if (R.net >= 10 * c.min) addHeat(6, 'A big win. The pit takes notice.');
   if (S.heat >= 100) { backedOff(); return; }
   S.heat = Math.max(0, S.heat - 4);
+  if (tut()) lessonTick();
   checkMission();
   rebet(); save(); render();
+}
+
+function lessonTick() {
+  S.tutHands++;
+  const L = LESSONS[S.tut];
+  if (S.tutHands < L.hands) return;
+  if (exam()) { examCheck(); return; }
+  S.tut++; S.tutHands = 0; addXp(40, $('#coach'));
+  showLesson();
+}
+function showLesson() {
+  const L = LESSONS[S.tut];
+  story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.x, exam() ? 'I\'m ready' : 'Got it');
+  render();
+}
+function examCheck() {
+  openModal('Final exam', 'What\'s the running count?', 'Three hands, no help. Hi-Lo since the last shuffle.', { input: true, cb: v => {
+    if (v === rc) { S.tut = 8; S.tutHands = 0; S.prog[0].checks++; S.stats.checks++; Snd.good(); toast(`Exactly ${sgn(rc)}: ${codeWord(rc)}. Welcome to the team.`); checkMission(); }
+    else { S.tutHands = 0; Snd.wrong(); toast(`It was ${sgn(rc)} (${codeWord(rc)}), not ${v === null ? 'skipped' : sgn(v)}. Three more hands, then I ask again.`); }
+    rebet(); save(); render();
+  } });
 }
 
 function backedOff() {
@@ -529,7 +616,7 @@ function backedOff() {
 function checkMission() {
   const i = S.stop, p = S.prog[i], g = STOPS[i].goal;
   if (p.done) return;
-  if (p.profit >= g.profit && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
+  if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
     p.done = true; save();
     const bonus = 150 * (i + 1);
     Snd.level(); confetti(110); addXp(bonus, $('#mission'));
@@ -619,6 +706,8 @@ function renderBook() {
 function tab(t) {
   $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
   $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + t; });
+  document.body.classList.toggle('on-table', t === 'table');
+  $('#coach').classList.remove('open');
   if (t === 'book') renderBook();
   if (t === 'route') renderRoute();
   if (t === 'crew') renderCrew();
@@ -685,6 +774,7 @@ document.addEventListener('click', e => {
   if (t.dataset.spot) { addBet(t.dataset.spot); return; }
   if (t.dataset.m) { act(t.dataset.m, t); return; }
   if (t.dataset.mode) {
+    if (tut()) { toast('Vera: finish my lessons first. Then you choose.'); return; }
     if (phase !== 'bet' || busy) { toast('Switch modes between hands.'); return; }
     S.mode = t.dataset.mode; S.since = 0; save(); render(); return;
   }
@@ -697,6 +787,8 @@ document.addEventListener('click', e => {
   }
   if (t.id === 'mute') { S.opts.sound = !S.opts.sound; Snd.init(); save(); renderTop(); return; }
   const a = t.dataset.a;
+  if (a === 'setbet') { const tg = betTarget(), add = tg - S.bets.main; if (S.bank < add) { toast('Not enough chips.'); return; } S.bank -= add; S.bets.main = tg; Snd.chip(); save(); render(); return; }
+  if (a === 'rail') { $('#coach').classList.toggle('open'); renderCoach(); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
@@ -732,6 +824,7 @@ function start(data) {
   for (const k of ['opts', 'stats', 'skills']) S[k] = { ...DEF[k], ...(saved && saved[k]) };
   S.prog = DEF.prog.map((p, i) => ({ ...p, ...(saved && saved.prog && saved.prog[i]) }));
   if (!unlocked(S.stop)) S.stop = 0;
+  if (tut()) S.mode = 'coach';
   window.claude?.hot?.snapshot?.(() => S);
   Monetize.showSlots();
   if (S.lastSeen && idleRate()) {
@@ -739,9 +832,9 @@ function start(data) {
     if (g > 0) { S.bank += g; S.stats.idle += g; setTimeout(() => toast(`Your crew earned ${fmt(g)} while you were away.`), 600); }
   }
   newShoe(); nextTc(); tab('table');
-  if (S.fresh && !S.bets.main) { S.bets.main = 25; S.bank -= 25; S.prevBet = 25; }
+  if (S.fresh && !S.bets.main) { S.bets.main = 5; S.bank -= 5; S.prevBet = 5; S.chip = 5; }
   render();
-  if (S.fresh && !S.prog[0].seen) { S.prog[0].seen = true; story('Stop 1 · ' + STOPS[0].where, STOPS[0].name, STOPS[0].intro, 'Deal me in', () => setTimeout(deal, 250)); }
+  if (S.fresh && !S.prog[0].seen) { S.prog[0].seen = true; story('Stop 1 · ' + STOPS[0].where, STOPS[0].name, STOPS[0].intro, 'Start lesson 1', () => setTimeout(showLesson, 200)); }
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

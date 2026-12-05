@@ -11,11 +11,14 @@ Play money only. Chips have no cash value.
 - Three modes: Coach (hints), Practice (verdict after each move), Pro (no assistance, most XP)
 - XP, ranks, streak multiplier and skill points
 - Five casinos as levels, each with a mission and its own rules
-- Hi-Lo card counting: live count in Coach mode, count checks, speed and true count drills
+- Level 1 is a required 8-lesson counting tutorial with Vera: house edge, Hi-Lo values, running count with crew code words (+16 is "Sweet"), true count, bet ramp and the math of the player edge, ending in an exam
+- Live count teacher: value tags on every card, code word, true count, current edge and exact raise/lower bet calls
+- Hi-Lo card counting: count checks, speed and true count drills
 - Heat meter: big bet jumps get you backed off
 - Side bets: 21+3 and Perfect Pairs
 - Crew upgrades, including spotters that earn while you're away
 - Synthesised sound effects (Web Audio, no audio files)
+- Fits any screen: the table sizes itself to the viewport with no scrolling
 
 ## Run locally
 
