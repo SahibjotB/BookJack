@@ -2,13 +2,15 @@
 
 A free blackjack game about counting cards as a team. Play money only.
 
-- Full 7-seat tables: named players with their own faces, builds and personalities, a dealer, and table talk
-- Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk; walk over, bet big, walk away when it cools
+- Tables with a dealer, two or three other players with their own faces and personalities, and table talk
+- Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk. Any table running above the count you're sitting at gets called in, and you can switch tables at any time from the table view
+- XP comes from winning hands, yours and your crew's (a spotter's win at their own table). At the end of the night (End the night on the floor, travelling, or the save menu) you get a summary of XP and money won, plus bonus XP
+- Chips stack up with a clack for each chip when you win or a side bet hits; a bust plays a falling loss sound
 - Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle
 - Full assist (exact count on every table, real odds from the cards left, book moves), Practice and Pro modes. Level 1 and the first casino have no tests
 - Deal speed 1x, 2x, 4x
-- Title screen with three save files; a prologue where Professor Mercer hires you to pay off student debt
-- Casino floor: a 2D map of six tables with the exact count, teammates and the best bet at each; click a table to sit
+- Title screen with three save files; a prologue where Professor Mercer hires you to pay off student debt. Story scenes play in a text box along the bottom: click or press Space to go on
+- Casino floor: a 2D map of six tables with the exact count, live hands and the best bet at each; click a table to sit
 - Level 1 is Mercer's school: card values, running and true count, team play, and a live 100,000-round simulation of playing alone versus with the crew
 - Five casinos on the route map, heat and getting backed off, side bets (21+3, Perfect Pairs)
 

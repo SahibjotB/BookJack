@@ -119,7 +119,9 @@ const STOPS = [
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
-const MODES = { coach: { xp: 2, name: 'Full assist' }, practice: { xp: 5, name: 'Practice' }, pro: { xp: 10, name: 'Pro' } };
+// XP is earned only by winning hands: a hand you win pays MODES[mode].win (a blackjack pays double), and each crew win at their own table pays CREW_XP.
+const MODES = { coach: { win: 6, name: 'Full assist' }, practice: { win: 10, name: 'Practice' }, pro: { win: 16, name: 'Pro' } };
+const CREW_XP = 3;
 const NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
 
 /* Crew code words for the running count, so a spotter can call it across the room without saying numbers */
@@ -206,7 +208,11 @@ const Snd = {
   alarm() { [0, 0.3].forEach(t => this.tone(740, 0.22, { type: 'triangle', v: 0.05, at: t, to: 520 })); },
   tick() { this.bell(1568, 0, 0.04, 0.2); },
   shuffle() { for (let i = 0; i < 14; i++) this.hiss(0.03, 0.035, 1500, 7000, i * 0.035); this.tone(110, 0.08, { v: 0.04, at: 0.52 }); },
-  signal() { this.bell(988, 0, 0.06, 0.35); this.bell(1319, 0.12, 0.06, 0.5); }
+  signal() { this.bell(988, 0, 0.06, 0.35); this.bell(1319, 0.12, 0.06, 0.5); },
+  // chips stacking: one clay clack per chip, each a little higher than the one before, like a stack going up
+  stack(n = 8) { for (let i = 0; i < n; i++) { const at = i * 0.07, f = 1500 + i * 140 + Math.random() * 60; this.hiss(0.024, 0.12, 2000, 9000, at, 0.002); this.tone(f, 0.05, { type: 'triangle', v: 0.055, at, atk: 0.002 }); this.tone(f * 1.5, 0.03, { v: 0.02, at: at + 0.004, atk: 0.002 }); } },
+  // a loss: a low thud and a falling buzz
+  bust() { this.tone(120, 0.3, { v: 0.12, to: 50 }); this.tone(260, 0.34, { type: 'triangle', v: 0.05, at: 0.03, to: 110 }); this.hiss(0.12, 0.04, 300, 1500, 0, 0.004); }
 };
 /* ---------- effects ---------- */
 const fx = $('#fx');
@@ -218,7 +224,7 @@ function pop(el, text, cls = '') {
   fx.appendChild(p); setTimeout(() => p.remove(), 1150);
 }
 function coins(fromEl, n = 8) {
-  Snd.coins();
+  Snd.stack(Math.min(12, Math.max(4, n)));
   if (RM || !fromEl) return;
   const a = fromEl.getBoundingClientRect(), b = $('#bank').getBoundingClientRect();
   for (let i = 0; i < n; i++) {
@@ -252,23 +258,28 @@ function tweenBank() {
 }
 function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { el.hidden = true; }, 3000); }
 
-function addXp(n, el) {
+// from: 'you' (your winning hands), 'crew' (a spotter's win at their table) or 'bonus' (end-of-night bonus)
+function addXp(n, el, from = 'you') {
   if (!n) return;
-  const a = levelOf(S.xp); S.xp += n; const b = levelOf(S.xp);
+  const a = levelOf(S.xp); S.xp += n;
+  S.night[from === 'crew' ? 'xpCrew' : from === 'bonus' ? 'xpBonus' : 'xpYou'] += n;
+  const b = levelOf(S.xp);
   if (el) pop(el, `+${n} XP`);
+  renderTop();
   if (b > a) setTimeout(() => { Snd.level(); confetti(); toast(`Rank ${b}! Mercer nods. "Keep it up."`); renderTop(); }, 350);
 }
-const xpMult = () => 1 + Math.min(2, Math.floor(S.streak / 5) * 0.25);
 
 /* ---------- save ---------- */
 const KEY = 'hoc.save.v2';
+// one night at a casino: from the first hand to the end-of-night summary
+const freshNight = () => ({ hands: 0, won: 0, lost: 0, net: 0, dec: 0, ok: 0, xpYou: 0, xpCrew: 0, xpBonus: 0 });
 const DEF = {
   name: '', debt: 86400, paid: 0, bank: 10000, xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
   bets: { main: 0, pp: 0, t3: 0 }, last: { main: 10, pp: 0, t3: 0 }, prevBet: 10,
   opts: { countChecks: true, sound: true, speed: 1 },
   stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, checks: 0 },
   prog: STOPS.map(() => ({ profit: 0, book: 0, checks: 0, done: false, seen: false })),
-  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, tut: 0, tutHands: 0
+  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, tut: 0, tutHands: 0, night: freshNight()
 };
 let S;
 const stop = () => STOPS[S.stop];
@@ -303,7 +314,7 @@ function seatPlayers(t, pool) {
   t.seats = Array(7).fill(null);
   if (t.host) t.seats[t.hostSeat] = { p: t.host, bet: stop().min, crew: true };
   const open = [0, 1, 2, 4, 5, 6].filter(i => !t.seats[i]);
-  const n = 3 + Math.floor(Math.random() * 3);
+  const n = 2 + Math.floor(Math.random() * 2); // two or three other players at a table
   for (let k = 0; k < n && pool.length; k++) {
     const i = open.splice(Math.floor(Math.random() * open.length), 1)[0];
     t.seats[i] = { p: pool.pop(), bet: stop().min * pick([1, 1, 2, 2, 3, 5]) };
@@ -325,8 +336,8 @@ function churn(t) {
   const used = new Set(tables.flatMap(x => x.seats.filter(Boolean).map(s => s.p)));
   const occ = t.seats.map((s, i) => s && !s.crew && i !== 3 ? i : -1).filter(i => i >= 0);
   if (occ.length && Math.random() < 0.6) { const i = pick(occ); if (t === T()) say(i, pick(['Good night, all.', 'That\'s me done.', 'I need a drink.'])); t.seats[i] = null; }
-  const free = [0, 1, 2, 4, 5, 6].filter(i => !t.seats[i]), fresh = NPCS.filter(p => !used.has(p));
-  if (free.length > 1 && fresh.length) { const i = pick(free); t.seats[i] = { p: pick(fresh), bet: stop().min * pick([1, 2, 2, 3, 5]) }; if (t === T()) setTimeout(() => say(i, 'Mind if I sit?'), 600); }
+  const others = t.seats.filter(s => s && !s.crew).length, free = [0, 1, 2, 4, 5, 6].filter(i => !t.seats[i]), fresh = NPCS.filter(p => !used.has(p));
+  if (others < 3 && free.length > 1 && fresh.length) { const i = pick(free); t.seats[i] = { p: pick(fresh), bet: stop().min * pick([1, 2, 2, 3, 5]) }; if (t === T()) setTimeout(() => say(i, 'Mind if I sit?'), 600); }
 }
 
 /* Background tables: a real round every few seconds (slower at 1x), a real shuffle at the cut card. */
@@ -343,8 +354,12 @@ function tickTables() {
     t.snap = { dealer: r.dealer, seats: Object.fromEntries(idx.map((seatI, k) => [seatI, r.hands[k][0]])), at: now };
     r.seen.forEach(c => { t.rc += E.hilo(c.r); });
     t.last = r.seen.slice(-5); changed = true;
+    // your crew wins at their own table: that's XP for you
+    const hk = idx.indexOf(t.hostSeat);
+    if (t.host && hk >= 0 && r.nets[hk] > 0) addXp(CREW_XP, $(`#crew [data-join="${t.k}"]`), 'crew');
     if (t.shoe.length < cutOf(t)) { t.shufUntil = now + SHUFFLE_MS; continue; }
-    if (t.host && signalsOn() && tcOf(t) >= HOT && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
+    // any table running above the count you're sitting at gets called in. In the tutorial only the crew's tables do.
+    if ((t.host || !tut()) && signalsOn() && tcOf(t) >= HOT && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
   }
   // Full assist: when your table cools below the +2 threshold, move to the highest-count table that has reached it
   if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT) {
@@ -362,9 +377,10 @@ function bestTable() {
 }
 function signal(t) {
   t.sig = { rc: t.rc, age: 0 };
-  const line = lineFor(t.rc).replace(/\{(.+?)\}/, '$1');
-  addChat(t.host, line, `crewmsg`, `${t.name}`);
-  if (assist() || tut()) veraSay(`${t.host.short} says ${codeWord(t.rc)}: running count ${sgn(t.rc)} at ${t.name}. Bet ${fmt(kellyBet(tcOf(t)))} there.`);
+  if (t.host) {
+    addChat(t.host, lineFor(t.rc).replace(/\{(.+?)\}/, '$1'), 'crewmsg', t.name);
+    if (assist() || tut()) veraSay(`${t.host.short} says ${codeWord(t.rc)}: running count ${sgn(t.rc)} at ${t.name}. Bet ${fmt(kellyBet(tcOf(t)))} there.`);
+  } else veraSay(`${t.name} is at ${codeWord(t.rc)} (${sgn(t.rc)}), true ${sgn(tcOf(t))}. Bet ${fmt(kellyBet(tcOf(t)))} there.`);
   Snd.signal(); renderCrew(); renderRail(); renderDock(); renderFloor();
 }
 setInterval(() => { if (S && tables.length && !document.hidden) tickTables(); }, 400);
@@ -463,10 +479,12 @@ function tableStatus(t) {
 
 function renderCrew() {
   const idle = phase === 'bet' && !busy, fl = view === 'floor', sig = tables.some(t => t.sig && t !== T());
-  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Back to table' : 'Casino floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : '6 tables'}</span></button>`;
-  $('#crew').innerHTML = floorBtn + tables.filter(t => t.host).map(t => {
-    const here = t === T(), lock = tut() && S.tut < 4;
-    return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${t.host.c}" data-join="${t.k}"${here || !idle || lock ? ' disabled' : ''} aria-label="${esc(t.host.short)} at ${esc(t.name)}">${avatar(t.host)}<span class="nm">${esc(t.host.short)} · T${t.k + 1}${here ? ' · you' : ''}</span><span class="st">${tableStatus(t)}</span></button>`;
+  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Table' : 'Floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : '6 tables'}</span></button>`;
+  // every table, so you can switch from the table view in one tap
+  $('#crew').innerHTML = floorBtn + tables.map(t => {
+    const here = t === T(), lock = tut() && S.tut < 4, h = t.host;
+    const pic = h ? avatar(h) : '<span class="av openav"></span>';
+    return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${h ? h.c : 'var(--acc)'}" data-join="${t.k}"${here || !idle || lock ? ' disabled' : ''} aria-label="${esc(t.name)}${h ? ', ' + esc(h.short) : ', open seat'}">${pic}<span class="nm">${h ? esc(h.short) + ' ' : ''}T${t.k + 1}${here ? ' · you' : ''}</span><span class="st">${tableStatus(t)}</span></button>`;
   }).join('');
 }
 const FSEAT = [0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 6 * Math.PI; return [(100 + 74 * Math.cos(a)) / 2, (14 + 84 * Math.sin(a)) / 1.2]; });
@@ -606,8 +624,12 @@ function renderRail() {
   const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#rail').classList.contains('open');
   const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'Odds & talk'}</button>`;
   let html = '';
-  const sg = tables.findIndex(t => t.sig);
-  if (sg > 0 && sg !== at) { const t = tables[sg]; html += `<div class="card2 signal" style="--sc:${t.host.c}"><div class="sh">${avatar(t.host)}<div><span class="lbl">${esc(t.host.short)} · ${esc(t.name)}</span><q>${sayLine(t.sig.rc, assist())}</q></div></div><button class="btn primary" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Walk over to ${esc(t.host.short)}</button></div>`; }
+  const sg = tables.findIndex((t, i) => t.sig && i !== at);
+  if (sg >= 0) {
+    const t = tables[sg], src = t.host || VERA;
+    const q = t.host ? sayLine(t.sig.rc, assist()) : `${codeWord(t.sig.rc)} (${sgn(t.sig.rc)}). Bet ${fmt(kellyBet(tcOf(t)))} there.`;
+    html += `<div class="card2 signal" style="--sc:${src.c}"><div class="sh">${avatar(src)}<div><span class="lbl">${esc(src.short)} · ${esc(t.name)}</span><q>${q}</q></div></div><button class="btn primary book" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Switch to ${esc(t.name)}</button></div>`;
+  }
   if (cv) {
     const bc = betCall();
     html += `<div class="card2 prime"><div class="cw"><span class="word">${sgn(T().rc)} ${codeWord(T().rc)}</span>${more}</div><div class="chips3"><div><b>${sgn(t0)}</b><span>True count</span></div><div><b class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `+${ed}%` : ed === 0 ? '0%' : `${-ed}%`}</b><span>${ed > 0 ? 'Your edge' : 'House edge'}</span></div><div><b>${E.decksLeft(T().shoe.length)}</b><span>Decks left</span></div></div><div class="betcall ${bc.cls}">${bc.txt}</div><span class="lbl">Best bet (Kelly): ${short(S.bank + S.bets.main + S.bets.pp + S.bets.t3)} × ${ed > 0 ? ed : 0}% ÷ 1.33${ed > 0 ? '' : ' → minimum'}</span></div>`;
@@ -639,15 +661,17 @@ function renderDock() {
   $('#rack').innerHTML = c.chips.map(v => `<button class="chip" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}" data-chip="${v}" aria-pressed="${S.chip === v}" aria-label="${fmt(v)} chip"><span>${chipLabel(v)}</span></button>`).join('');
   $('#rack').hidden = phase !== 'bet' || S.backed === S.stop;
   const bar = $('#bar');
-  if (view === 'floor') { $('#rack').hidden = true; bar.innerHTML = `<button class="btn act" data-a="table">Back to ${esc(T().name)}</button>`; return; }
+  if (view === 'floor') { $('#rack').hidden = true; bar.innerHTML = `<button class="btn act" data-a="table">Back to ${esc(T().name)}</button><button class="btn" data-a="endnight">End the night</button>`; return; }
   if (phase === 'bet') {
     if (S.backed === S.stop) { bar.innerHTML = `<button class="btn primary" data-a="disguise">Come back in a disguise (${fmt(c.min * 10)})</button><button class="btn" data-a="map">Leave town</button>`; return; }
     if (shuffling(t)) { bar.innerHTML = `<button class="btn act" disabled>Shuffling… ${Math.ceil((t.shufUntil - Date.now()) / 1000)}s</button>${atCrew() ? '<button class="btn" data-a="walk">Back to your seat</button>' : ''}`; return; }
     if (mustWalk()) { bar.innerHTML = `<button class="btn primary act" data-a="walk">Walk: the count's gone</button>`; return; }
     if (waitSignal()) { bar.innerHTML = `<button class="btn act${tables.some(t => t.sig) ? ' book' : ''}" data-a="floor">${tables.some(t => t.sig) ? 'Signal! Open the casino floor' : 'Waiting for a signal…'}</button>`; return; }
     const broke = S.bank + S.bets.main < c.min;
+    // a table above your count is running hot: one tap to move there
+    const sgI = tables.findIndex((x, i) => x.sig && i !== at), sgBtn = sgI >= 0 ? `<button class="btn primary book" data-join="${sgI}">Switch to ${esc(tables[sgI].name)} · true ${sgn(tcOf(tables[sgI]))}</button>` : '';
     if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Mercer says</button>`; return; }
-    bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Ask Mercer for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
+    bar.innerHTML = `${sgBtn}<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Ask Mercer for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
   } else if (phase === 'ins') {
     const hint = S.mode === 'coach' || tut();
     bar.innerHTML = `<button class="btn act${hint && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${hint && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
@@ -707,12 +731,11 @@ function addHeat(n, why) {
 }
 
 /* ---------- the round ---------- */
-const checkDue = () => false; // no tests: the count is always on screen
 const occupied = () => [0, 1, 2, 3, 4, 5, 6].filter(i => i === 3 || T().seats[i]);
 const handOf = i => i === 3 ? R.hands[0] : R.npc[i].hands[0];
 
 async function deal() {
-  if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden || !$('#map').hidden || !$('#title').hidden || view === 'floor') return;
+  if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden || dlgOpen() || !$('#map').hidden || !$('#title').hidden || view === 'floor') return;
   const c = stop(), t = T();
   if (shuffling(t)) return;
   if (S.bets.main < c.min) { banner = `Place at least ${fmt(c.min)} on the Bet circle.`; render(); return; }
@@ -720,13 +743,12 @@ async function deal() {
   if (waitSignal()) { banner = 'Mercer: wait for a signal from the crew.'; render(); return; }
   if (mustBet()) { banner = `Mercer: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
   if (t.shoe.length < cutOf(t)) { startShuffle(); return; }
-  if (checkDue()) { askCount(); return; }
   busy = true;
   const ratio = S.bets.main / Math.max(c.min, S.prevBet);
   if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Pit boss: "Somebody\'s feeling lucky tonight."');
   if (S.bets.main >= 8 * c.min && S.bets.main > S.prevBet) { const n = t.seats.map((s, i) => s && !s.crew ? i : -1).filter(i => i >= 0); if (n.length) setTimeout(() => say(pick(n), pick(SAY.bigbet)), 400); }
   S.prevBet = S.bets.main;
-  R = { dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, pending: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3, npc: {}, turn: -1 };
+  R = { dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3, npc: {}, turn: -1 };
   t.seats.forEach((s, i) => { if (s && i !== 3) R.npc[i] = { hands: [mkHand(s.bet)] }; });
   S.last = { ...S.bets }; S.bets = { main: 0, pp: 0, t3: 0 };
   phase = 'deal'; banner = '';
@@ -752,21 +774,17 @@ function sideBets() {
   const p = R.hands[0].cards, u = R.dealer[0];
   if (R.pp) { const r = E.perfectPairs(p[0], p[1]); R.side.pp = r ? { txt: `${r.name} ${r.pay}:1`, win: R.pp * (r.pay + 1) } : { txt: 'No pair', win: 0 }; S.bank += R.side.pp.win; }
   if (R.t3) { const r = E.twentyOnePlus3(p[0], p[1], u); R.side.t3 = r ? { txt: `${r.name} ${r.pay}:1`, win: R.t3 * (r.pay + 1) } : { txt: 'No hand', win: 0 }; S.bank += R.side.t3.win; }
-  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); coins(el, 10); Snd.win(); }
+  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); Snd.win(); setTimeout(() => coins(el, 10), 260); }
 }
-function record(ok, you, book, why, el) {
-  S.stats.dec++; let gain = 0;
-  if (ok) {
-    S.stats.ok++; S.streak++; S.best = Math.max(S.best, S.streak); S.prog[S.stop].book++;
-    if (!R.hinted) gain = Math.round(MODES[S.mode].xp * xpMult());
-    if (S.mode !== 'pro') { Snd.good(); addXp(gain, el); }
-    else R.pending += gain;
-  } else {
-    if (S.mode !== 'pro') { Snd.wrong(); pop(el, 'Not the book', 'bad'); }
-    S.streak = 0;
-  }
+// A book move is scored and feeds the streak, but earns no XP: XP comes from hands won. A bust always plays the loss sound.
+function record(ok, you, book, why, el, bust = false) {
+  S.stats.dec++; S.night.dec++;
+  if (ok) { S.stats.ok++; S.night.ok++; S.streak++; S.best = Math.max(S.best, S.streak); S.prog[S.stop].book++; }
+  else S.streak = 0;
+  if (bust) Snd.bust();
+  else if (S.mode !== 'pro') { if (ok) Snd.good(); else { Snd.wrong(); pop(el, 'Not the book', 'bad'); } }
   R.hinted = false; R.hint = '';
-  R.dec.push({ ok, you, book, why, gain });
+  R.dec.push({ ok, you, book, why });
 }
 async function insurance(take, el) {
   if (phase !== 'ins' || busy) return;
@@ -831,10 +849,9 @@ async function act(m, el) {
   if (tut() && a.move !== m) { toast(`Mercer: the book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
   busy = true; banner = '';
   el = el || $(`[data-m=${m}]`);
-  record(a.move === m, NAMES[m], NAMES[a.move], a.why, el);
-  if (m === 'H') { h.cards.push(draw()); render(); await wait(220); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; shake(); } }
+  if (m === 'H') { h.cards.push(draw()); render(); await wait(220); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; } }
   else if (m === 'S') h.done = true;
-  else if (m === 'D') { S.bank -= h.bet; h.bet *= 2; h.dbl = true; Snd.chip(); h.cards.push(draw()); h.done = true; if (E.total(h.cards).t > 21) { h.res = 'bust'; shake(); } render(); await wait(240); }
+  else if (m === 'D') { S.bank -= h.bet; h.bet *= 2; h.dbl = true; Snd.chip(); h.cards.push(draw()); h.done = true; if (E.total(h.cards).t > 21) h.res = 'bust'; render(); await wait(240); }
   else if (m === 'P') {
     S.bank -= h.bet; Snd.chip();
     const c2 = h.cards.pop(), nh = mkHand(h.bet);
@@ -845,10 +862,12 @@ async function act(m, el) {
     nh.cards.push(draw()); render(); await wait(220);
     if (h.splitAces) h.done = nh.done = true;
   } else if (m === 'R') { h.res = 'surr'; h.done = true; }
+  record(a.move === m, NAMES[m], NAMES[a.move], a.why, el, h.res === 'bust'); // after the card, so a bust plays the loss
+  if (h.res === 'bust') shake();
   busy = false;
   advance();
 }
-function shake() { Snd.lose(); if (RM) return; const f = $('#felt'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
+function shake() { if (RM) return; const f = $('#felt'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
 function advance() {
   while (R.active < R.hands.length) {
     const h = R.hands[R.active];
@@ -895,11 +914,14 @@ function finish(msg) {
   const main = $('.spot.main');
   const best = R.hands.some(h => h.res === 'bj') ? 'bj' : R.net > 0 ? 'win' : R.net < 0 ? 'lose' : 'push';
   if (best === 'bj') confetti(30); else if (best === 'win') Snd.win(); else if (best === 'push') Snd.push(); else if (!R.hands.some(h => h.res === 'bust')) Snd.lose();
-  if (R.net > 0) { pop(main, `+${fmt(R.net)}`, 'money'); coins(main, Math.min(14, 4 + Math.round(R.net / c.min))); }
+  if (R.net > 0) { pop(main, `+${fmt(R.net)}`, 'money'); setTimeout(() => coins(main, Math.min(12, 4 + Math.round(R.net / c.min))), 260); }
   else if (R.net < 0) pop(main, fmt(R.net), 'bad');
-  if (R.pending) { addXp(R.pending, $('#bar')); R.pending = 0; }
-  const n = R.dec.length, ok = R.dec.filter(x => x.ok).length, xp = R.dec.reduce((a, x) => a + x.gain, 0);
-  banner = [msg, n ? `${ok} of ${n} book move${n > 1 ? 's' : ''}${xp ? `, +${xp} XP` : ''}.` : ''].filter(Boolean).join(' ');
+  // XP: the hands you won (a blackjack counts double). Then the night's tally.
+  const wins = R.hands.reduce((a, h) => a + (h.res === 'bj' ? 2 : h.res === 'win' ? 1 : 0), 0), gained = wins * MODES[S.mode].win;
+  if (gained) addXp(gained, $('#bar'));
+  const nt = S.night; nt.hands++; nt.net += R.net; if (R.net > 0) nt.won++; else if (R.net < 0) nt.lost++;
+  const n = R.dec.length, ok = R.dec.filter(x => x.ok).length;
+  banner = [msg, n ? `${ok} of ${n} book move${n > 1 ? 's' : ''}${gained ? `, +${gained} XP` : ''}.` : gained ? `+${gained} XP.` : ''].filter(Boolean).join(' ');
   npcTalk();
   if (R.net >= 10 * c.min) addHeat(6, 'Pit boss: "Nice run you\'re on."');
   if (S.heat >= 100) { backedOff(); return; }
@@ -914,7 +936,7 @@ function finish(msg) {
 /* ---------- moving between tables ---------- */
 function join(k) {
   const t = tables[k];
-  if (phase !== 'bet' || busy || !t || t === T() || !$('#modal').hidden) return;
+  if (phase !== 'bet' || busy || !t || t === T() || !$('#modal').hidden || dlgOpen()) return;
   if (tut() && S.tut < 4 && k) { toast('Mercer: learn the count at your own table first.'); return; }
   view = 'table';
   refund();
@@ -929,12 +951,13 @@ function join(k) {
   rebet();
   Snd.chip(); save(); render();
   if (said === null) return;
+  if (!t.host) { veraSay(`${t.name} is ${codeWord(said)} (${sgn(said)}), true ${sgn(tc())}. Bet ${fmt(betTarget())} here.`); return; }
   const auto = assist() || tut();
   if (auto) { veraSay(`${t.host.short} said ${codeWord(said)}: running count ${sgn(said)}, true ${sgn(tc())}. Bet ${fmt(betTarget())}.`); toast(`${codeWord(said)} (${sgn(said)}) · Bet ${fmt(betTarget())}`); return; }
   openModal(`${t.host.short}'s signal`, `“${sayLine(said, false)}”`, auto ? `Autofilled: “${codeWord(said)}” means a running count of ${sgn(said)}.` : 'Decode it. What\'s the running count?', {
     who: t.host, input: true, value: auto ? said : '', ok: auto ? 'Got it' : 'Check', cb: v => {
       const ok = v === said, d = E.decksLeft(T().shoe.length), tt = tc();
-      if (v !== null) { if (ok) { Snd.good(); addXp(auto ? 5 : 20, $('#rail')); } else Snd.wrong(); }
+      if (v !== null) { if (ok) Snd.good(); else Snd.wrong(); }
       veraSay(`${codeWord(said)}: ${sgn(said)}. ${d} decks left, true ${sgn(tt)}. Bet ${fmt(betTarget())}.`);
       story(ok ? 'Decoded' : 'Here\'s the count', `${codeWord(said)} = ${sgn(said)}`, `${sgn(said)} ÷ ${d} decks = true ${sgn(tt)}\nYour edge at this table: about ${edgeAt(tt) > 0 ? '+' : ''}${edgeAt(tt)}%. Bet ${fmt(betTarget())}, and keep counting from ${sgn(said)}.`, 'Sit down', () => { if (tut()) rebet(); save(); render(); }, VERA);
     }
@@ -948,14 +971,14 @@ function lessonTick() {
   S.tutHands++;
   if (S.tutHands < L.hands) return;
   if (exam()) { examCheck(); return; }
-  S.tut++; S.tutHands = 0; addXp(40, $('#rail'));
+  S.tut++; S.tutHands = 0;
   showLesson();
 }
 function showLesson() {
   const L = curLesson();
   if (!L.hands) { proof(); return; }
   veraSay(L.k);
-  story(`Lesson ${S.tut + 1} of 7`, L.t, L.k + '\n' + L.x, 'Got it', null, VERA);
+  story(`Lesson ${S.tut + 1} of 7 · ${L.t}`, 'Mercer', L.k + '\n' + L.x, 'Got it', null, VERA);
   render();
 }
 function examCheck() {
@@ -971,7 +994,7 @@ function examCheck() {
 function proof() {
   openModal('Lesson 7 of 7', 'The proof', 'Same cards, same rules, full tables.\nLeft alone at one table, betting the minimum, the house grinds you down. With the crew counting three tables and calling you in at +2 or better, the math flips.',
     { who: VERA, html: `<div class="proof"><svg id="pchart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="plegend"><span class="pt"><i></i>Your crew <b id="pteam">$0</b></span><span class="pf"><i></i>Playing alone <b id="pflat">$0</b></span></div><div class="lbl" id="pinfo">Ready</div></div><button type="button" class="btn primary" data-a="proofgo">Deal 100,000 rounds</button>`,
-      button: 'Let\'s go make money', cb: () => { S.tut = 7; S.tutHands = 0; addXp(60, $('#rail')); save(); render(); checkMission(); } });
+      button: 'Let\'s go make money', cb: () => { S.tut = 7; S.tutHands = 0; save(); render(); checkMission(); } });
   $('#mskip').disabled = true;
 }
 let proofTok = 0;
@@ -1022,22 +1045,69 @@ function openModal(kick, title, text, opt = {}) {
   modalCb = opt.cb || null; $('#modal').hidden = false;
   (modalInput ? (opt.value !== undefined && opt.value !== '' ? $('#mok') : $('#mans')) : $('#mskip')).focus();
 }
-function story(kick, title, text, button, cb, who) { openModal(kick, title, text, { button, who, cb: cb ? () => cb() : null }); }
+/* ---------- story: an RPG text box along the bottom. The words type out; click, Space or Enter goes on. ----------
+   The box stays on screen between lines: only its text changes, so nothing flashes or re-animates. */
+const NARR_MARK = '<svg class="narr-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(-18 11 21)"/><rect x="22" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(18 28 21)"/><rect x="8" y="3" width="24" height="5" rx="2" fill="var(--acc)"/></svg>';
+let dlgQ = [], dlgI = 0, dlgDone = null, dlgRaf = 0, dlgPor = null;
+const dlgOpen = () => !$('#dlg').hidden;
+const dlgSetFull = on => { const b = $('#dlg'); if (on) b.setAttribute('data-full', ''); else b.removeAttribute('data-full'); b.classList.toggle('talking', !on); };
+function dialog(lines, done) {
+  dlgQ = lines; dlgI = 0; dlgDone = done || null;
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // so Space can't press a button underneath
+  dlgPor = null; $('#dlg').hidden = false; dlgShow();
+}
+function dlgShow() {
+  const L = dlgQ[dlgI], last = dlgI === dlgQ.length - 1, key = L.who ? L.who.n : '';
+  if (key !== dlgPor) { // the portrait changes only when the speaker does
+    dlgPor = key; const por = $('#dlgpor');
+    por.innerHTML = L.who ? face(L.who.look) : NARR_MARK;
+    por.style.setProperty('--sc', L.who ? L.who.c : 'var(--acc)');
+    por.classList.toggle('narr', !L.who);
+  }
+  $('#dlgname').textContent = L.name;
+  $('#dlgname').style.color = L.who ? L.who.c : 'var(--acc)';
+  $('#dlgkick').textContent = L.kick || '';
+  $('#dlgnext').textContent = (last ? (L.btn || 'Close') : 'Next') + ' ▸';
+  $('#dlgcount').textContent = dlgQ.length > 1 ? `${dlgI + 1} / ${dlgQ.length}` : '';
+  dlgType(L.text);
+}
+function dlgType(text) {
+  cancelAnimationFrame(dlgRaf); dlgRaf = 0;
+  const out = $('#dlgtext'), rest = $('#dlgrest');
+  if (RM) { out.textContent = text; rest.textContent = ''; dlgSetFull(true); return; }
+  dlgSetFull(false);
+  const t0 = performance.now();
+  const step = now => {
+    const n = Math.min(text.length, Math.floor((now - t0) * 0.06)); // about 60 letters a second
+    out.textContent = text.slice(0, n); rest.textContent = text.slice(n); // the rest is kept in place, hidden, so the box never changes size
+    if (n < text.length) dlgRaf = requestAnimationFrame(step);
+    else { dlgRaf = 0; dlgSetFull(true); }
+  };
+  dlgRaf = requestAnimationFrame(step);
+}
+function dlgNext() {
+  if (dlgRaf) { // still typing: finish the line first
+    cancelAnimationFrame(dlgRaf); dlgRaf = 0;
+    $('#dlgtext').textContent = dlgQ[dlgI].text; $('#dlgrest').textContent = ''; dlgSetFull(true); return;
+  }
+  if (dlgI + 1 < dlgQ.length) { dlgI++; dlgShow(); return; }
+  dlgClose();
+}
+function dlgClose() {
+  cancelAnimationFrame(dlgRaf); dlgRaf = 0;
+  const cb = dlgDone; dlgDone = null; dlgQ = [];
+  $('#dlg').hidden = true; dlgSetFull(true);
+  if (cb) cb();
+}
+function story(kick, title, text, button, cb, who) { dialog([{ who, name: who ? who.n : title, kick, text, btn: button }], cb ? () => cb() : null); }
 function storySeq(lines, who, kick, title, done) {
-  const step = i => { const l = lines[i], w = Array.isArray(l) ? l[0] : who, x = Array.isArray(l) ? l[1] : l; story(kick, w ? w.n : title, x, i + 1 < lines.length ? 'Go on' : 'Let\'s play', () => i + 1 < lines.length ? setTimeout(() => step(i + 1), 120) : done && done(), w); };
-  step(0);
+  dialog(lines.map(l => Array.isArray(l)
+    ? { who: l[0], name: l[0] ? l[0].n : 'Narrator', kick, text: l[1] }
+    : { who, name: who ? who.n : 'Narrator', kick, text: l }), done || null);
 }
+$('#dlg').addEventListener('click', e => { if (!e.target.closest('#dlgskip')) dlgNext(); });
+$('#dlgskip').addEventListener('click', e => { e.stopPropagation(); dlgClose(); });
 function closeModal(v) { $('#modal').hidden = true; const cb = modalCb; modalCb = null; if (cb) cb(v); }
-function askCount() {
-  openModal('Count check', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { who: VERA, input: true, cb: v => {
-    S.since = 0;
-    if (v === null || v === undefined) { save(); render(); return; }
-    const gain = S.mode === 'pro' ? 25 : 15, r = T().rc;
-    if (v === r) { S.prog[S.stop].checks++; S.stats.checks++; Snd.good(); addXp(gain, $('#bar')); toast(`Spot on: ${sgn(r)}.`); checkMission(); }
-    else { Snd.wrong(); toast(`The running count is ${sgn(r)}. You said ${sgn(v)}.`); }
-    save(); render(); setTimeout(deal, 500);
-  } });
-}
 
 /* ---------- missions and the route ---------- */
 function backedOff() {
@@ -1050,9 +1120,9 @@ function checkMission() {
   if (p.done) return;
   if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
     p.done = true; save();
-    const bonus = 150 * (i + 1), nx = STOPS[i + 1];
-    Snd.level(); confetti(110); addXp(bonus, $('#cname'));
-    story(nx ? 'Mission complete' : 'You beat the house', STOPS[i].name, STOPS[i].outro + ` (+${bonus} XP)`, nx ? `Travel to ${nx.name}` : 'Keep playing', nx ? () => travel(i + 1) : null, VERA);
+    const nx = STOPS[i + 1];
+    Snd.level(); confetti(110);
+    story(nx ? 'Mission complete' : 'You beat the house', STOPS[i].name, STOPS[i].outro, nx ? `Travel to ${nx.name}` : 'Keep playing', nx ? () => travel(i + 1) : null, VERA);
   }
 }
 function skyline(i) {
@@ -1076,10 +1146,41 @@ function renderRoute() {
   }).join('');
 }
 function openMap() { renderRoute(); $('#map').hidden = false; $('#mapclose').focus(); }
+/* ---------- the end of the night: XP and money from the table, then the bonus ---------- */
+function nightBonus() {
+  const nt = S.night, out = [];
+  if (nt.hands >= 5) out.push(['grind, 1 XP per 5 hands', Math.floor(nt.hands / 5)]);
+  if (nt.net > 0) out.push(['winning night', 25]);
+  if (nt.dec >= 10 && nt.ok / nt.dec >= 0.8) out.push([`book accuracy ${Math.round(100 * nt.ok / nt.dec)}%`, 15]);
+  return out;
+}
+// Shows the summary, then calls then() (travel, or back to the title). Nothing happens if you played no hands.
+function endNight(then) {
+  if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
+  if (!S.night.hands) { if (then) then(); else toast('No hands played tonight yet.'); return; }
+  const nt = S.night, bonus = nightBonus(), extra = bonus.reduce((a, b) => a + b[1], 0);
+  if (extra) addXp(extra, null, 'bonus');
+  const row = (k, v, cls = '') => `<div class="nrow${cls}"><span>${k}</span><b>${v}</b></div>`;
+  const html = `<div class="nsum">
+    <div class="ngrid"><div><b>${nt.hands}</b><span>Hands</span></div><div><b>${nt.won}</b><span>Won</span></div><div><b>${nt.lost}</b><span>Lost</span></div><div><b>${nt.dec ? Math.round(100 * nt.ok / nt.dec) : 0}%</b><span>Book</span></div></div>
+    ${row('Money won tonight', (nt.net >= 0 ? '+' : '') + fmt(nt.net), ' big')}
+    ${row('Bankroll now', fmt(S.bank))}
+    <h4>XP</h4>
+    ${row('Your winning hands', '+' + nt.xpYou)}
+    ${row(`Crew wins (${CREW.map(c => c.short).join(', ')})`, '+' + nt.xpCrew)}
+    ${bonus.map(([k, v]) => row(`Bonus · ${k}`, '+' + v)).join('')}
+    ${row('Total XP tonight', '+' + (nt.xpYou + nt.xpCrew + nt.xpBonus), ' total')}
+  </div>`;
+  openModal('End of the night', stop().name, '', { who: VERA, html, button: then ? 'Keep going' : 'Done', cb: () => { S.night = freshNight(); save(); render(); if (then) then(); } });
+}
 function travel(i) {
   if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
   if (!unlocked(i)) return;
-  refund(); $('#map').hidden = true;
+  $('#map').hidden = true;
+  endNight(() => moveTo(i));
+}
+function moveTo(i) {
+  refund();
   S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set(); chat = [];
   initTables(); S.last = { main: STOPS[i].min, pp: 0, t3: 0 }; rebet(); S.since = 0;
   save(); render();
@@ -1089,7 +1190,7 @@ function travel(i) {
 
 /* ---------- idle table talk ---------- */
 setInterval(() => {
-  if (!S || !tables.length || phase !== 'bet' || busy || document.hidden || !$('#modal').hidden || !$('#title').hidden || view === 'floor' || Math.random() > 0.35) return;
+  if (!S || !tables.length || phase !== 'bet' || busy || document.hidden || !$('#modal').hidden || dlgOpen() || !$('#title').hidden || view === 'floor' || Math.random() > 0.35) return;
   const t = T(), ids = t.seats.map((s, i) => s && !s.crew && i !== 3 ? i : -1).filter(i => i >= 0);
   if (ids.length) { const i = pick(ids); say(i, pick(t.seats[i].p.idle)); }
 }, 9000);
@@ -1122,7 +1223,8 @@ document.addEventListener('click', e => {
   if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }
   if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 10000))); if (!amt || phase !== 'bet') return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); veraSay(S.debt ? `${fmt(amt)} off the loans. ${fmt(S.debt)} to go.` : 'Debt free. Told you it was arithmetic.'); save(); render(); return; }
-  if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } refund(); save(); showTitle(); return; }
+  if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } refund(); endNight(() => { save(); showTitle(); }); return; }
+  if (a === 'endnight') { if (tut()) { toast('Finish Mercer\'s lessons first.'); return; } endNight(null); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
@@ -1140,6 +1242,12 @@ $('#mform').addEventListener('submit', e => { e.preventDefault(); if (!modalInpu
 $('#mskip').addEventListener('click', () => closeModal(modalInput ? null : undefined));
 $('#map').addEventListener('click', e => { if (e.target.id === 'map') $('#map').hidden = true; });
 document.addEventListener('keydown', e => {
+  if (dlgOpen() && !e.metaKey && !e.ctrlKey) { // the text box takes the keys while it's open
+    Snd.init();
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) dlgNext(); }
+    else if (e.key === 'Escape') { e.preventDefault(); dlgClose(); }
+    return;
+  }
   if (e.key === 'Escape' && !$('#map').hidden) { $('#map').hidden = true; return; }
   if (e.target.matches('input,textarea') || !$('#modal').hidden || !$('#map').hidden || !$('#title').hidden || e.metaKey || e.ctrlKey) return;
   Snd.init();
@@ -1152,6 +1260,7 @@ document.addEventListener('keydown', e => {
 function normalize(saved) {
   const n = Object.assign(structuredClone(DEF), saved || {});
   for (const k of ['opts', 'stats']) n[k] = { ...DEF[k], ...(saved && saved[k]) };
+  n.night = { ...freshNight(), ...(saved && saved.night) };
   if (![1, 2, 4].includes(n.opts.speed)) n.opts.speed = 1;
   n.prog = DEF.prog.map((p, i) => ({ ...p, ...(saved && saved.prog && saved.prog[i]) }));
   if (!MODES[n.mode]) n.mode = 'coach';
