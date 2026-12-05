@@ -17,14 +17,14 @@ function shell() {
   let el = $('#gview');
   if (el) return el;
   el = document.createElement('section'); el.id = 'gview'; el.className = 'gview'; el.hidden = true;
-  el.innerHTML = `<header class="ghead"><button class="btn sm" data-g="back" aria-label="Back to the blackjack tables">‹ Tables</button><div class="gtt"><span class="kick" id="gkick"></span><b id="gtitle"></b></div><div class="gbank"><span>Bankroll</span><b id="gbank"></b></div></header><div class="gbody" id="gbody"></div>`;
+  el.innerHTML = `<header class="ghead"><button class="btn sm" data-g="back" aria-label="Back to the casino floor">‹ Floor</button><div class="gtt"><span class="kick" id="gkick"></span><b id="gtitle"></b></div><div class="gbank"><span>Bankroll</span><b id="gbank"></b></div></header><div class="gbody" id="gbody"></div>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => {
     const b = e.target.closest('[data-g]'); if (!b || b.disabled) return;
     Snd.init();
     const a = b.dataset.g;
     if (a === 'back') return closeRoom();
-    if (a === 'open') return openRoom(b.dataset.room);
+    if (a === 'open') return openRoom(b.dataset.room, b.dataset.arg);
     ROOMS[G.kind] && ROOMS[G.kind].act && ROOMS[G.kind].act(a, b);
   });
   return el;
@@ -32,19 +32,21 @@ function shell() {
 const ROOMS = {};
 function bankHUD() { const b = $('#gbank'); if (b) b.textContent = fmt(S.bank); }
 window.gBank = bankHUD;
-function openRoom(kind) {
+function openRoom(kind, arg) {
   if (!gunlocked()) { toast('Finish training at La Perla first.'); return; }
   if (typeof phase !== 'undefined' && (phase !== 'bet' || busy)) { toast('Finish this hand first.'); return; }
   if (G.kind && ROOMS[G.kind].leave) ROOMS[G.kind].leave();
   refund();
   const el = shell(); el.hidden = false; G.kind = kind; el.dataset.room = kind;
   const r = ROOMS[kind];
-  $('#gkick').textContent = `${stop().name} · ${stop().where}`; $('#gtitle').textContent = r.title;
-  r.enter(); bankHUD(); save();
+  $('#gkick').textContent = `${stop().name} · ${stop().where}`;
+  r.enter(arg); $('#gtitle').textContent = r.title; bankHUD(); save();
 }
 function closeRoom() {
+  if (G.kind && ROOMS[G.kind].held && ROOMS[G.kind].held()) { toast('Let the bonus finish first.'); return; }
   if (G.kind && ROOMS[G.kind].leave) ROOMS[G.kind].leave();
   G.kind = null; const el = $('#gview'); if (el) el.hidden = true;
+  if (typeof view !== 'undefined') view = 'floor';
   rebet(); save(); render();
 }
 window.openRoom = openRoom; window.closeRoom = closeRoom;
@@ -56,7 +58,7 @@ ROOMS.pick = {
     const cards = [
       ['crew', 'Crew run', 'Sit at the bar. Your spotters count, Nico bets the hot shoes, and you watch the money come in.', '🕶️'],
       ['poker', 'Poker room', 'Texas Hold\'em. You remember every hand they ever showed you, and they don\'t know it.', '♠️'],
-      ['slots', 'Slots', 'Bóveda de Oro. Free spins with a climbing multiplier, and a vault to crack.', '🎰']
+      ['tumble', 'Slots', 'Six machines: tumbling pay-anywhere grids, multiplier stones, 4,096 ways, and the classics. Every one has a bonus you can buy.', '🎰']
     ];
     $('#gbody').innerHTML = `<div class="gpick">${cards.map(([k, t, x, ic]) => `<button class="gcard" data-g="open" data-room="${k}"><span class="gic">${ic}</span><b>${t}</b><span>${x}</span></button>`).join('')}</div>`;
   }
@@ -400,141 +402,258 @@ function draw() {
 }
 
 /* ============================================================
-   SLOTS: Bóveda de Oro. 5 reels, 3 rows, 20 lines.
-   Wilds (Walt's book) pay and substitute. Three or more safes: free spins, the multiplier climbs with every win.
-   Vault keys on reels 1, 3 and 5: crack the vault, a pick-until-the-alarm bonus.
+   SLOTS: three machines on one engine. 5 reels, 3 rows, 20 lines.
+   Each has its own bonus, which you can land by spinning or buy outright.
    ============================================================ */
-const SYM = {
-  W: { i: '📕', n: 'Wild', c: '#b8f25c', pay: [0, 0, 25, 120, 600] },
-  S: { i: '💰', n: 'Safe', c: '#ffd36b', pay: [0, 0, 2, 10, 50] }, // scatter, pays total bet
-  K: { i: '🗝️', n: 'Vault key', c: '#5fd3ff', pay: [0, 0, 0, 0, 0] },
-  D: { i: '💎', n: 'Diamond', c: '#7dd3fc', pay: [0, 0, 20, 80, 300] },
-  T: { i: '🥃', n: 'Tequila', c: '#fbbf24', pay: [0, 0, 15, 50, 200] },
-  C: { i: '💀', n: 'Calavera', c: '#f472b6', pay: [0, 0, 12, 40, 150] },
-  G: { i: '🎺', n: 'Trumpet', c: '#facc15', pay: [0, 0, 10, 30, 100] },
-  P: { i: '🌶️', n: 'Chili', c: '#ef4444', pay: [0, 0, 6, 20, 60] },
-  L: { i: '🍋', n: 'Lime', c: '#84cc16', pay: [0, 0, 5, 15, 50] },
-  A: { i: 'A', n: 'Ace', c: '#e5e7eb', pay: [0, 0, 3, 10, 30] },
-  J: { i: 'J', n: 'Jack', c: '#cbd5e1', pay: [0, 0, 2, 10, 30] }
-};
-const STRIP = 'JAKLJPGAJCLTWJAPKDJLSGACJPLTAWJGDLPAJ'.split(''); // weights per reel
-const REELS = [0, 1, 2, 3, 4].map(r => STRIP.filter(s => s !== 'K' || r % 2 === 0));
+/*CORE*/
 const LINES = [[1, 1, 1, 1, 1], [0, 0, 0, 0, 0], [2, 2, 2, 2, 2], [0, 1, 2, 1, 0], [2, 1, 0, 1, 2], [0, 0, 1, 2, 2], [2, 2, 1, 0, 0], [1, 0, 0, 0, 1], [1, 2, 2, 2, 1], [0, 1, 1, 1, 0], [2, 1, 1, 1, 2], [1, 0, 1, 2, 1], [1, 2, 1, 0, 1], [0, 1, 0, 1, 0], [2, 1, 2, 1, 2], [1, 1, 0, 1, 1], [1, 1, 2, 1, 1], [0, 2, 0, 2, 0], [2, 0, 2, 0, 2], [0, 2, 2, 2, 0]];
-const SL = { bet: 0, grid: null, spinning: false, free: 0, mult: 1, freeWin: 0, auto: 0, last: null, vault: null };
-const betSteps = () => { const m = stop().min; return [m / 5, m / 2, m, m * 2, m * 4, m * 10].map(v => Math.max(1, Math.round(v))); };
-const spinGrid = () => [0, 1, 2, 3, 4].map(r => { const st = REELS[r], o = Math.floor(Math.random() * st.length); return [0, 1, 2].map(k => st[(o + k) % st.length]); });
-function evalGrid(g, bet) {
-  const lb = bet / 20, wins = [];
+const MACH = {
+  boveda: {
+    n: 'Bóveda de Oro', tag: 'Free spins with a climbing multiplier, and Castañeda\'s vault.', c1: '#d4a017', c2: '#3a1d0b',
+    wild: 'W', scatter: 'S', strip: 'JAKLJPGAJCLTWJAPKDJLSGACJPLTAWJGDLPAJ', only: { K: [0, 2, 4] },
+    sym: {
+      W: { i: '📕', n: 'Walt\'s book (wild)', c: '#b8f25c', pay: [0, 0, 25, 120, 600] }, S: { i: '💰', n: 'Safe (scatter)', c: '#ffd36b', pay: [0, 0, 2, 10, 50] },
+      K: { i: '🗝️', n: 'Vault key', c: '#5fd3ff', pay: [0, 0, 0, 0, 0] }, D: { i: '💎', n: 'Diamond', c: '#7dd3fc', pay: [0, 0, 20, 80, 300] },
+      T: { i: '🥃', n: 'Tequila', c: '#fbbf24', pay: [0, 0, 15, 50, 200] }, C: { i: '💀', n: 'Calavera', c: '#f472b6', pay: [0, 0, 12, 40, 150] },
+      G: { i: '🎺', n: 'Trumpet', c: '#facc15', pay: [0, 0, 10, 30, 100] }, P: { i: '🌶️', n: 'Chili', c: '#ef4444', pay: [0, 0, 6, 20, 60] },
+      L: { i: '🍋', n: 'Lime', c: '#84cc16', pay: [0, 0, 5, 15, 50] }, A: { i: 'A', n: 'Ace', c: '#e5e7eb', pay: [0, 0, 3, 10, 30] }, J: { i: 'J', n: 'Jack', c: '#cbd5e1', pay: [0, 0, 2, 10, 30] }
+    },
+    bonus: 'free', buy: 90, buyN: 'Buy 10 free spins', rules: '3 safes anywhere: free spins (8, 12 or 20). Every win in free spins raises the multiplier, up to ×10. Keys on reels 1, 3 and 5: the vault, pick boxes until you find an alarm.'
+  },
+  coyote: {
+    n: 'El Coyote', tag: 'Three casitas, one hungry coyote. Land houses, then he blows them up a size.', c1: '#f97316', c2: '#3b1406',
+    wild: 'W', cash: 'M', strip: 'QKMQAHQKBMQSAKQHMKAQBKMAQSKHQAMKB', only: {},
+    sym: {
+      W: { i: '🐺', n: 'Coyote (wild)', c: '#fb923c', pay: [0, 0, 20, 100, 500] }, M: { i: '🏠', n: 'Money casa', c: '#fde047', pay: [0, 0, 0, 0, 0] },
+      H: { i: '🏚️', n: 'Brick house', c: '#f87171', pay: [0, 0, 12, 40, 160] }, B: { i: '🛖', n: 'Straw hut', c: '#fcd34d', pay: [0, 0, 8, 25, 100] },
+      S: { i: '🌵', n: 'Cactus', c: '#4ade80', pay: [0, 0, 6, 20, 70] }, A: { i: 'A', n: 'Ace', c: '#fed7aa', pay: [0, 0, 3, 10, 30] },
+      K: { i: 'K', n: 'King', c: '#fdba74', pay: [0, 0, 3, 8, 25] }, Q: { i: 'Q', n: 'Queen', c: '#fb923c', pay: [0, 0, 2, 6, 20] }
+    },
+    bonus: 'hold', buy: 70, buyN: 'Buy Hold & Blow', rules: '6 or more money casas: Hold & Blow. They stick, you get 3 respins, and every new casa resets them to 3. When the coyote lands he huffs and every casa grows a size: value ×2, twice at most. Fill all 15 for a ×100 bonus.'
+  },
+  catrina: {
+    n: 'La Catrina', tag: 'Día de Muertos. Three marigolds spin her wheel.', c1: '#e879f9', c2: '#2a0b33',
+    wild: 'W', scatter: 'F', strip: 'QKAQRKVQAFKQCRAKQVKAQWCKQARQKVAQK', only: {},
+    sym: {
+      W: { i: '💀', n: 'La Catrina (wild)', c: '#f0abfc', pay: [0, 0, 25, 120, 600] }, F: { i: '🌼', n: 'Marigold (scatter)', c: '#fbbf24', pay: [0, 0, 2, 8, 40] },
+      C: { i: '🕯️', n: 'Candle', c: '#fde68a', pay: [0, 0, 15, 50, 200] }, V: { i: '🎻', n: 'Violin', c: '#c084fc', pay: [0, 0, 10, 30, 120] },
+      R: { i: '🌹', n: 'Rose', c: '#f43f5e', pay: [0, 0, 8, 25, 90] }, A: { i: 'A', n: 'Ace', c: '#f5d0fe', pay: [0, 0, 3, 10, 30] },
+      K: { i: 'K', n: 'King', c: '#e9d5ff', pay: [0, 0, 3, 8, 25] }, Q: { i: 'Q', n: 'Queen', c: '#d8b4fe', pay: [0, 0, 2, 6, 20] }
+    },
+    bonus: 'wheel', buy: 60, buyN: 'Buy a wheel spin', rules: '3 or more marigolds: spin La Catrina\'s wheel for up to ×500 your bet. “Again ×2” spins again and doubles the result.'
+  }
+};
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const reelsOf = m => m.reels || (m.reels = [0, 1, 2, 3, 4].map(r => m.strip.split('').filter(s => !m.only[s] || m.only[s].includes(r))));
+const CASHV = [1, 1, 1, 1, 2, 2, 2, 3, 3, 5, 5, 10, 25];
+function spinGrid(m) {
+  const R = reelsOf(m);
+  return [0, 1, 2, 3, 4].map(r => { const st = R[r], o = Math.floor(Math.random() * st.length); return [0, 1, 2].map(k => { const s = st[(o + k) % st.length]; return { s, v: s === m.cash ? rnd(CASHV) : 0 }; }); });
+}
+function evalGrid(m, g, bet) {
+  const lb = bet / 20, wins = [], W = m.wild, S = m.sym;
+  const special = x => x === m.scatter || x === m.cash || x === 'K';
   LINES.forEach((ln, li) => {
-    const syms = ln.map((row, r) => g[r][row]);
-    let base = syms.find(s => s !== 'W') || 'W'; if (base === 'S' || base === 'K') base = 'W';
-    let n = 0; for (const s of syms) { if (s === base || s === 'W') n++; else break; }
-    if (base !== 'W' && syms[0] === 'W') { let wn = 0; for (const s of syms) { if (s === 'W') wn++; else break; } const wp = SYM.W.pay[wn - 1] || 0; if (wp * lb > (SYM[base].pay[n - 1] || 0) * lb) { base = 'W'; n = wn; } }
-    const pay = (SYM[base].pay[n - 1] || 0) * lb * (syms.slice(0, n).includes('W') && base !== 'W' ? 2 : 1);
+    const syms = ln.map((row, r) => g[r][row].s);
+    let base = syms.find(x => x !== W) || W; if (special(base)) base = W;
+    let n = 0; for (const x of syms) { if (x === base || x === W) n++; else break; }
+    if (base !== W && syms[0] === W) { let wn = 0; for (const x of syms) { if (x === W) wn++; else break; } if ((S[W].pay[wn - 1] || 0) > (S[base].pay[n - 1] || 0) * 2) { base = W; n = wn; } }
+    const pay = (S[base].pay[n - 1] || 0) * lb * (base !== W && syms.slice(0, n).includes(W) ? 2 : 1);
     if (pay > 0) wins.push({ li, n, s: base, pay, cells: ln.slice(0, n).map((row, r) => [r, row]) });
   });
-  const sc = []; g.forEach((col, r) => col.forEach((s, k) => { if (s === 'S') sc.push([r, k]); }));
-  const scPay = (SYM.S.pay[sc.length - 1] || 0) * bet;
-  const keys = [0, 2, 4].every(r => g[r].includes('K'));
-  return { wins, sc, scPay, keys, total: wins.reduce((a, w) => a + w.pay, 0) + scPay };
+  const sc = [], cash = []; g.forEach((col, r) => col.forEach((c, k) => { if (c.s === m.scatter) sc.push([r, k]); if (c.s === m.cash) cash.push({ i: r * 3 + k, v: c.v }); }));
+  const scPay = m.scatter ? (S[m.scatter].pay[sc.length - 1] || 0) * bet : 0;
+  const keys = m.only.K ? [0, 2, 4].every(r => g[r].some(c => c.s === 'K')) : false;
+  return { wins, sc, scPay, keys, cash, total: wins.reduce((a, w) => a + w.pay, 0) + scPay };
 }
+// Hold & Blow: houses stick, 3 respins, a new house resets them. The coyote grows every house a size.
+function holdSteps(start) {
+  const cells = Array(15).fill(null); start.forEach(c => { cells[c.i] = c.v; });
+  let level = 0, left = 3; const steps = [];
+  while (left > 0 && cells.some(c => c === null)) {
+    left--; const landed = []; let huff = false;
+    for (let i = 0; i < 15; i++) if (cells[i] === null) {
+      const r = Math.random();
+      if (r < 0.075) { cells[i] = rnd(CASHV); landed.push(i); }
+      else if (r < 0.081 && level < 2 && !huff) huff = true;
+    }
+    if (huff) { level++; for (let i = 0; i < 15; i++) if (cells[i] !== null) cells[i] *= 2; }
+    if (landed.length || huff) left = 3;
+    steps.push({ cells: cells.slice(), landed, huff, level, left });
+  }
+  const full = cells.every(c => c !== null);
+  return { steps, total: cells.reduce((a, c) => a + (c || 0), 0) + (full ? 100 : 0), full, level };
+}
+const WHEEL = [5, 10, 8, 20, 6, 'x2', 12, 50, 8, 15, 6, 100, 10, 25, 5, 'x2', 12, 40, 8, 500];
+function wheelSpin() { let mult = 1, seq = []; for (;;) { const k = Math.floor(Math.random() * WHEEL.length); seq.push(k); if (WHEEL[k] === 'x2' && seq.length < 4) { mult *= 2; continue; } const v = WHEEL[k] === 'x2' ? 20 : WHEEL[k]; return { seq, total: v * mult, mult }; } }
+function vaultBoxes() {
+  const boxes = Array.from({ length: 12 }, () => ({ v: rnd([2, 3, 5, 5, 8, 10, 15, 25]) }));
+  const ids = [...Array(12).keys()].sort(() => Math.random() - 0.5); boxes[ids[0]] = { alarm: true }; boxes[ids[1]] = { alarm: true }; boxes[ids[2]] = { dbl: true };
+  return boxes;
+}
+/*ENDCORE*/
+const SL = { id: 'boveda', bet: 0, grid: null, spinning: false, free: 0, mult: 1, freeWin: 0, auto: 0, vault: null, buyArm: false, busy: false };
+const MM = () => MACH[SL.id];
+const betSteps = () => { const m = stop().min; return [m / 5, m / 2, m, m * 2, m * 4, m * 10].map(v => Math.max(1, Math.round(v))); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
 ROOMS.slots = {
-  title: 'Bóveda de Oro',
-  enter() {
+  title: 'Slots',
+  enter(id) {
+    if (id && MACH[id]) SL.id = id;
+    const m = MM(); this.title = m.n;
     const steps = betSteps(); if (!steps.includes(SL.bet)) SL.bet = steps[2];
-    SL.grid = SL.grid || spinGrid(); SL.free = 0; SL.mult = 1; SL.spinning = false; SL.vault = null;
-    $('#gbody').innerHTML = `<div class="sroom"><div class="smachine"><div class="stop2"><b>BÓVEDA DE ORO</b><span id="sinfo">20 lines · 3 safes = free spins · keys on 1, 3, 5 = the vault</span></div>
+    SL.grid = spinGrid(m); SL.free = 0; SL.mult = 1; SL.spinning = false; SL.vault = null; SL.busy = false; SL.buyArm = false; SL.auto = 0;
+    $('#gbody').innerHTML = `<div class="sroom">${machChips(SL.id)}
+      <div class="smachine" style="--c1:${m.c1};--c2:${m.c2}"><div class="stop2"><b>${m.n.toUpperCase()}</b><span id="sinfo">${m.tag}</span></div>
       <div class="sreels" id="sreels">${[0, 1, 2, 3, 4].map(r => `<div class="sreel" data-r="${r}"><div class="sstrip"></div></div>`).join('')}<svg class="slines" id="slines" viewBox="0 0 500 300" preserveAspectRatio="none"></svg></div>
       <div class="swin" id="swin"></div></div>
-      <div class="sbar"><div class="sbet"><button class="btn" data-g="bet-">−</button><div><span class="lbl">Bet</span><b id="sbet"></b></div><button class="btn" data-g="bet+">+</button></div><button class="btn primary sspin" data-g="spin" id="sspin">Spin</button><button class="btn" data-g="auto" id="sauto">Auto 10</button></div>
-      <details class="spay"><summary>Paytable</summary><div class="sptab">${Object.entries(SYM).map(([k, s]) => `<div><span class="sy" style="--c:${s.c}">${s.i}</span><span>${s.n}</span><b>${k === 'K' ? 'Vault bonus' : k === 'S' ? `3: ${s.pay[2]}× · 4: ${s.pay[3]}× · 5: ${s.pay[4]}× bet + free spins` : s.pay.slice(2).map((p, i) => `${i + 3}: ${p}`).join(' · ')}</b></div>`).join('')}</div><span class="lbl">Line pays are per line bet (total ÷ 20). A wild in a win doubles it.</span></details></div>`;
-    this.paint(SL.grid, true); this.ui();
+      <div class="sbar"><div class="sbet"><button class="btn" data-g="bet-" aria-label="Lower bet">−</button><div><span class="lbl">Bet</span><b id="sbet"></b></div><button class="btn" data-g="bet+" aria-label="Raise bet">+</button></div><button class="btn primary sspin" data-g="spin" id="sspin">Spin</button><button class="btn" data-g="auto" id="sauto">Auto 10</button><button class="btn sbuy" data-g="buy" id="sbuy"></button></div>
+      <details class="spay"><summary>Paytable and rules</summary><p class="lbl">${m.rules}</p><div class="sptab">${Object.entries(m.sym).map(([k, s]) => `<div><span class="sy">${s.i}</span><span>${s.n}</span><b>${s.pay.some(Boolean) ? s.pay.slice(2).map((p, i) => `${i + 3}: ${p}${k === m.scatter ? '× bet' : ''}`).join(' · ') : 'Bonus'}</b></div>`).join('')}</div><span class="lbl">Line pays are per line bet (total ÷ 20). A wild in a line win doubles it. About a 95% return.</span></details></div>`;
+    this.paint(SL.grid); this.ui();
   },
+  held: () => SL.spinning || SL.busy || SL.free > 0,
   leave() { SL.auto = 0; },
   act(a) {
-    const steps = betSteps(), i = steps.indexOf(SL.bet);
-    if (a === 'bet-' && !SL.spinning && !SL.free) { SL.bet = steps[Math.max(0, i - 1)]; this.ui(); }
-    if (a === 'bet+' && !SL.spinning && !SL.free) { SL.bet = steps[Math.min(steps.length - 1, i + 1)]; this.ui(); }
+    if (a.startsWith('mach:')) { if (!SL.spinning && !SL.busy && !SL.free) { const k = a.slice(5); if (MOD[k]) { SL.auto = 0; G.kind = 'tumble'; $('#gview').dataset.room = 'tumble'; ROOMS.tumble.enter(k); $('#gtitle').textContent = ROOMS.tumble.title; return; } this.enter(k); $('#gtitle').textContent = MM().n; } return; }
+    const steps = betSteps(), i = steps.indexOf(SL.bet), idle = !SL.spinning && !SL.busy && !SL.free;
+    if (a === 'bet-' && idle) { SL.bet = steps[Math.max(0, i - 1)]; SL.buyArm = false; this.ui(); }
+    if (a === 'bet+' && idle) { SL.bet = steps[Math.min(steps.length - 1, i + 1)]; SL.buyArm = false; this.ui(); }
     if (a === 'spin') this.spin();
     if (a === 'auto') { SL.auto = SL.auto ? 0 : 10; this.ui(); if (SL.auto) this.spin(); }
+    if (a === 'buy' && idle) { const cost = MM().buy * SL.bet; if (!SL.buyArm) { SL.buyArm = true; this.ui(); setTimeout(() => { SL.buyArm = false; this.ui(); }, 3500); return; } if (S.bank < cost) { toast('Not enough in the bankroll.'); return; } SL.buyArm = false; money(-cost, ''); this.ui(); runBonus(true); }
     if (a.startsWith('pick:')) vaultPick(+a.slice(5));
   },
   ui() {
-    if (G.kind !== 'slots') return;
+    if (G.kind !== 'slots' || !$('#sbet')) return;
+    const m = MM();
     $('#sbet').textContent = fmt(SL.bet);
-    const sp = $('#sspin'); sp.disabled = SL.spinning || !!SL.vault || (!SL.free && S.bank < SL.bet);
+    const sp = $('#sspin'); sp.disabled = SL.spinning || SL.busy || (!SL.free && S.bank < SL.bet);
     sp.textContent = SL.free ? `Free spin (${SL.free} left)` : 'Spin';
     $('#sauto').textContent = SL.auto ? `Stop (${SL.auto})` : 'Auto 10';
-    $('#sinfo').innerHTML = SL.free ? `<span class="sfree">FREE SPINS · ${SL.free} left · multiplier ×${SL.mult} · won ${fmt(SL.freeWin)}</span>` : '20 lines · 3 safes = free spins · keys on 1, 3, 5 = the vault';
-    document.querySelector('.smachine').classList.toggle('free', !!SL.free);
+    const b = $('#sbuy'); b.disabled = SL.spinning || SL.busy || !!SL.free || S.bank < m.buy * SL.bet;
+    b.innerHTML = SL.buyArm ? `Tap again: pay ${fmt(m.buy * SL.bet)}` : `${m.buyN} · ${fmt(m.buy * SL.bet)}`;
+    b.classList.toggle('arm', SL.buyArm);
+    $('#sinfo').innerHTML = SL.free ? `<span class="sfree">FREE SPINS · ${SL.free} left · ×${SL.mult} · won ${fmt(SL.freeWin)}</span>` : m.tag;
+    $('.smachine').classList.toggle('free', !!SL.free);
     bankHUD();
   },
-  paint(g, now) {
-    $$('.sreel').forEach((el, r) => {
-      const strip = el.querySelector('.sstrip');
-      strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
-      strip.innerHTML = g[r].map(s => tile(s)).join('');
-    });
-  },
+  paint(g) { $$('.sreel').forEach((el, r) => { const st = el.querySelector('.sstrip'); st.style.transition = 'none'; st.style.transform = 'translateY(0)'; st.innerHTML = g[r].map(c => tile(c)).join(''); }); },
   async spin() {
-    if (SL.spinning || SL.vault) return;
-    const free = SL.free > 0;
-    if (!free) { if (S.bank < SL.bet) { SL.auto = 0; this.ui(); toast('Not enough in the bankroll for that bet.'); return; } money(-SL.bet, ''); }
-    else { SL.free--; }
+    if (SL.spinning || SL.busy) return;
+    const m = MM(), free = SL.free > 0;
+    const lucky = SL.lucky; SL.lucky = false;
+    if (!free && !lucky) { if (S.bank < SL.bet) { SL.auto = 0; this.ui(); toast('Not enough in the bankroll for that bet.'); return; } money(-SL.bet, ''); }
+    else if (free) SL.free--;
     SL.spinning = true; $('#swin').innerHTML = ''; $('#slines').innerHTML = ''; this.ui();
-    const g = spinGrid(); SL.grid = g;
-    // a near miss builds suspense: two safes down and the last reels slow right down
-    let safes = 0;
-    const reels = $$('.sreel');
+    const g = spinGrid(m); SL.grid = g;
+    const reels = $$('.sreel'), R = reelsOf(m), hot = c => c.s === m.scatter || c.s === m.cash || c.s === 'K';
     for (let r = 0; r < 5; r++) {
-      const strip = reels[r].querySelector('.sstrip'), n = 18 + r * 6 + (safes >= 2 ? 14 : 0);
-      const filler = Array.from({ length: n }, () => pick(REELS[r]));
+      const strip = reels[r].querySelector('.sstrip'), n = 16 + r * 5;
       strip.style.transition = 'none';
-      strip.innerHTML = [...g[r], ...filler].map(s => tile(s)).join('');
-      strip.style.transform = `translateY(-${(n) * 100 / (n + 3)}%)`;
-      reels[r].classList.toggle('tease', safes >= 2);
+      strip.innerHTML = [...g[r].map(c => tile(c)), ...Array.from({ length: n }, () => tile({ s: rnd(R[r]), v: rnd(CASHV) }))].join('');
+      strip.style.transform = `translateY(-${n * 100 / (n + 3)}%)`;
     }
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    let seen = 0, need = m.bonus === 'hold' ? 6 : 3;
     for (let r = 0; r < 5; r++) {
-      const strip = reels[r].querySelector('.sstrip'), d = 0.55 + r * 0.28 + (reels[r].classList.contains('tease') ? 0.9 : 0);
+      const tease = seen >= need - 2 && r >= 2;
+      if (tease) reels[r].classList.add('tease');
+      const d = 0.5 + (tease ? 0.9 : 0);
+      const strip = reels[r].querySelector('.sstrip');
       strip.style.transition = `transform ${d}s cubic-bezier(.2,.75,.25,1.08)`; strip.style.transform = 'translateY(0)';
+      if (r === 0) Snd.shuffle();
+      await wait(d * 1000 * 0.9 + 90);
+      Snd.card(); const h = g[r].filter(hot).length; if (h) { seen += h; Snd.tick(); }
     }
-    Snd.shuffle();
-    for (let r = 0; r < 5; r++) {
-      await new Promise(res => setTimeout(res, (r ? 280 : 550) + (safes >= 2 ? 900 : 0)));
-      Snd.card(); if (g[r].includes('S')) { safes++; Snd.tick(); if (safes >= 2 && r < 4) { for (let k = r + 1; k < 5; k++) reels[k].classList.add('tease'); } }
-    }
-    await new Promise(res => setTimeout(res, 350));
+    await wait(200);
     reels.forEach(el => el.classList.remove('tease'));
     SL.spinning = false;
-    const ev = evalGrid(g, SL.bet), win = ev.total * (free ? SL.mult : 1);
+    const ev = evalGrid(m, g, SL.bet), win = ev.total * (free ? SL.mult : 1);
     showWins(ev, win, free);
-    if (win > 0) { money(win, free ? `Free spin ×${SL.mult}` : 'Slots'); if (free) { SL.freeWin += win; SL.mult = Math.min(10, SL.mult + 1); } }
-    if (ev.sc.length >= 3) {
-      const add = { 3: 8, 4: 12, 5: 20 }[ev.sc.length];
-      await banner(free ? `+${add} FREE SPINS` : `${add} FREE SPINS`, `Three safes! Every win in the bonus raises the multiplier.`);
-      if (!free) { SL.mult = 1; SL.freeWin = 0; } SL.free += add; Snd.level(); confetti(80);
-    }
-    if (ev.keys) { await openVault(); }
-    if (free && SL.free === 0) await banner(`BONUS OVER`, `Free spins paid ${fmt(SL.freeWin)}.`), SL.mult = 1;
+    if (win > 0) { money(win, free ? `Free spin ×${SL.mult}` : m.n); if (free) { SL.freeWin += win; SL.mult = Math.min(10, SL.mult + 1); } }
+    if (m.bonus === 'free' && ev.sc.length >= 3) { const add = { 3: 8, 4: 12, 5: 20 }[ev.sc.length]; await banner(free ? `+${add} FREE SPINS` : `${add} FREE SPINS`, 'Three safes! Every win in the bonus raises the multiplier.'); if (!free) { SL.mult = 1; SL.freeWin = 0; } SL.free += add; Snd.level(); confetti(80); }
+    if (m.bonus === 'free' && ev.keys) await openVault();
+    if (m.bonus === 'hold' && ev.cash.length >= 6) await runBonus(false, ev.cash);
+    if (m.bonus === 'wheel' && ev.sc.length >= 3) await runBonus(false);
+    if (free && SL.free === 0) { await banner('BONUS OVER', `Free spins paid ${fmt(SL.freeWin)}.`); SL.mult = 1; }
+    if (!free && !lucky && win === 0 && !SL.busy && Math.random() < slotLuck()) { SL.lucky = true; $('#swin').innerHTML = '<div class="swamt"><span>🍀 Lucky respin!</span></div>'; Snd.tick(); await wait(700); this.ui(); return this.spin(); }
     save(); this.ui();
-    if (SL.free > 0) setTimeout(() => this.spin(), 900);
-    else if (SL.auto > 0) { SL.auto--; this.ui(); if (SL.auto > 0) setTimeout(() => this.spin(), 700); }
+    if (SL.free > 0) setTimeout(() => this.spin(), 800);
+    else if (SL.auto > 0) { SL.auto--; this.ui(); if (SL.auto > 0) setTimeout(() => this.spin(), 650); }
   }
 };
-function tile(s) { const y = SYM[s]; return `<div class="stile s${s}" style="--c:${y.c}"><span>${y.i}</span></div>`; }
+function tile(c) { const m = MM(), y = m.sym[c.s]; return `<div class="stile s${c.s}${c.s === m.wild ? ' wild' : ''}${/^[A-Z0-9]{1,2}$/.test(y.i) ? ' lt' : ''}" style="--c:${y.c}"><span>${y.i}</span>${c.s === m.cash ? `<em>${short(c.v * SL.bet)}</em>` : ''}</div>`; }
+async function runBonus(bought, cash) {
+  const m = MM(); SL.busy = true; ROOMS.slots.ui();
+  if (m.bonus === 'free') { await banner('10 FREE SPINS', 'Bought. Every win raises the multiplier.'); SL.free = 10; SL.mult = 1; SL.freeWin = 0; SL.busy = false; ROOMS.slots.ui(); ROOMS.slots.spin(); return; }
+  if (m.bonus === 'hold') {
+    if (bought) { const ids = [...Array(15).keys()].sort(() => Math.random() - 0.5).slice(0, 6); cash = ids.map(i => ({ i, v: rnd(CASHV) })); }
+    await holdUI(cash);
+  }
+  if (m.bonus === 'wheel') await wheelUI();
+  SL.busy = false; ROOMS.slots.ui();
+}
+const HOUSE = ['🏠', '🏡', '🏰'];
+async function holdUI(start) {
+  const run = holdSteps(start), bet = SL.bet;
+  const el = document.createElement('div'); el.className = 'shold'; el.id = 'shold';
+  const cellsHTML = (cells, landed = [], lv = 0) => cells.map((v, i) => `<div class="hc${v !== null ? ' on' : ''}${landed.includes(i) ? ' new' : ''}">${v !== null ? `<span>${HOUSE[lv]}</span><em>${short(v * bet)}</em>` : ''}</div>`).join('');
+  const init = Array(15).fill(null); start.forEach(c => { init[c.i] = c.v; });
+  // the grid reads down each reel, like the machine
+  const order = cells => [0, 1, 2].flatMap(row => [0, 1, 2, 3, 4].map(r => cells[r * 3 + row]));
+  const orderL = landed => landed.map(i => { const r = Math.floor(i / 3), row = i % 3; return row * 5 + r; });
+  el.innerHTML = `<div class="hin"><span class="kick">Hold & Blow</span><b>The casas are locked in</b><span class="lbl" id="hleft">3 respins</span><div class="hgrid" id="hgrid">${cellsHTML(order(init))}</div><div class="vtot">Total: <b id="htot">${fmt(init.reduce((a, v) => a + (v || 0), 0) * bet)}</b></div></div>`;
+  $('.smachine').appendChild(el); Snd.level();
+  await wait(1200);
+  for (const st of run.steps) {
+    $('#hleft').textContent = 'Spinning…'; Snd.shuffle(); await wait(650);
+    if (st.huff) { const h = document.createElement('div'); h.className = 'huff'; h.innerHTML = '🐺💨 HUFF!'; el.appendChild(h); Snd.alarm(); await wait(900); h.remove(); }
+    $('#hgrid').innerHTML = cellsHTML(order(st.cells), orderL(st.landed), st.level);
+    if (st.landed.length) Snd.coins(); else Snd.tick();
+    $('#htot').textContent = fmt(st.cells.reduce((a, v) => a + (v || 0), 0) * bet);
+    $('#hleft').textContent = `${st.left} respin${st.left === 1 ? '' : 's'} left${st.level ? ` · casas ×${2 ** st.level}` : ''}`;
+    await wait(500);
+  }
+  const win = run.total * bet;
+  await wait(500);
+  el.remove();
+  money(win, 'Hold & Blow'); confetti(win / bet >= 30 ? 140 : 60); Snd.bj();
+  await banner(run.full ? 'FULL HOUSE! +100×' : 'HOLD & BLOW', `The casas paid ${fmt(win)}.`);
+}
+async function wheelUI() {
+  const res = wheelSpin(), bet = SL.bet, n = WHEEL.length, seg = 360 / n;
+  const el = document.createElement('div'); el.className = 'swheel'; el.id = 'swheel';
+  const cols = ['#be185d', '#7e22ce', '#0e7490', '#b45309'];
+  const slices = WHEEL.map((v, k) => { const a0 = (k * seg - 90 - seg / 2) * Math.PI / 180, a1 = ((k + 1) * seg - 90 - seg / 2) * Math.PI / 180, mid = (k * seg - 90) * Math.PI / 180;
+    return `<path d="M100 100 L${100 + 96 * Math.cos(a0)} ${100 + 96 * Math.sin(a0)} A96 96 0 0 1 ${100 + 96 * Math.cos(a1)} ${100 + 96 * Math.sin(a1)}Z" fill="${v === 'x2' ? '#16a34a' : v >= 100 ? '#d4a017' : cols[k % 4]}" stroke="#0006"/><text x="${100 + 72 * Math.cos(mid)}" y="${100 + 72 * Math.sin(mid)}" transform="rotate(${k * seg} ${100 + 72 * Math.cos(mid)} ${100 + 72 * Math.sin(mid)})" text-anchor="middle" dominant-baseline="middle">${v === 'x2' ? 'AGAIN ×2' : '×' + v}</text>`; }).join('');
+  el.innerHTML = `<div class="win2"><span class="kick">La Catrina's wheel</span><div class="wwrap"><svg viewBox="0 0 200 200" class="wsvg" id="wsvg"><g id="wrot">${slices}<circle cx="100" cy="100" r="16" fill="#2a0b33" stroke="#f0abfc" stroke-width="3"/><text x="100" y="101" text-anchor="middle" dominant-baseline="middle" class="wc">💀</text></g></svg><div class="wptr">▼</div></div><b id="wres">Spinning…</b></div>`;
+  $('.smachine').appendChild(el); Snd.level();
+  let rot = 0;
+  for (let i = 0; i < res.seq.length; i++) {
+    const k = res.seq[i];
+    rot += 360 * (4 + i) + (360 - ((rot % 360) + k * seg) % 360);
+    const g = $('#wrot'); g.style.transition = 'transform 3.2s cubic-bezier(.15,.7,.2,1)'; g.style.transformOrigin = '100px 100px'; g.style.transform = `rotate(${rot}deg)`;
+    for (let t = 0; t < 16; t++) setTimeout(() => Snd.tick(), t * t * 13);
+    await wait(3400);
+    const v = WHEEL[k];
+    $('#wres').textContent = v === 'x2' && i < res.seq.length - 1 ? `AGAIN ×2! Spinning again…` : `×${v === 'x2' ? 20 : v}${res.mult > 1 ? ` × ${res.mult}` : ''}`;
+    await wait(900);
+  }
+  const win = res.total * bet;
+  el.remove(); money(win, 'La Catrina'); confetti(res.total >= 50 ? 150 : 70); Snd.bj();
+  await banner(`×${res.total}`, `La Catrina pays ${fmt(win)}.`);
+}
 function showWins(ev, win, free) {
   const svg = $('#slines'); if (!svg) return;
   const pal = ['#b8f25c', '#ffd36b', '#5fd3ff', '#ff6fb5', '#f97316', '#a78bfa'];
   svg.innerHTML = ev.wins.map((w, k) => `<polyline points="${LINES[w.li].map((row, r) => `${50 + r * 100},${50 + row * 100}`).join(' ')}" stroke="${pal[k % pal.length]}" />`).join('');
-  $$('.stile').forEach(el => el.classList.remove('hit'));
   const reels = $$('.sreel');
   const hit = (r, row) => { const t = reels[r].querySelectorAll('.stile')[row]; if (t) t.classList.add('hit'); };
   ev.wins.forEach(w => w.cells.forEach(([r, row]) => hit(r, row)));
-  if (ev.sc.length >= 3) ev.sc.forEach(([r, row]) => hit(r, row));
-  if (ev.keys) SL.grid.forEach((col, r) => col.forEach((s, row) => { if (s === 'K') hit(r, row); }));
-  const x = win / SL.bet;
-  const big = x >= 50 ? 'MEGA WIN' : x >= 15 ? 'BIG WIN' : x >= 5 ? 'NICE WIN' : '';
+  ev.sc.forEach(([r, row]) => { if (ev.sc.length >= 3) hit(r, row); });
+  if (ev.cash.length >= 6) ev.cash.forEach(c => hit(Math.floor(c.i / 3), c.i % 3));
+  if (ev.keys) SL.grid.forEach((col, r) => col.forEach((c, row) => { if (c.s === 'K') hit(r, row); }));
+  const x = win / SL.bet, big = x >= 50 ? 'MEGA WIN' : x >= 15 ? 'BIG WIN' : x >= 5 ? 'NICE WIN' : '';
   $('#swin').innerHTML = win > 0 ? `<div class="swamt${big ? ' big' : ''}">${big ? `<span>${big}</span>` : ''}<b id="scount">${fmt(0)}</b>${free && SL.mult > 1 ? `<i>×${SL.mult}</i>` : ''}</div>` : '';
   if (win > 0) {
     const el = $('#scount'), t0 = performance.now(), dur = big ? 1600 : 500;
@@ -546,21 +665,19 @@ function showWins(ev, win, free) {
 }
 function banner(title, text) {
   return new Promise(res => {
+    const box = $('.smachine') || $('.tmach') || $('#gbody');
     const el = document.createElement('div'); el.className = 'sbanner';
     el.innerHTML = `<div><b>${title}</b><span>${text}</span><button class="btn primary">Go</button></div>`;
-    $('.smachine').appendChild(el);
-    const done = () => { el.remove(); res(); };
-    el.querySelector('button').onclick = done; setTimeout(() => el.isConnected && done(), 3500);
+    box.appendChild(el);
+    const done = () => { if (el.isConnected) el.remove(); res(); };
+    el.querySelector('button').onclick = done; setTimeout(done, 3200);
   });
 }
-// The vault: twelve deposit boxes. Pick until you hit the alarm. One box holds the collect-all, one the ×2.
+// The vault: twelve deposit boxes. Pick until you hit an alarm. One box doubles everything.
 function openVault() {
   return new Promise(res => {
-    const boxes = Array.from({ length: 12 }, () => ({ v: pick([2, 3, 5, 5, 8, 10, 15, 25]) }));
-    const a1 = Math.floor(Math.random() * 12); boxes[a1] = { alarm: true };
-    let a2; do { a2 = Math.floor(Math.random() * 12); } while (a2 === a1); boxes[a2] = { alarm: true };
-    let x2; do { x2 = Math.floor(Math.random() * 12); } while (x2 === a1 || x2 === a2); boxes[x2] = { dbl: true };
-    SL.vault = { boxes, total: 0, mult: 1, done: res, picks: 0 };
+    const boxes = vaultBoxes();
+    SL.vault = { boxes, total: 0, mult: 1, done: res }; SL.busy = true;
     const el = document.createElement('div'); el.className = 'svault'; el.id = 'svault';
     el.innerHTML = `<div class="vin"><span class="kick">Vault bonus</span><b>Crack Castañeda's vault</b><span class="lbl">Pick boxes. Each pays a multiple of your bet. Two alarms are hidden in there: find one and you run.</span><div class="vgrid">${boxes.map((b, i) => `<button class="vbox" data-g="pick:${i}">🔒</button>`).join('')}</div><div class="vtot">Vault: <b id="vtot">${fmt(0)}</b></div></div>`;
     $('.smachine').appendChild(el); Snd.level(); ROOMS.slots.ui();
@@ -569,18 +686,432 @@ function openVault() {
 function vaultPick(i) {
   const V = SL.vault; if (!V) return;
   const btn = $(`.vbox[data-g="pick:${i}"]`); if (!btn || btn.disabled) return;
-  const b = V.boxes[i]; btn.disabled = true; V.picks++;
+  const b = V.boxes[i]; btn.disabled = true;
   if (b.alarm) {
     btn.textContent = '🚨'; btn.classList.add('alarm'); Snd.alarm();
     $$('.vbox').forEach((x, k) => { if (!x.disabled) { x.disabled = true; const bb = V.boxes[k]; x.textContent = bb.alarm ? '🚨' : bb.dbl ? '×2' : `${bb.v}×`; x.classList.add('shown'); } });
     const win = V.total * SL.bet * V.mult;
-    setTimeout(() => { $('#svault') && $('#svault').remove(); if (win > 0) { money(win, 'Vault'); } const d = V.done; SL.vault = null; banner('VAULT CRACKED', `You got out with ${fmt(win)}.`).then(d); if (win > 0) { confetti(90); Snd.bj(); } ROOMS.slots.ui(); }, 1300);
+    setTimeout(() => { $('#svault') && $('#svault').remove(); if (win > 0) money(win, 'Vault'); const d = V.done; SL.vault = null; SL.busy = false; banner('VAULT CRACKED', `You got out with ${fmt(win)}.`).then(d); if (win > 0) { confetti(90); Snd.bj(); } ROOMS.slots.ui(); }, 1300);
     return;
   }
   if (b.dbl) { V.mult *= 2; btn.textContent = '×2'; btn.classList.add('gold'); Snd.level(); }
   else { V.total += b.v; btn.textContent = `${b.v}×`; btn.classList.add('open'); Snd.coins(); }
   $('#vtot').textContent = `${fmt(V.total * SL.bet * V.mult)}${V.mult > 1 ? ` (×${V.mult})` : ''}`;
 }
-window.SLOTS_TEST = { spinGrid, evalGrid, SL };
+window.SLOTS_TEST = { MACH, spinGrid, evalGrid, holdSteps, wheelSpin, SL };
+/*CORE2*/
+// Three modern machines. Two tumble games that pay anywhere (8 or more of a kind on a 6×5 grid),
+// and a 6-reel, 4-row ways game (4,096 ways). Tuned to pay back a little MORE than you put in.
+const MOD = {
+  pinata: {
+    n: 'Piñata Fiesta', kind: 'scatter', cols: 6, rows: 5, c1: '#f472b6', c2: '#3b0a2a', bg: 'linear-gradient(#ff9ecf,#ffb86b)',
+    tag: 'Pays anywhere: 8 or more of a kind. Wins tumble away. Rockets in free spins multiply everything.',
+    sym: {
+      R: { i: '🌶️', n: 'Chile', w: 7, pay: [10, 25, 50] }, Y: { i: '🌽', n: 'Elote', w: 9, pay: [2.5, 10, 25] }, G: { i: '🥑', n: 'Aguacate', w: 11, pay: [2, 5, 15] },
+      P: { i: '🥭', n: 'Mango', w: 13, pay: [1.5, 2, 12] }, L: { i: '🍋', n: 'Lima', w: 15, pay: [1, 1.5, 10] }, W: { i: '🍉', n: 'Sandía', w: 17, pay: [0.8, 1.2, 8] },
+      T: { i: '🌮', n: 'Taco', w: 19, pay: [0.5, 1, 5] }, C: { i: '🍬', n: 'Dulce', w: 21, pay: [0.4, 0.9, 4] }, B: { i: '🫘', n: 'Frijol', w: 23, pay: [0.25, 0.75, 2] }
+    },
+    sc: { i: '🪅', n: 'Piñata (scatter)', w: 2.3, need: 4, pay: { 4: 3, 5: 5, 6: 100 }, spins: 10, re: 3, reAdd: 5 },
+    bomb: { i: '🎆', n: 'Rocket', w: 2.2, base: false, vals: [2, 2, 3, 3, 4, 5, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100], sticky: false },
+    k: 3.17, buy: 100, rules: 'Any symbol 8 or more times anywhere on the grid pays. Winning symbols explode and new ones fall in, so one spin can win again and again. 4+ piñatas: 10 free spins. In free spins, rockets land with ×2 to ×100, and at the end of a tumble chain they add up and multiply the whole chain. 3 piñatas in free spins: +5 spins.'
+  },
+  sol: {
+    n: 'Templo del Sol', kind: 'scatter', cols: 6, rows: 5, c1: '#fbbf24', c2: '#1e1b4b', bg: 'linear-gradient(#312e81,#7c2d12)',
+    tag: 'The sun god throws multiplier stones on any spin. In free spins they stack, and stay.',
+    sym: {
+      E: { i: '🦅', n: 'Eagle', w: 7, pay: [10, 25, 50] }, S: { i: '🐍', n: 'Serpent', w: 9, pay: [2.5, 10, 25] }, J: { i: '🐆', n: 'Jaguar', w: 11, pay: [2, 5, 15] },
+      V: { i: '🏺', n: 'Urn', w: 13, pay: [1.5, 2, 12] }, M: { i: '🗿', n: 'Mask', w: 15, pay: [1, 1.5, 10] }, r: { i: '🔴', n: 'Ruby', w: 17, pay: [0.8, 1.2, 8] },
+      g: { i: '🟢', n: 'Jade', w: 19, pay: [0.5, 1, 5] }, b: { i: '🔵', n: 'Sapphire', w: 21, pay: [0.4, 0.9, 4] }, y: { i: '🟡', n: 'Topaz', w: 23, pay: [0.25, 0.75, 2] }
+    },
+    sc: { i: '☀️', n: 'Sun (scatter)', w: 2.3, need: 4, pay: { 4: 3, 5: 5, 6: 100 }, spins: 15, re: 3, reAdd: 5 },
+    bomb: { i: '🌞', n: 'Sun stone', w: 0.6, fsW: 3, base: true, vals: [2, 2, 2, 3, 3, 4, 5, 5, 6, 8, 10, 12, 15, 20, 25, 50, 100], sticky: true },
+    k: 1.05, buy: 85, rules: 'Any symbol 8 or more times anywhere pays, and wins tumble. Sun stones (×2 to ×500) can land on any spin: if the tumble chain wins, they add up and multiply it. 4+ suns: 15 free spins, where every sun stone in a winning chain is added to a total multiplier that stays for the rest of the bonus. 3 suns in free spins: +5.'
+  },
+  estampida: {
+    n: 'Estampida', kind: 'ways', cols: 6, rows: 4, c1: '#fb923c', c2: '#1c1917', bg: 'linear-gradient(#f97316,#7c2d12)',
+    tag: '4,096 ways. Wilds on reels 2–5, and in free spins they carry ×2, ×3 or ×5.',
+    sym: {
+      X: { i: '🐂', n: 'Toro', w: 4, pay: [0.6, 1.2, 2, 4] }, H: { i: '🐎', n: 'Mustang', w: 5, pay: [0.4, 0.8, 1.5, 3] }, F: { i: '🐺', n: 'Lobo', w: 5, pay: [0.3, 0.6, 1.2, 2] },
+      A: { i: '🦅', n: 'Águila', w: 6, pay: [0.2, 0.4, 0.8, 1.6] }, D: { i: '🦌', n: 'Venado', w: 6, pay: [0.2, 0.4, 0.8, 1.6] },
+      a: { i: 'A', n: 'Ace', w: 8, pay: [0.1, 0.2, 0.3, 0.6] }, k: { i: 'K', n: 'King', w: 8, pay: [0.1, 0.2, 0.3, 0.6] }, q: { i: 'Q', n: 'Queen', w: 9, pay: [0.05, 0.1, 0.2, 0.4] }, j: { i: 'J', n: 'Jack', w: 9, pay: [0.05, 0.1, 0.2, 0.4] }, t: { i: '10', n: 'Ten', w: 10, pay: [0.05, 0.1, 0.2, 0.4] }
+    },
+    wild: { i: '🌵', n: 'Saguaro wild', w: 3, reels: [1, 2, 3, 4], fsVals: [2, 3, 5] },
+    sc: { i: '🌕', n: 'Moon (scatter)', w: 1.5, need: 3, pay: { 3: 2, 4: 5, 5: 20, 6: 50 }, spins: { 3: 8, 4: 12, 5: 15, 6: 20 }, re: 2, reAdd: 5 },
+    k: 14.6, buy: 24, rules: 'Pays left to right on adjacent reels, any position: 4,096 ways. Saguaro wilds land on reels 2–5. 3+ moons anywhere: 8, 12, 15 or 20 free spins. In free spins every wild carries ×2, ×3 or ×5, and the multipliers of all wilds in a way multiply together. 2 moons in free spins: +5.'
+  }
+};
+const wpick = list => { let s = 0; for (const x of list) s += x[1]; let r = Math.random() * s; for (const x of list) { r -= x[1]; if (r < 0) return x[0]; } return list[list.length - 1][0]; };
+const bag = (m, fs, col) => {
+  const l = Object.entries(m.sym).map(([k, s]) => [k, s.w]);
+  l.push(['*', m.sc.w * (fs ? 0.8 : 1)]);
+  if (m.bomb && (fs || m.bomb.base)) l.push(['x', m.bomb.w * (fs ? (m.bomb.fsW || 1.6) : 1)]);
+  if (m.wild && m.wild.reels.includes(col)) l.push(['w', m.wild.w]);
+  return l;
+};
+function cellOf(m, fs, col) {
+  const s = wpick(bag(m, fs, col)), c = { s, id: Math.random().toString(36).slice(2, 8) };
+  if (s === 'x') c.v = m.bomb.vals[Math.floor(Math.random() * m.bomb.vals.length)];
+  if (s === 'w' && fs) c.v = m.wild.fsVals[Math.floor(Math.random() * m.wild.fsVals.length)];
+  return c;
+}
+const freshGrid = (m, fs) => Array.from({ length: m.cols }, (_, c) => Array.from({ length: m.rows }, () => cellOf(m, fs, c)));
+const scatterCount = g => g.flat().filter(c => c.s === '*').length;
+const bucket = n => n >= 12 ? 2 : n >= 10 ? 1 : 0;
+// One paid spin of a pay-anywhere tumble game: every step of the chain, ready to animate.
+function playScatter(m, fs, bet) {
+  let g = freshGrid(m, fs); const steps = []; let chain = 0;
+  for (;;) {
+    const cnt = {}; g.flat().forEach(c => { if (m.sym[c.s]) cnt[c.s] = (cnt[c.s] || 0) + 1; });
+    const hits = Object.keys(cnt).filter(k => cnt[k] >= 8);
+    if (!hits.length) { steps.push({ g, hit: [], win: 0 }); break; }
+    const win = hits.reduce((a, k) => a + m.sym[k].pay[bucket(cnt[k])] * bet * m.k, 0); chain += win;
+    steps.push({ g, hit: hits, win, cnt });
+    g = g.map((col, c) => { const keep = col.filter(x => !hits.includes(x.s)); return [...Array.from({ length: m.rows - keep.length }, () => cellOf(m, fs, c)), ...keep]; });
+  }
+  const last = steps[steps.length - 1].g, sc = scatterCount(last);
+  const bombs = m.bomb ? last.flat().filter(c => c.s === 'x').map(c => c.v) : [];
+  const bsum = bombs.reduce((a, v) => a + v, 0);
+  return { steps, chain, sc, scPay: (m.sc.pay[Math.min(6, sc)] || 0) * bet * m.k, bombs, bsum, grid: last };
+}
+// One spin of the ways game.
+function playWays(m, fs, bet) {
+  const g = freshGrid(m, fs), wins = [];
+  for (const k of Object.keys(m.sym)) {
+    let ways = 1, mult = 1, n = 0; const cells = [];
+    for (let c = 0; c < m.cols; c++) {
+      const here = g[c].map((x, r) => [x, r]).filter(([x]) => x.s === k || x.s === 'w');
+      if (!here.length) break;
+      n++; let colSum = 0;
+      here.forEach(([x, r]) => { colSum += x.s === 'w' && x.v ? x.v : 1; cells.push([c, r]); });
+      ways *= colSum;
+    }
+    if (n >= 3) { const p = m.sym[k].pay[n - 3] * bet * m.k / 20 * ways; if (p > 0) wins.push({ s: k, n, ways, pay: p, cells }); }
+  }
+  const sc = scatterCount(g);
+  return { grid: g, wins, chain: wins.reduce((a, w) => a + w.pay, 0), sc, scPay: (m.sc.pay[Math.min(6, sc)] || 0) * bet * m.k };
+}
+const fsAward = (m, sc) => typeof m.sc.spins === 'number' ? m.sc.spins : m.sc.spins[Math.min(6, sc)];
+// A whole bonus, start to finish, for the simulator (the room plays the same rules one spin at a time).
+function simBonus(m, bet) {
+  let left = fsAward(m, m.kind === 'ways' ? 3 : m.sc.need), total = 0, carry = 0;
+  while (left > 0) {
+    left--;
+    if (m.kind === 'ways') { const r = playWays(m, true, bet); total += r.chain + r.scPay; if (r.sc >= m.sc.re) left += m.sc.reAdd; continue; }
+    const r = playScatter(m, true, bet);
+    let w = r.chain;
+    if (w > 0 && r.bsum) { if (m.bomb.sticky) { carry += r.bsum; w *= carry; } else w *= r.bsum; }
+    else if (w > 0 && carry) w *= carry;
+    total += w + r.scPay;
+    if (r.sc >= m.sc.re) left += m.sc.reAdd;
+  }
+  return total;
+}
+function simSpin(m, bet) {
+  const r = m.kind === 'ways' ? playWays(m, false, bet) : playScatter(m, false, bet);
+  let w = r.chain; if (r.bsum && w > 0) w *= r.bsum;
+  w += r.scPay;
+  if (r.sc >= m.sc.need) w += simBonus(m, bet);
+  return { w, bonus: r.sc >= m.sc.need };
+}
+/*ENDCORE2*/
+/* ---------- luck: skills and crew tilt the slots your way ---------- */
+const SPINNERS = () => (typeof RECRUITS !== 'undefined' ? RECRUITS : []).filter(r => r.spin && has(r.id));
+function slotLuck(spinner) {
+  let L = (S.skills || []).length * 0.02 + (skill('luck') ? 0.08 : 0);
+  (typeof RECRUITS !== 'undefined' ? RECRUITS : []).forEach(r => { if (r.slots && has(r.id)) L += r.slots; });
+  if (spinner) L += spinner.spin;
+  return Math.min(0.45, L);
+}
+window.slotLuck = slotLuck;
+const luckBadge = sp => { const l = Math.round(slotLuck(sp) * 100); return l ? `🍀 Luck ${l}%` : '🍀 Luck 0%'; };
+
+/* ---------- the modern machines' room ---------- */
+const TM = { id: 'pinata', bet: 0, free: 0, carry: 0, fsWin: 0, auto: 0, spinner: null, busy: false, buyArm: false, grid: null, lucky: false };
+const MD = () => MOD[TM.id];
+const twait = ms => new Promise(r => setTimeout(r, RM ? Math.min(ms, 60) : ms * (TM.spinner ? 0.55 : 1)));
+const ALLM = () => [...Object.entries(MOD).map(([k, x]) => [k, x, 'tumble']), ...Object.entries(MACH).map(([k, x]) => [k, x, 'slots'])];
+const machChips = cur => `<div class="smach">${ALLM().map(([k, x, room]) => `<button class="chipt${k === cur ? ' on' : ''}" data-g="mach:${k}" style="--c:${x.c1}">${x.n}${room === 'tumble' ? ' <i>new</i>' : ''}</button>`).join('')}</div>`;
+function cellHTML(m, c, cls = '') {
+  if (c.s === '*') return `<div class="tc sc ${cls}" data-id="${c.id}"><span>${m.sc.i}</span></div>`;
+  if (c.s === 'x') return `<div class="tc bx ${cls}" data-id="${c.id}"><span>${m.bomb.i}</span><em>×${c.v}</em></div>`;
+  if (c.s === 'w') return `<div class="tc wd ${cls}" data-id="${c.id}"><span>${m.wild.i}</span>${c.v ? `<em>×${c.v}</em>` : '<b>WILD</b>'}</div>`;
+  const y = m.sym[c.s]; return `<div class="tc ${/^[A-Z0-9]{1,2}$/.test(y.i) ? 'lt' : ''} ${cls}" data-id="${c.id}" data-s="${c.s}"><span>${y.i}</span></div>`;
+}
+const tw = () => $('#twin') || document.createElement('div');
+ROOMS.tumble = {
+  title: 'Slots',
+  enter(id) {
+    if (id && MOD[id]) TM.id = id;
+    const m = MD(); this.title = m.n;
+    const steps = betSteps(); if (!steps.includes(TM.bet)) TM.bet = steps[2];
+    TM.gen = (TM.gen || 0) + 1;
+    Object.assign(TM, { free: 0, carry: 0, fsWin: 0, auto: 0, spinner: null, busy: false, buyArm: false, lucky: false });
+    TM.grid = freshGrid(m, false);
+    const sp = SPINNERS();
+    $('#gbody').innerHTML = `<div class="sroom">${machChips(TM.id)}
+      <div class="tmach" style="--c1:${m.c1};--c2:${m.c2};--bg:${m.bg}">
+        <div class="ttop"><b>${m.n.toUpperCase()}</b><span id="tinfo">${m.tag}</span></div>
+        <div class="tgrid" id="tgrid" style="--cols:${m.cols};--rows:${m.rows}"></div>
+        <div class="tside"><span class="tluck" id="tluck"></span><span class="tmult" id="tmult"></span><span class="twin" id="twin"></span></div>
+        <div class="tspin" id="tspinner" hidden></div>
+      </div>
+      <div class="sbar"><div class="sbet"><button class="btn" data-g="bet-" aria-label="Lower bet">−</button><div><span class="lbl">Bet</span><b id="tbet"></b></div><button class="btn" data-g="bet+" aria-label="Raise bet">+</button></div><button class="btn primary sspin" data-g="spin" id="tspinb">Spin</button><button class="btn" data-g="auto" id="tauto">Auto 10</button><button class="btn sbuy" data-g="buy" id="tbuy"></button></div>
+      ${sp.length ? `<div class="tcrew">${sp.map(r => `<button class="btn tsend" data-g="send:${r.id}" style="--sc:${r.c}">${avatar(r)}<span>${r.short} spins for you <i>+${Math.round(r.spin * 100)}% luck · 25 spins</i></span></button>`).join('')}</div>` : `<p class="lbl tcrewlock">Rank up to meet crew with lucky hands: Paloma (rank 3) and Ramiro (rank 5) will spin for you.</p>`}
+      <details class="spay"><summary>Paytable and rules</summary><p class="lbl">${m.rules}</p><div class="sptab">${Object.values(m.sym).map(s => `<div><span class="sy">${s.i}</span><span>${s.n}</span><b>${m.kind === 'ways' ? s.pay.map((p, i) => `${i + 3}: ${+(p * m.k / 20).toFixed(2)}×`).join(' · ') : ['8–9', '10–11', '12+'].map((l, i) => `${l}: ${+(s.pay[i] * m.k).toFixed(2)}×`).join(' · ')}</b></div>`).join('')}<div><span class="sy">${m.sc.i}</span><span>${m.sc.n}</span><b>${Object.entries(m.sc.pay).map(([n, p]) => `${n}: ${+(p * m.k).toFixed(1)}×`).join(' · ')}</b></div>${m.bomb ? `<div><span class="sy">${m.bomb.i}</span><span>${m.bomb.n}</span><b>×${m.bomb.vals[0]} to ×${m.bomb.vals[m.bomb.vals.length - 1]}</b></div>` : ''}${m.wild ? `<div><span class="sy">${m.wild.i}</span><span>${m.wild.n}</span><b>Substitutes</b></div>` : ''}</div><span class="lbl">Pays are multiples of your total bet${m.kind === 'ways' ? ' per way' : ''}. This machine pays back about 105%: the house is on your side here. Luck gives a dead spin a free respin.</span></details></div>`;
+    this.draw(TM.grid, true); this.ui();
+  },
+  held: () => TM.busy || TM.free > 0,
+  leave() { TM.auto = 0; TM.spinner = null; TM.gen = (TM.gen || 0) + 1; },
+  act(a) {
+    const idle = !TM.busy && !TM.free;
+    if (a.startsWith('mach:')) { if (!idle) return; const k = a.slice(5); if (MOD[k]) { this.enter(k); $('#gtitle').textContent = MD().n; } else { G.kind = 'slots'; $('#gview').dataset.room = 'slots'; ROOMS.slots.enter(k); $('#gtitle').textContent = ROOMS.slots.title; } return; }
+    const steps = betSteps(), i = steps.indexOf(TM.bet);
+    if (a === 'bet-' && idle) { TM.bet = steps[Math.max(0, i - 1)]; TM.buyArm = false; this.ui(); }
+    if (a === 'bet+' && idle) { TM.bet = steps[Math.min(steps.length - 1, i + 1)]; TM.buyArm = false; this.ui(); }
+    if (a === 'spin') this.spin();
+    if (a === 'auto') { TM.auto = TM.auto ? 0 : 10; if (!TM.auto) TM.spinner = null; this.ui(); if (TM.auto) this.spin(); }
+    if (a.startsWith('send:')) { if (TM.spinner) { TM.spinner = null; TM.auto = 0; this.ui(); return; } TM.spinner = RC[a.slice(5)]; TM.auto = 25; this.ui(); if (!TM.busy) this.spin(); }
+    if (a === 'buy' && idle) { const m = MD(), cost = m.buy * TM.bet; if (!TM.buyArm) { TM.buyArm = true; this.ui(); setTimeout(() => { TM.buyArm = false; this.ui(); }, 3500); return; } if (S.bank < cost) { toast('Not enough in the bankroll.'); return; } TM.buyArm = false; money(-cost, ''); this.startFree(fsAward(m, m.sc.need + (m.kind === 'ways' ? 0 : 0)), true); }
+  },
+  ui() {
+    if (G.kind !== 'tumble' || !$('#tbet')) return;
+    const m = MD();
+    $('#tbet').textContent = fmt(TM.bet);
+    const sp = $('#tspinb'); sp.disabled = TM.busy || (!TM.free && S.bank < TM.bet);
+    sp.textContent = TM.free ? `Free spins: ${TM.free}` : 'Spin';
+    $('#tauto').textContent = TM.auto && !TM.spinner ? `Stop (${TM.auto})` : 'Auto 10';
+    const b = $('#tbuy'); b.disabled = TM.busy || !!TM.free || S.bank < m.buy * TM.bet;
+    b.innerHTML = TM.buyArm ? `Tap again: pay ${fmt(m.buy * TM.bet)}` : `Buy free spins · ${fmt(m.buy * TM.bet)}`;
+    b.classList.toggle('arm', TM.buyArm);
+    $('#tluck').textContent = luckBadge(TM.spinner);
+    $('#tmult').textContent = TM.free && TM.carry ? `Total ×${TM.carry}` : '';
+    $('#tinfo').innerHTML = TM.free ? `<span class="sfree">FREE SPINS · ${TM.free} left · won ${fmt(TM.fsWin)}</span>` : m.tag;
+    $('.tmach').classList.toggle('free', !!TM.free);
+    const s = $('#tspinner');
+    if (TM.spinner) { s.hidden = false; s.innerHTML = `${avatar(TM.spinner)}<span><b>${TM.spinner.short} is spinning for you</b><i>${TM.auto} spins left · tap to stop</i></span>`; s.onclick = () => this.act('send:x'); }
+    else s.hidden = true;
+    $$('.tsend').forEach(x => { x.disabled = !!TM.free; x.classList.toggle('on', !!TM.spinner && x.dataset.g === `send:${TM.spinner.id}`); });
+    bankHUD();
+  },
+  draw(g, all, prev) {
+    const m = MD(), el = $('#tgrid'); if (!el) return;
+    const old = new Set(prev ? prev.flat().map(c => c.id) : []);
+    el.innerHTML = g.map((col, c) => `<div class="tcol">${col.map((x, r) => cellHTML(m, x, all || !old.has(x.id) ? 'drop' : '')).join('')}</div>`).join('');
+    el.querySelectorAll('.tcol').forEach((col, c) => col.querySelectorAll('.tc.drop').forEach((t, r) => { t.style.animationDelay = `${(all ? c * 70 : 0) + (m.rows - r) * 25}ms`; }));
+  },
+  mark(sel, cls) { $$('#tgrid .tc').forEach(t => { if (sel(t)) t.classList.add(cls); }); },
+  async spin() {
+    if (TM.busy) return;
+    const m = MD(), free = TM.free > 0, lucky = TM.lucky;
+    if (!free && !lucky) { if (S.bank < TM.bet) { TM.auto = 0; TM.spinner = null; this.ui(); toast('Not enough in the bankroll for that bet.'); return; } money(-TM.bet, ''); }
+    if (free) TM.free--;
+    TM.lucky = false; TM.busy = true; tw().textContent = ''; this.ui();
+    const bet = TM.bet;
+    let res, total = 0;
+    Snd.shuffle();
+    if (m.kind === 'ways') {
+      res = playWays(m, free, bet);
+      this.draw(res.grid, true); await twait(700);
+      if (res.wins.length) {
+        const ids = new Set(); res.wins.forEach(w => w.cells.forEach(([c, r]) => ids.add(res.grid[c][r].id)));
+        this.mark(t => ids.has(t.dataset.id), 'hit'); Snd.win();
+        total = res.chain; tw().textContent = `${fmt(total)} · ${res.wins.map(w => `${m.sym[w.s].i}×${w.ways}`).join(' ')}`;
+        await twait(900);
+      }
+    } else {
+      res = playScatter(m, free, bet);
+      let prev = null, run = 0;
+      for (const st of res.steps) {
+        this.draw(st.g, !prev, prev); await twait(prev ? 420 : 650);
+        if (st.hit.length) {
+          this.mark(t => st.hit.includes(t.dataset.s), 'hit'); Snd.coins();
+          run += st.win; tw().textContent = fmt(run);
+          await twait(650);
+          this.mark(t => st.hit.includes(t.dataset.s), 'boom'); await twait(260);
+        }
+        prev = st.g;
+      }
+      total = res.chain;
+      if (total > 0 && res.bsum) {
+        this.mark(t => t.classList.contains('bx'), 'hit'); Snd.level();
+        if (free && m.bomb.sticky) { TM.carry += res.bsum; total *= TM.carry; tw().textContent = `${fmt(res.chain)} × ${TM.carry} = ${fmt(total)}`; }
+        else { total *= res.bsum; tw().textContent = `${fmt(res.chain)} × ${res.bsum} = ${fmt(total)}`; }
+        await twait(1100);
+      } else if (total > 0 && free && TM.carry) { total *= TM.carry; tw().textContent = `${fmt(res.chain)} × ${TM.carry} = ${fmt(total)}`; await twait(700); }
+    }
+    total = Math.round((total + res.scPay) * 100) / 100;
+    if (res.sc >= (free ? m.sc.re : m.sc.need)) this.mark(t => t.classList.contains('sc'), 'hit');
+    if (total > 0) {
+      money(total, free ? `${m.n} free spin` : m.n); if (free) TM.fsWin += total;
+      const x = total / bet, big = x >= 50 ? 'MEGA WIN' : x >= 15 ? 'BIG WIN' : x >= 5 ? 'NICE WIN' : '';
+      tw().innerHTML = `${big ? `<span class="tbig">${big}</span>` : ''}${fmt(total)}`;
+      if (big) { Snd.bj(); confetti(big === 'MEGA WIN' ? 160 : 70); } else Snd.win();
+      coins($('#tgrid'), Math.min(14, 3 + Math.round(x)));
+    }
+    TM.busy = false;
+    // the bonus
+    if (!free && res.sc >= m.sc.need) { await twait(500); await this.startFree(fsAward(m, res.sc), false); return; }
+    if (free && res.sc >= m.sc.re) { TM.free += m.sc.reAdd; await banner(`+${m.sc.reAdd} FREE SPINS`, `${m.sc.i} Retrigger!`); }
+    if (free && TM.free === 0) { await banner('BONUS OVER', `Free spins paid ${fmt(TM.fsWin)}${TM.carry ? ` (multiplier reached ×${TM.carry})` : ''}.`); TM.carry = 0; TM.fsWin = 0; }
+    // luck: a dead paid spin can get a free respin
+    if (!free && !lucky && total === 0 && Math.random() < slotLuck(TM.spinner)) {
+      TM.lucky = true; const who = TM.spinner ? TM.spinner.short : 'Lady Luck';
+      tw().innerHTML = `<span class="tlucky">🍀 ${who}: lucky respin!</span>`; Snd.tick(); await twait(700);
+      this.ui(); return this.spin();
+    }
+    save(); this.ui();
+    if (TM.free > 0) { const g = TM.gen; setTimeout(() => { if (g === TM.gen && G.kind === 'tumble') this.spin(); }, 700); }
+    else if (TM.auto > 0) { TM.auto--; if (!TM.auto) TM.spinner = null; this.ui(); if (TM.auto > 0) { const g = TM.gen; setTimeout(() => { if (g === TM.gen && G.kind === 'tumble') this.spin(); }, TM.spinner ? 350 : 600); } }
+  },
+  async startFree(n, bought) {
+    const m = MD(); TM.busy = true; this.ui();
+    await banner(`${n} FREE SPINS`, bought ? 'Bought. Let\'s see what falls.' : `${m.sc.i} Bonus!`);
+    Snd.level(); confetti(80);
+    TM.free = n; TM.carry = 0; TM.fsWin = 0; TM.busy = false; this.ui();
+    { const g = TM.gen; setTimeout(() => { if (g === TM.gen) this.spin(); }, 400); }
+  }
+};
+window.MOD_TEST = { MOD, playScatter, playWays, simSpin, simBonus, TM };
+/* ============================================================
+   ROULETTE: single zero. Straight numbers, dozens, columns and the even-money bets.
+   The storm: about one spin in five, lightning hits 1 to 5 numbers and a straight-up bet there pays ×50 to ×500.
+   You can buy the storm for the next spin.
+   ============================================================ */
+const WORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const REDS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36]);
+const rcol = n => n === 0 ? 'g' : REDS.has(n) ? 'r' : 'b';
+const STORM = { p: 1 / 5, mults: [50, 50, 75, 100, 100, 150, 200, 250, 300, 500], buy: 0.25 };
+const OUT = { red: ['Red', 1, n => REDS.has(n)], black: ['Black', 1, n => n && !REDS.has(n)], odd: ['Odd', 1, n => n % 2 === 1], even: ['Even', 1, n => n && n % 2 === 0], low: ['1–18', 1, n => n >= 1 && n <= 18], high: ['19–36', 1, n => n >= 19],
+  d1: ['1st 12', 2, n => n >= 1 && n <= 12], d2: ['2nd 12', 2, n => n >= 13 && n <= 24], d3: ['3rd 12', 2, n => n >= 25], c1: ['2:1', 2, n => n && n % 3 === 1], c2: ['2:1', 2, n => n && n % 3 === 2], c3: ['2:1', 2, n => n && n % 3 === 0] };
+function rouletteWin(bets, n, storm) {
+  let win = 0;
+  for (const k in bets) {
+    const v = bets[k]; if (!v) continue;
+    if (k[0] === 'n') { const x = +k.slice(1); if (x === n) { const s = storm.find(z => z.n === n); win += v * ((s ? s.m : 35) + 1); } }
+    else if (OUT[k][2](n)) win += v * (OUT[k][1] + 1);
+  }
+  return win;
+}
+function makeStorm(forced) {
+  if (!forced && Math.random() >= STORM.p) return [];
+  const k = 1 + Math.floor(Math.random() * 5), out = [];
+  while (out.length < k) { const n = Math.floor(Math.random() * 37); if (!out.some(z => z.n === n)) out.push({ n, m: STORM.mults[Math.floor(Math.random() * STORM.mults.length)] }); }
+  return out;
+}
+const RL = { bets: {}, last: {}, chip: 0, spinning: false, hist: [], rot: 0, buyStorm: false, hist2: [] };
+const rTotal = b => Object.values(b).reduce((a, v) => a + v, 0);
+const rStraight = b => Object.entries(b).filter(([k]) => k[0] === 'n').reduce((a, [, v]) => a + v, 0);
+const stormCost = () => Math.max(stop().min, Math.round(STORM.buy * rStraight(RL.bets)));
+function wheelSVG() {
+  const seg = 360 / 37; let p = '';
+  WORDER.forEach((n, i) => {
+    const a0 = (i * seg - 90 - seg / 2) * Math.PI / 180, a1 = (i * seg - 90 + seg / 2) * Math.PI / 180, mid = i * seg;
+    p += `<path d="M100 100L${100 + 92 * Math.cos(a0)} ${100 + 92 * Math.sin(a0)}A92 92 0 0 1 ${100 + 92 * Math.cos(a1)} ${100 + 92 * Math.sin(a1)}Z" fill="${{ g: '#15803d', r: '#c8102e', b: '#141414' }[rcol(n)]}" stroke="#d4a01766" stroke-width=".6"/><text x="100" y="17" transform="rotate(${mid} 100 100)" text-anchor="middle" class="rwn">${n}</text>`;
+  });
+  return `<svg viewBox="0 0 200 200" class="rwsvg"><circle cx="100" cy="100" r="99" fill="#5a3d2b"/><g id="rwrot">${p}<circle cx="100" cy="100" r="58" fill="#3b2a1c" stroke="#d4a017" stroke-width="2"/><circle cx="100" cy="100" r="40" fill="#5a3d2b"/>${[0, 45, 90, 135].map(a => `<rect x="97" y="62" width="6" height="76" rx="3" fill="#d4a017" transform="rotate(${a} 100 100)"/>`).join('')}<circle cx="100" cy="100" r="10" fill="#d4a017"/></g><circle id="rball" cx="100" cy="22" r="5" fill="#fff" stroke="#0005"/></svg>`;
+}
+function boardHTML(tall) {
+  // place every cell on a grid: wide boards run left to right, tall ones run down the phone
+  const cell = (key, label, cls, r, c, rs = 1, cs = 1) => `<button class="rb ${cls}" data-g="rb:${key}" data-k="${key}" style="grid-area:${r} / ${c} / span ${rs} / span ${cs}"><span>${label}</span><i class="rchip"></i><em class="rstorm"></em></button>`;
+  let h = '';
+  if (!tall) {
+    h += cell('n0', '0', 'g', 1, 1, 3, 1);
+    for (let n = 1; n <= 36; n++) h += cell('n' + n, n, rcol(n), 3 - ((n - 1) % 3), Math.ceil(n / 3) + 1);
+    ['c3', 'c2', 'c1'].forEach((k, i) => { h += cell(k, '2:1', 'o', i + 1, 14); });
+    ['d1', 'd2', 'd3'].forEach((k, i) => { h += cell(k, OUT[k][0], 'o', 4, 2 + i * 4, 1, 4); });
+    ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => { h += cell(k, k === 'red' ? '◆' : k === 'black' ? '◆' : OUT[k][0], 'o ' + k, 5, 2 + i * 2, 1, 2); });
+    return `<div class="rboard wide">${h}</div>`;
+  }
+  h += cell('n0', '0', 'g', 1, 3, 1, 3);
+  for (let n = 1; n <= 36; n++) h += cell('n' + n, n, rcol(n), Math.ceil(n / 3) + 1, 3 + ((n - 1) % 3));
+  ['c1', 'c2', 'c3'].forEach((k, i) => { h += cell(k, '2:1', 'o', 14, 3 + i); });
+  ['d1', 'd2', 'd3'].forEach((k, i) => { h += cell(k, OUT[k][0], 'o vt', 2 + i * 4, 2, 4, 1); });
+  ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => { h += cell(k, k === 'red' || k === 'black' ? '◆' : OUT[k][0], 'o vt ' + k, 2 + i * 2, 1, 2, 1); });
+  return `<div class="rboard tall">${h}</div>`;
+}
+ROOMS.roulette = {
+  title: 'Roulette',
+  enter() {
+    const tall = innerWidth < 700 && innerHeight > innerWidth;
+    const chips = stop().chips; if (!chips.includes(RL.chip)) RL.chip = chips[1];
+    RL.bets = {}; RL.spinning = false; RL.buyStorm = false;
+    $('#gbody').innerHTML = `<div class="rroom ${tall ? 'tall' : 'wide'}">
+      <div class="rtop"><div class="rwheel" id="rwheel">${wheelSVG()}<div class="rptr">▼</div><div class="rres" id="rres"></div></div>
+      <div class="rinfo"><div class="rhist" id="rhist"></div><div class="rstorminfo" id="rstorminfo"></div><div class="rwin" id="rwin"></div></div></div>
+      ${boardHTML(tall)}
+      <div class="rbar"><div class="rchips">${chips.map(v => `<button class="rcsel${v === RL.chip ? ' on' : ''}" data-g="chip:${v}">${chipHTML(v)}</button>`).join('')}</div>
+      <div class="rbtns"><button class="btn" data-g="rclear">Clear</button><button class="btn" data-g="rrebet">Rebet</button><button class="btn sbuy" data-g="rstorm" id="rstormb"></button><button class="btn primary" data-g="rspin" id="rspin">Spin</button></div>
+      <div class="lbl rtot" id="rtot"></div></div>
+      <details class="spay"><summary>Payouts and the storm</summary><p class="lbl">Straight number 35:1 · Dozen or column 2:1 · Red, black, odd, even, 1–18, 19–36 1:1. Single zero: zero loses every outside bet.</p><p class="lbl">⚡ The storm: about one spin in five, lightning strikes 1 to 5 numbers before the ball drops. A straight bet on a struck number pays ×50 to ×500 instead of 35:1. Buy the storm and it strikes on your next spin, for a quarter of your straight-up bets (at least the table minimum).</p></details></div>`;
+    this.mark(); this.hist(); this.ui();
+    const r = $('#rwrot'); r.style.transformOrigin = '100px 100px'; r.style.transform = `rotate(${RL.rot}deg)`;
+  },
+  held: () => RL.spinning,
+  leave() { if (!RL.spinning) { S.bank += rTotal(RL.bets); RL.bets = {}; } },
+  act(a) {
+    if (RL.spinning) return;
+    if (a.startsWith('chip:')) { RL.chip = +a.slice(5); $$('.rcsel').forEach(b => b.classList.toggle('on', b.dataset.g === a)); Snd.chip(); return; }
+    if (a.startsWith('rb:')) {
+      const k = a.slice(3), v = RL.chip, cap = k[0] === 'n' ? Math.max(stop().min, stop().max / 10) : stop().max;
+      if (S.bank < v) { toast('Not enough chips.'); return; }
+      if ((RL.bets[k] || 0) + v > cap) { toast(`The limit there is ${fmt(cap)}.`); return; }
+      RL.bets[k] = (RL.bets[k] || 0) + v; S.bank -= v; Snd.chip(); this.mark(); this.ui(); return;
+    }
+    if (a === 'rclear') { S.bank += rTotal(RL.bets); RL.bets = {}; RL.buyStorm = false; this.mark(); this.ui(); }
+    if (a === 'rrebet') { const t = rTotal(RL.last); if (!t) return; S.bank += rTotal(RL.bets); if (S.bank < t) { S.bank -= rTotal(RL.bets); toast('Not enough for that rebet.'); return; } RL.bets = { ...RL.last }; S.bank -= t; Snd.chip(); this.mark(); this.ui(); }
+    if (a === 'rstorm') { if (RL.buyStorm) { RL.buyStorm = false; this.ui(); return; } if (!rStraight(RL.bets)) { toast('Put a chip on a number first: the storm only pays straight-up bets.'); return; } RL.buyStorm = true; this.ui(); }
+    if (a === 'rspin') this.spin();
+  },
+  mark() {
+    $$('.rb').forEach(b => { const v = RL.bets[b.dataset.k]; const c = b.querySelector('.rchip'); c.innerHTML = v ? `${chipHTML(topChip(v), 'mini')}<b>${short(v)}</b>` : ''; b.classList.toggle('bet', !!v); });
+  },
+  hist() { $('#rhist').innerHTML = RL.hist.slice(0, 14).map((n, i) => `<span class="rh ${rcol(n)}${i ? '' : ' last'}">${n}</span>`).join('') || '<span class="lbl">No spins yet</span>'; },
+  ui() {
+    if (G.kind !== 'roulette' || !$('#rspin')) return;
+    const t = rTotal(RL.bets), cost = RL.buyStorm ? stormCost() : 0;
+    $('#rspin').disabled = !t || S.bank < cost;
+    $('#rtot').textContent = t ? `On the table: ${fmt(t)}${cost ? ` · storm ${fmt(cost)}` : ''}` : 'Pick a chip, tap the board, spin.';
+    const b = $('#rstormb'); b.classList.toggle('arm', RL.buyStorm);
+    b.textContent = RL.buyStorm ? `⚡ Storm bought: ${fmt(stormCost())}` : `⚡ Buy the storm${rStraight(RL.bets) ? ` · ${fmt(stormCost())}` : ''}`;
+    bankHUD();
+  },
+  async spin() {
+    const t = rTotal(RL.bets); if (!t || RL.spinning) return;
+    const bought = RL.buyStorm, cost = bought ? stormCost() : 0;
+    if (cost) { if (S.bank < cost) { toast('Not enough for the storm.'); return; } money(-cost, ''); }
+    RL.spinning = true; RL.buyStorm = false; RL.last = { ...RL.bets }; this.ui();
+    $('#rwin').innerHTML = ''; $('#rres').textContent = ''; $$('.rb').forEach(b => b.classList.remove('won', 'struck'));
+    $$('.rstorm').forEach(e => { e.textContent = ''; });
+    const storm = makeStorm(bought);
+    if (storm.length) {
+      $('#rstorminfo').innerHTML = '<b class="rbolt">⚡ STORM ⚡</b>'; $('.rroom').classList.add('storm'); Snd.alarm();
+      for (const z of storm) { await wait(550); const b = $(`.rb[data-k="n${z.n}"]`); if (b) { b.classList.add('struck'); b.querySelector('.rstorm').textContent = `×${z.m}`; } Snd.level(); $('#rstorminfo').innerHTML += `<span class="rz">${z.n} ×${z.m}</span>`; }
+      await wait(500);
+    } else $('#rstorminfo').innerHTML = '';
+    const n = Math.floor(Math.random() * 37), i = WORDER.indexOf(n), seg = 360 / 37;
+    RL.rot += 360 * 5 + (360 - ((RL.rot % 360) + i * seg) % 360);
+    const r = $('#rwrot'), ball = $('#rball');
+    r.style.transition = 'transform 4.6s cubic-bezier(.12,.6,.15,1)'; r.style.transform = `rotate(${RL.rot}deg)`;
+    ball.classList.add('spin');
+    for (let k = 0; k < 22; k++) setTimeout(() => Snd.tick(), 300 + k * k * 9);
+    await wait(4700);
+    ball.classList.remove('spin');
+    RL.hist.unshift(n); this.hist();
+    $('#rres').innerHTML = `<b class="${rcol(n)}">${n}</b>`;
+    const win = rouletteWin(RL.bets, n, storm);
+    $$('.rb').forEach(b => { const k = b.dataset.k; if (k[0] === 'n' ? +k.slice(1) === n : OUT[k][2](n)) b.classList.add('won'); });
+    S.bank += t; money(win - t, win > t ? 'Roulette' : '');
+    const zap = storm.find(z => z.n === n && RL.bets['n' + n]);
+    if (win > 0) {
+      $('#rwin').innerHTML = `${zap ? `<span class="tbig">⚡ ×${zap.m} LIGHTNING</span>` : ''}<b>${fmt(win)}</b><i>${win > t ? `+${fmt(win - t)}` : ''}</i>`;
+      if (zap || win >= t * 10) { confetti(zap ? 160 : 70); Snd.bj(); } else Snd.win();
+      coins($('#rwheel'), Math.min(14, 3 + Math.round(win / t)));
+    } else { $('#rwin').innerHTML = `<i>${n} ${rcol(n) === 'r' ? 'red' : rcol(n) === 'b' ? 'black' : 'green'}. No win.</i>`; Snd.tick(); }
+    await wait(1400);
+    RL.bets = {}; this.mark(); $('.rroom').classList.remove('storm');
+    RL.spinning = false; save(); this.ui();
+  }
+};
+window.ROUL_TEST = { rouletteWin, makeStorm, OUT, WORDER, RL };
 window.POKER_TEST = { score, equity, CAT, catOf };
 })();

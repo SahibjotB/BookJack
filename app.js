@@ -70,7 +70,9 @@ const BOSS = { n: 'Don Severo Lugo', short: 'Don Severo', c: '#ffd36b', look: { 
 const RECRUITS = [
   { id: 'valeria', rank: 2, n: 'Valeria Ríos', short: 'Valeria', c: '#ff6fb5', job: 'Talks the pit boss away from your table. Heat builds 30% slower.', look: { skin: 2, hair: 'long', hc: '#2a1208', shirt: '#be123c', build: 0.88, ear: 1 } },
   { id: 'lucia', rank: 3, n: 'Lucía Vega', short: 'Lucía', c: '#c084fc', memory: true, job: 'A croupier with a memory like yours. She spots Table 3, and at her table you know every card in the shoe.', look: { skin: 2, hair: 'bob', hc: '#1a0f0a', shirt: '#6d28d9', build: 0.9, ear: 1 } },
+  { id: 'paloma', rank: 3, n: 'Paloma Ibarra', short: 'Paloma', c: '#34d399', slots: 0.06, spin: 0.12, job: 'A slot tech who knows every machine on the floor by its sound. Slot luck +6%, and she spins for you with +12% more.', look: { skin: 2, hair: 'long', hc: '#3b1d0e', shirt: '#047857', build: 0.9, ear: 1 } },
   { id: 'profe', rank: 4, n: 'Tomás "El Profe" Aranda', short: 'El Profe', c: '#a3e635', job: 'An old pro counter. He spots Table 5 for you.', look: { skin: 3, hair: 'short', hc: '#9ca3af', shirt: '#374151', glasses: 1, beard: 1, build: 1.05 } },
+  { id: 'ramiro', rank: 5, n: 'Ramiro "El Suertudo" Peña', short: 'Ramiro', c: '#facc15', slots: 0.08, spin: 0.18, job: 'Won the state lottery twice and never explained it. Slot luck +8%, and when he spins for you, +18% more.', look: { skin: 3, hair: 'short', hc: '#1a1a1a', hat: 'fedora', shirt: '#a16207', tie: '#1c1917', build: 1.15 } },
   { id: 'cuervos', rank: 6, n: 'Chuy, of Los Cuervos', short: 'Chuy', c: '#94a3b8', job: 'His gang watches doors, cars and phones. Casinos forget you twice as fast between visits.', look: { skin: 3, hair: 'buzz', hc: '#111', hat: 'cap', hatc: '#111', shirt: '#1f2937', build: 1.2 } },
   { id: 'silencio', rank: 8, n: 'El Silencio', short: 'Silencio', c: '#e5e7eb', job: 'Never says a word. A back-off no longer costs you a disguise, and that casino cools off.', look: { skin: 1, hair: 'buzz', hc: '#222', shirt: '#0a0a0a', tie: '#0a0a0a', shades: 1, build: 1.25, mood: 'flat' } }
 ];
@@ -111,6 +113,7 @@ const SKILLS = [
   { id: 'sides', n: 'Side-bet sense', rank: 3, x: 'Your memory shows the exact chance that Perfect Pairs hits on the next deal.' },
   { id: 'ears', n: 'Sharp ears', rank: 3, x: 'Your crew calls you in at a true count of +1 instead of +2. More signals, more hands with an edge.' },
   { id: 'cool', n: 'Cool head', rank: 4, x: 'You never look excited. Heat builds 20% slower.' },
+  { id: 'luck', n: 'Lady Luck', rank: 3, x: 'Slot luck +8%. Luck gives a losing slot spin a free lucky respin, and every other skill you own adds +2% more.' },
   { id: 'face', n: 'Poker face', rank: 5, x: 'Between big bets you look like a tourist again. Heat fades twice as fast.' }
 ];
 const skill = id => !!(S && S.skills && S.skills.includes(id));
@@ -347,6 +350,31 @@ function pop(el, text, cls = '') {
   p.className = 'pop ' + cls; p.textContent = text;
   p.style.left = (r.left + r.width / 2) + 'px'; p.style.top = (r.top + r.height / 3) + 'px';
   fx.appendChild(p); setTimeout(() => p.remove(), 1150);
+}
+// A side bet hits: the payout chips drop onto the stack one by one while the amount counts up from the bet to the total.
+function sideStack(el, r, bet) {
+  if (!el) return;
+  const old = el.querySelector('.wstack'); if (old) old.remove();
+  const ws = document.createElement('div'); ws.className = 'wstack'; el.appendChild(ws);
+  const x = r.win / bet, n = Math.max(4, Math.min(16, Math.round(4 + Math.log2(x) * 2.2))), dur = RM ? 0 : 500 + n * 120;
+  const cv = r.win - bet, vals = [5, 25, 100, 500, 1000, 5000, 25000].filter(v => v <= Math.max(5, cv / 3));
+  r.shown = bet;
+  for (let i = 0; i < n; i++) setTimeout(() => {
+    if (!ws.isConnected) return;
+    const c = document.createElement('div'); c.className = 'wchip';
+    c.innerHTML = chipHTML(vals[Math.min(vals.length - 1, Math.floor(Math.random() * vals.length))] || 5, 'mini');
+    c.style.setProperty('--dx', ((Math.random() - 0.5) * 6).toFixed(1) + 'px'); c.style.bottom = (i * 4) + 'px';
+    ws.appendChild(c); Snd.chip();
+  }, RM ? 0 : 120 + i * 120);
+  const t0 = performance.now();
+  const step = now => {
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - p, 2);
+    r.shown = Math.round(bet + (r.win - bet) * e);
+    const ct = el.querySelector('.amt .ct'); if (ct) ct.textContent = fmt(r.shown);
+    if (p < 1 && ws.isConnected) requestAnimationFrame(step);
+    else { r.shown = null; pop(el, `+${fmt(r.win - bet)}`, 'money'); setTimeout(() => coins(el, Math.min(14, n)), 400); }
+  };
+  requestAnimationFrame(step);
 }
 function coins(fromEl, n = 8) {
   Snd.stack(Math.min(12, Math.max(4, n)));
@@ -837,8 +865,11 @@ function renderTable() {
   $$('.spot').forEach(b => {
     const k = b.dataset.spot, a = amts[k];
     b.disabled = phase !== 'bet';
-    b.querySelector('.amt').innerHTML = a ? chipHTML(topChip(a), 'mini') + fmt(a) : '';
     const r = R && R.side[k] ? R.side[k] : null;
+    const shown = r && r.win ? (r.shown != null ? r.shown : r.win) : a;
+    b.querySelector('.amt').innerHTML = shown ? chipHTML(topChip(shown), 'mini') + `<span class="ct">${fmt(shown)}</span>` : '';
+    b.classList.toggle('hitw', !!(r && r.win));
+    const ws = b.querySelector('.wstack'); if (ws && !(r && r.win)) ws.remove();
     b.querySelector('.sres').textContent = r ? (r.win ? `${r.txt} +${fmt(r.win - R[k])}` : r.txt) : '';
   });
 }
@@ -1010,7 +1041,7 @@ function renderDock() {
   } else bar.innerHTML = `<button class="btn act" disabled>${phase === 'others' ? 'Other players…' : 'Dealing…'}</button>`;
 }
 let view = 'table';
-function render() { theme(); renderTop(); renderCrew(); const fl = view === 'floor'; $('.tablewrap').hidden = fl; $('#floor').hidden = !fl; renderFloor(); renderFeltTop(); renderTable(); renderDock(); renderRail(); announce(); Music.update(); renderTicker(); maybePlayTour(); }
+function render() { theme(); renderTop(); renderCrew(); const fl = view === 'floor'; document.body.classList.toggle('onfloor', fl); $('.tablewrap').hidden = fl; $('#floor').hidden = !fl; renderFloor(); renderFeltTop(); renderTable(); renderDock(); renderRail(); announce(); Music.update(); renderTicker(); maybePlayTour(); }
 
 /* ---------- your hand ---------- */
 function mkHand(bet) { return { cards: [], bet, done: false, res: '', pay: 0 }; }
@@ -1105,7 +1136,7 @@ function sideBets() {
   const p = R.hands[0].cards, u = R.dealer[0];
   if (R.pp) { const r = E.perfectPairs(p[0], p[1]); R.side.pp = r ? { txt: `${r.name} ${r.pay}:1`, win: R.pp * (r.pay + 1) } : { txt: 'No pair', win: 0 }; S.bank += R.side.pp.win; }
   if (R.t3) { const r = E.twentyOnePlus3(p[0], p[1], u); R.side.t3 = r ? { txt: `${r.name} ${r.pay}:1`, win: R.t3 * (r.pay + 1) } : { txt: 'No hand', win: 0 }; S.bank += R.side.t3.win; }
-  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); Snd.win(); tally(R.side[k].win - R[k], 'Side bet'); setTimeout(() => coins(el, 10), 260); }
+  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); Snd.win(); tally(R.side[k].win - R[k], 'Side bet'); sideStack(el, R.side[k], R[k]); }
 }
 // A book move is scored and feeds the streak, but earns no XP: XP comes from hands won. A bust always plays the loss sound.
 function record(ok, you, book, why, el, bust = false) {
@@ -1342,13 +1373,16 @@ function join(k) {
   if (S.stage === 'opener' && k) { toast('Finish this shoe first.'); return; }
   S.opener = false;
   view = 'table';
+  const keepSide = { pp: S.bets.pp || S.last.pp || 0, t3: S.bets.t3 || S.last.t3 || 0 };
   refund();
   T().watched = false;
   const said = t.sig ? t.sig.rc : null; t.sig = null;
   at = k; R = null; banner = ''; seen = new Set();
   t.watched = said !== null || t.shoe.length === t.size || shuffling(t);
   S.prevBet = said !== null ? betTarget() : stop().min; // the big player walks up already betting big: no ramp for the pit to see
-  S.last = { main: stop().min, pp: 0, t3: 0 };
+  // the main bet follows the count you walked in on; the side bets come with you unchanged
+  const c0 = stop(), want = said !== null ? Math.max(c0.min, Math.min(c0.max, betTarget())) : c0.min;
+  S.last = { main: want, pp: tut() ? 0 : Math.min(c0.side, keepSide.pp), t3: tut() ? 0 : Math.min(c0.side, keepSide.t3) };
   addChat(null, `You take the open seat at ${t.name}${t.host ? `, next to ${t.host.short}` : ''}.`);
   if (Math.random() < 0.6) setTimeout(() => dealerSay(k ? pick(['Welcome. Good luck.', 'Evening. Chips play.', 'Have a seat.']) : 'Welcome back.'), 300);
   rebet();
@@ -1549,6 +1583,8 @@ function meetRecruits() {
     valeria: [[BOSS, `The pit bosses are starting to remember your face. That's bad for business. Meet Valeria.`, 'office'], [r, `Hola, cariño. Pit bosses are lonely men. I ask about their mothers, I laugh at their jokes, and they forget there's a table behind them.`], [YOU, `And if they don't forget?`], [r, `Then I cry. Nobody watches a table while a woman is crying.`]],
     profe: [[null, `At the next table, an old man is betting with a ramp that matches Jack's chip for chip.`, 'cantina'], [r, `Don't look so surprised. Forty years I've counted, and nobody ever caught me. Nobody looks at old men.`], [r, `I learned that ramp in 1970, from an American at the Zafiro. He bought me a beer and told me to stop betting with my heart.`], [r, `Walt. You have his hands, boy. Give me a table. For him.`]],
     cuervos: [[BOSS, `Casino security has started following my people to their cars. I'm lending you Los Cuervos.`, 'street'], [r, `We watch the doors, the plates, the guy on the phone in the lobby. You never see us. That's the job.`], [YOU, `What do you want for it?`], [r, `Don Severo pays. You just win, güero.`]],
+    paloma: [[null, `A woman in a technician's vest has the back off a slot machine. She closes it, listens to it spin once, and smiles.`, 'cantina'], [r, `You're the one who never loses at the tables. I'm the one who knows which machines are hot tonight.`], [YOU, `Slots are random.`], [r, `Sure. And cards are random too, until somebody remembers them. Let me pull a few handles for you.`]],
+    ramiro: [[BOSS, `This is Ramiro. Twice he won the lottery. Twice. I don't ask how, and you won't either.`, 'office'], [r, `People say luck, Jack. I say: stand next to me and see.`], [YOU, `And at the slots?`], [r, `Give me the machine and a cold beer. Go count your cards.`]],
     silencio: [[BOSS, `This is Silencio.`, 'office'], [YOU, `Does he ever...`], [BOSS, `No. He doesn't need to.`], [null, `Silencio nods once. From tonight he stands somewhere near your table, and pit bosses suddenly remember somewhere else they need to be.`]]
   }[r.id];
   storySeq([...lines, [null, `${r.n} joins the crew. ${r.job}`]], r, `Rank ${r.rank} · new crew`, r.n, () => { Snd.level(); render(); setTimeout(meetRecruits, 400); });
