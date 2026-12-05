@@ -119,9 +119,43 @@
     return { name: 'Mixed pair', pay: 6 };
   }
 
+
+  /* Play one round by the book for a single player, straight from the shoe (cards pop off the end).
+     Returns the player's net in bets and every card that was seen, so callers can keep a count. */
+  function playRound(shoe, rules, bet = 1) {
+    const seen = [], d = () => { const c = shoe.pop(); seen.push(c); return c; };
+    const p = [d()], dl = [d()]; p.push(d()); const hole = d(); dl.push(hole);
+    const pBJ = isBJ(p), dBJ = isBJ(dl);
+    if (pBJ || dBJ) return { net: pBJ && dBJ ? 0 : pBJ ? 1.5 * bet : -bet, seen };
+    const hands = [{ cards: p, bet }], up = dl[0].r;
+    for (let i = 0; i < hands.length; i++) {
+      const h = hands[i];
+      if (h.cards.length === 1) { h.cards.push(d()); if (h.aces) continue; }
+      for (;;) {
+        const two = h.cards.length === 2;
+        if (total(h.cards).t >= 21) break;
+        const o = { canDouble: two, canSplit: two && hands.length < 4 && val(h.cards[0].r) === val(h.cards[1].r), canSurrender: !!rules.surrender && two && hands.length === 1 };
+        const m = advise(h.cards, up, rules, o).move;
+        if (m === 'S') break;
+        if (m === 'R') { h.surr = true; break; }
+        if (m === 'D') { h.bet *= 2; h.cards.push(d()); break; }
+        if (m === 'P') { const c2 = h.cards.pop(), aces = c2.r === 'A'; hands.splice(i + 1, 0, { cards: [c2], bet: h.bet, aces }); h.aces = aces; h.cards.push(d()); if (aces) break; continue; }
+        h.cards.push(d());
+      }
+    }
+    if (hands.some(h => !h.surr && total(h.cards).t <= 21))
+      for (;;) { const { t, soft } = total(dl); if (t < 17 || (rules.h17 && t === 17 && soft)) dl.push(d()); else break; }
+    const dt = total(dl).t; let net = 0;
+    for (const h of hands) {
+      const t = total(h.cards).t;
+      if (h.surr) net -= h.bet / 2; else if (t > 21) net -= h.bet; else if (dt > 21 || t > dt) net += h.bet; else if (t < dt) net -= h.bet;
+    }
+    return { net, seen };
+  }
+
   // decks left, rounded to the nearest half deck, as a player would eyeball the discard tray
   const decksLeft = n => Math.max(0.5, Math.round(n / 26) / 2);
   const trueCount = (rc, cardsLeft) => Math.trunc(rc / decksLeft(cardsLeft));
 
-  root.HOC = { SUITS, RANKS, val, hilo, red, total, isBJ, newShoe, advise, twentyOnePlus3, perfectPairs, decksLeft, trueCount };
+  root.HOC = { SUITS, RANKS, val, hilo, red, total, isBJ, newShoe, advise, twentyOnePlus3, perfectPairs, decksLeft, trueCount, playRound };
 })(typeof window !== 'undefined' ? window : globalThis);

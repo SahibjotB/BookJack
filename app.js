@@ -22,8 +22,8 @@ const Monetize = {
 
 /* ---------- the route ---------- */
 const STOPS = [
-  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 4, h17: false, surrender: false, min: 5, max: 500, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [1, 5, 25, 100, 500], heat: 0, goal: { lessons: 8 },
-    intro: 'Vera Kane was the best counter on the Strip until they banned her. Eight lessons, one exam, and you\'re on her team.',
+  { name: 'The Basement Game', where: 'Vera\'s card room', decks: 4, h17: false, surrender: false, min: 10, max: 1000, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 10, 25, 100, 500], heat: 0, goal: { lessons: 8 },
+    intro: 'Vera Kane runs a counting crew. Three spotters count the tables, and you\'re the big player they call in. Learn the count first.',
     outro: 'You passed. Vera hands you a train ticket: the riverboat is next.' },
   { name: 'Riverboat Royale', where: 'Mississippi River', decks: 4, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
     intro: 'The dealer hits soft 17 here. Count quietly, bet with it, and watch the heat.',
@@ -38,7 +38,7 @@ const STOPS = [
     intro: '$500 minimum. Take $20,000 and the crew retires as legends.',
     outro: 'You beat the house with nothing but arithmetic. Every casino stays open.' }
 ];
-const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
+const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
 const MODES = {
   coach: { xp: 2, name: 'Coach', desc: 'Vera lights up the book move before you act and tells you why.' },
@@ -48,7 +48,7 @@ const MODES = {
 const SKILLS = [
   { id: 'poker', name: 'Poker face', max: 3, desc: r => `Heat builds ${20 * r}% slower. The pit sees a tourist, not a counter.`, icon: '<circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M8 15h8"/>' },
   { id: 'study', name: 'Quick study', max: 3, desc: r => `+${20 * r}% XP from every book move and drill.`, icon: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c3 2 7 2 10 0V9"/>' },
-  { id: 'spot', name: 'Spotter network', max: 5, desc: r => `${r} spotter${r === 1 ? '' : 's'} flat-betting other tables. Earns money every minute, even while you're away (up to 8 hours).`, icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M14 15c3 0 6 1.5 6 5"/>' },
+  { id: 'spot', name: 'Spotter network', max: 5, desc: r => `${r} extra crew${r === 1 ? '' : 's'} working other casinos with their own big player. Earns money every minute, even while you're away (up to 8 hours).`, icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M14 15c3 0 6 1.5 6 5"/>' },
   { id: 'pockets', name: 'Deep pockets', max: 3, desc: r => `Vera stakes you ${50 * r}% more whenever you go broke.`, icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M16 13h2M7 7V5h10v2"/>' }
 ];
 const NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
@@ -63,15 +63,22 @@ const baseEdge = () => { const s = stop(); return -0.4 - (s.h17 ? 0.2 : 0) + (s.
 const edgeAt = t => Math.round((baseEdge() + 0.5 * t) * 10) / 10;
 /* Level 1 is Vera's counting school. Each lesson lasts a few hands; the last is an exam with the count hidden. */
 const LESSONS = [
-  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. Perfect play is called the book.' },
-  { t: 'Why it can be beaten', hands: 2, k: 'Small cards gone = your edge', x: 'Dealt cards stay out until the shuffle. Tens and Aces left behind favour you.' },
-  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Count every card as it lands. Watch the tags.' },
-  { t: 'Running count', hands: 3, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add them up since the shuffle. The crew calls it in code.' },
-  { t: 'True count', hands: 2, k: '+6 ÷ 2 decks = +3', x: 'Divide by decks left in the 4-deck shoe. Round toward zero.' },
-  { t: 'Bet the count', hands: 3, k: '+1: 1 unit · +2: 2 · +3: 4 · +4: 8', x: 'Raise as it climbs. Drop the moment it falls.' },
-  { t: 'Why the math wins', hands: 3, k: 'Each +1 true ≈ +0.5% to you', x: 'Four decks swing fast, so you get the edge often. Bet big only then.' },
+  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. That play is called the book.' },
+  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Small cards gone means tens and Aces are left. That favours you.' },
+  { t: 'Running count', hands: 2, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add every card since the shuffle. The crew says it in code.' },
+  { t: 'True count', hands: 2, k: '+6 ÷ 2 decks = +3', x: 'Divide by decks left. Each +1 moves about 0.5% to you.' },
+  { t: 'Meet the crew', hands: 1, hot: true, k: 'Wait for a signal, then join', x: 'Maya, Theo and Priya count three tables at the minimum. When one gets hot, they drop the count in a sentence.' },
+  { t: 'Bet big, then walk', hands: 3, hot: true, k: '+2: 4 units · +3: 8 · +4: 12 · +5: 16', x: 'Raise as it climbs, drop as it falls. Walk when it cools.' },
+  { t: 'The proof', hands: 0, k: '200,000 rounds, same rules', x: 'Watch the math play out.' },
   { t: 'Final exam', hands: 3, k: 'No help', x: 'Count hidden for 3 hands. Then name it exactly.' }
 ];
+/* The crew: three spotters, each counting a simulated 4-deck table at the minimum bet.
+   When a table's true count reaches +2 they signal the big player with the running count hidden in small talk. */
+const CREW = [{ n: 'Maya', c: '#ff8a73' }, { n: 'Theo', c: '#5fd3ff' }, { n: 'Priya', c: '#ffd36b' }];
+const HOT = 2;
+const LINES = ['', 'Flying {solo} tonight.', 'My sister just had {twins}.', 'My kid crashed his {tricycle} again.', 'Found a four-leaf {clover} in the lot.', 'Somebody give me a {high five}.', 'I could use a {six-pack} right now.', 'Feeling {lucky} tonight.', 'Had {octopus} at the buffet. Wild.', 'Honestly, I\'m on {cloud nine}.', 'This seat is {perfect}.', 'My {legs} are killing me.', 'That\'s about a {dozen} coffees today.', 'My cousin\'s a {baker}, up at four every day.', 'Still haven\'t got a {valentine} gift.', 'My niece\'s {quince} is next week.', 'Ooh, {sweet}. Drinks are coming.', 'I can\'t {stand} this music.', 'Time to act like a {grown-up}.', '{Nearly} time for dinner.', 'What\'s the {score} on the game?', '{Blackjack} is all I ever get here.'];
+const lineFor = n => n > 21 ? 'This place is {off the chart}.' : LINES[n];
+
 const need = L => 50 * L * (L - 1);
 const levelOf = xp => { let L = 1; while (xp >= need(L + 1)) L++; return L; };
 const VERA = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="var(--acc)"/><path d="M10 44c2-9 8-13 14-13s12 4 14 13" fill="#2a2030"/><circle cx="24" cy="21" r="9" fill="#f1c9a5"/><path d="M14 22c0-9 5-13 10-13s11 3 10 14c-2-5-6-7-10-7s-8 1-10 6z" fill="#d9d4dc"/><rect x="17" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/><rect x="25" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/></svg>';
@@ -89,6 +96,7 @@ const DEF = {
 };
 let S;
 let shoe = [], shoeSize = 1, rc = 0, R = null, phase = 'bet', busy = false, banner = '', seen = new Set();
+let crew = [], seat = -1; // seat -1 is your own table, 0 to 2 a spotter's table
 
 const stop = () => STOPS[S.stop];
 const save = () => { S.lastSeen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
@@ -101,6 +109,65 @@ const tut = () => S.stop === 0 && !S.prog[0].done;
 const exam = () => tut() && S.tut === 7;
 
 function newShoe() { shoe = E.newShoe(stop().decks); shoeSize = shoe.length; rc = 0; }
+const signalsOn = () => !tut() || S.tut >= 4;
+const atCrew = () => seat >= 0;
+const cold = () => atCrew() && tc() < 1;
+function initCrew() {
+  seat = -1;
+  crew = CREW.map(p => {
+    const t = { ...p, shoe: E.newShoe(stop().decks), rc: 0, last: [], sig: null };
+    t.size = t.shoe.length;
+    for (let i = Math.floor(Math.random() * 110); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r);
+    return t;
+  });
+}
+function tickCrew() {
+  let fresh = false;
+  crew.forEach((t, i) => {
+    if (i === seat || t.sig) return; // a spotter holds the table while a signal is out
+    if (t.shoe.length < Math.round(t.size * 0.25)) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; }
+    const seen = [];
+    for (let k = 0; k < 2; k++) seen.push(...E.playRound(t.shoe, stop(), 1).seen);
+    seen.forEach(c => { t.rc += E.hilo(c.r); });
+    t.last = seen.slice(-4);
+    if (signalsOn() && E.trueCount(t.rc, t.shoe.length) >= HOT && !crew.some(x => x.sig)) { t.sig = { rc: t.rc, age: 0 }; fresh = true; }
+  });
+  renderTeam();
+  if (fresh) { Snd.signal(); renderCoach(); renderDock(); }
+}
+setInterval(() => {
+  if (!S || document.hidden || $('#v-table').hidden || !$('#modal').hidden) return;
+  tickCrew();
+}, 2600);
+const sayLine = (t, mark) => lineFor(t.sig.rc).replace(/\{(.+?)\}/, mark ? '<mark>$1</mark>' : '$1');
+function join(i) {
+  const t = crew[i];
+  if (phase !== 'bet' || busy || !t || i === seat) return;
+  if (tut() && S.tut < 4) { toast('Vera: count your own table first.'); return; }
+  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
+  if (atCrew()) Object.assign(crew[seat], { shoe, size: shoeSize, rc, sig: null });
+  const said = t.sig ? t.sig.rc : null, line = t.sig ? sayLine(t, false) : '';
+  seat = i; shoe = t.shoe; shoeSize = t.size; rc = t.rc; t.sig = null; R = null; banner = '';
+  S.prevBet = betTarget(); // the big player walks up already betting big: no ramp for the pit to see
+  Snd.chip(); save(); render();
+  if (said === null) { toast(`You sit at ${t.n}'s table.`); return; }
+  openModal(`${t.n}'s signal`, `“${line}”`, 'Decode it. What\'s the running count?', { input: true, cb: v => {
+    const ok = v === said, d = E.decksLeft(shoe.length), tt = tc();
+    if (ok) { Snd.good(); addXp(Math.round(20 * (1 + 0.2 * S.skills.study)), $('#coach')); }
+    else Snd.wrong();
+    story(ok ? 'Decoded' : 'Not quite', `${codeWord(said)} = ${sgn(said)}`, `${sgn(said)} ÷ ${d} decks = true ${sgn(tt)}\nYour edge here: about ${edgeAt(tt) > 0 ? '+' : ''}${edgeAt(tt)}%. Bet ${fmt(betTarget())}.`, 'Bet it', () => { if (tut()) rebet(); save(); render(); });
+  } });
+}
+function walk() {
+  if (!atCrew() || phase !== 'bet' || busy) return;
+  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
+  const t = crew[seat];
+  Object.assign(t, { shoe, size: shoeSize, rc, sig: null });
+  seat = -1; newShoe(); R = null; banner = 'Back at your own table. Fresh shoe.';
+  S.prevBet = stop().min; S.last = { main: stop().min, pp: 0, t3: 0 };
+  if (tut() && !exam()) rebet();
+  save(); render();
+}
 const cutAt = () => Math.round(shoeSize * 0.25);
 const callouts = [];
 function draw(up = true) { const c = { ...shoe.pop(), up }; if (up) { rc += E.hilo(c.r); callouts.push(c); } Snd.card(); return c; }
@@ -169,7 +236,8 @@ const Snd = {
   coins() { for (let i = 0; i < 7; i++) this.bell(1800 + Math.random() * 1600, i * 0.05, 0.03, 0.18); },
   level() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.bell(f, i * 0.08, 0.07, 0.7)); this.hiss(0.9, 0.025, 5000, 12000, 0.35, 0.2); },
   alarm() { [0, 0.3].forEach(t => this.tone(740, 0.22, { type: 'triangle', v: 0.05, at: t, to: 520 })); },
-  tick() { this.bell(1568, 0, 0.04, 0.2); }
+  tick() { this.bell(1568, 0, 0.04, 0.2); },
+  signal() { this.bell(988, 0, 0.06, 0.35); this.bell(1319, 0.12, 0.06, 0.5); }
 };
 
 /* ---------- effects ---------- */
@@ -292,7 +360,7 @@ function renderTable() {
   $('#arc2').textContent = (c.h17 ? 'Dealer must hit soft 17' : 'Dealer must stand on all 17s') + ' · Insurance pays 2 to 1';
   $('#shoem').style.width = (100 * shoe.length / shoeSize) + '%';
   $('#cutm').style.left = (100 * cutAt() / shoeSize) + '%';
-  $('#cpill').innerHTML = countVisible() ? `<span class="pill">Count ${sgn(rc)} · True ${sgn(tc())}</span>` : '';
+  $('#cpill').innerHTML = (atCrew() ? `<span class="pill" style="background:${crew[seat].c};color:#111">${crew[seat].n}'s table</span> ` : '') + (countVisible() ? `<span class="pill">Count ${sgn(rc)} · True ${sgn(tc())}</span>` : '');
   const d = R ? R.dealer : [];
   $('#dealer').innerHTML = d.map(x => cardHTML(x)).join('');
   const dt = $('#dtot');
@@ -322,8 +390,9 @@ function renderDock() {
   if (phase === 'bet') {
     if (S.backed === S.stop) { bar.innerHTML = `<button class="btn primary" data-a="disguise">Come back in a disguise (${fmt(c.min * 10)})</button><button class="btn" data-tab="route">Leave for the route</button>`; return; }
     const broke = S.bank + S.bets.main < c.min;
+    if (mustWalk()) { bar.innerHTML = `<button class="btn primary act" data-a="walk">Walk: the table's cold</button>`; return; }
     if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Vera says</button>`; return; }
-    bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button><button class="btn" data-a="x2">×2 bets</button>${broke ? `<button class="btn primary" data-a="stake">Ask Vera for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}`;
+    bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button><button class="btn" data-a="x2">×2 bets</button>${broke ? `<button class="btn primary" data-a="stake">Ask Vera for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
   } else if (phase === 'ins') {
     bar.innerHTML = `<button class="btn act${S.mode === 'coach' && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${S.mode === 'coach' && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
   } else if (phase === 'play') {
@@ -333,14 +402,16 @@ function renderDock() {
   } else bar.innerHTML = '<button class="btn act" disabled>Dealer\'s turn…</button>';
 }
 
-const unitsFor = t => t >= 4 ? 8 : t === 3 ? 4 : t === 2 ? 2 : 1;
-const betUnits = () => tut() && S.tut < 5 ? 1 : unitsFor(tc());
+const unitsFor = t => t >= 5 ? 16 : t === 4 ? 12 : t === 3 ? 8 : t === 2 ? 4 : 1;
+const betUnits = () => tut() && S.tut < 4 ? 1 : unitsFor(tc());
 const betTarget = () => Math.min(stop().max, betUnits() * stop().min);
 const curBet = () => phase === 'bet' ? S.bets.main : R ? R.hands[0].bet / (R.hands[0].dbl ? 2 : 1) : 0;
-const mustBet = () => tut() && !exam() && phase === 'bet' && S.bets.main !== betTarget();
+const mustBet = () => tut() && !exam() && phase === 'bet' && !cold() && S.bets.main !== betTarget();
+const mustWalk = () => tut() && !exam() && phase === 'bet' && cold();
 function betCall() {
   const t = tc(), u = betUnits(), tg = betTarget(), cur = curBet();
   const why = '';
+  if (cold()) return { cls: 'down', txt: '▼ Table\'s cold. Walk.', why };
   if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet ${fmt(tg)}`, why };
   if (cur < tg) return { cls: 'up', txt: `▲ Raise to ${fmt(tg)}`, why };
   if (cur > tg) return { cls: 'down', txt: `▼ Lower to ${fmt(tg)}`, why };
@@ -351,7 +422,9 @@ function veraTip() {
   if (phase === 'play') return S.mode === 'pro' ? 'No help. Play the book.' : 'Play the glowing move.';
   if (S.backed === S.stop) return 'They made us. Disguise, or move on.';
   if (S.heat >= 70) return 'The pit is watching. Flat-bet a while.';
+  if (mustWalk()) return 'The count dropped. Walk away.';
   if (tut() && mustBet()) return `Bet ${fmt(betTarget())}.`;
+  if (tut() && LESSONS[S.tut].hot && !atCrew()) return 'Watch the crew. Wait for a signal.';
   if (exam()) return 'Count in your head.';
   return 'Deal when ready.';
 }
@@ -360,6 +433,8 @@ function renderCoach() {
   const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#coach').classList.contains('open');
   const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'More'}</button>`;
   let html = '';
+  const sg = crew.findIndex(t => t.sig);
+  if (sg >= 0 && sg !== seat) { const t = crew[sg]; html += `<div class="card2 signal" style="--sc:${t.c}"><span class="lbl">${t.n} signals</span><q>${sayLine(t, S.mode === 'coach' || tut())}</q><button class="btn primary" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Join ${t.n}'s table</button></div>`; }
   // 1. the count, the edge and the bet: the one card that always shows
   if (cv) {
     const bc = betCall();
@@ -370,6 +445,7 @@ function renderCoach() {
   // 2. the lesson
   if (tut()) {
     const L = LESSONS[S.tut];
+    if (!L.hands) return void ($('#coach').innerHTML = html);
     html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1}/8`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
   }
   // 3. the book move or the last verdict
@@ -391,7 +467,16 @@ function renderCoach() {
   $('#coach').innerHTML = html;
 }
 
-function render() { theme(); renderTop(); renderTable(); renderDock(); renderCoach(); announce(); }
+function renderTeam() {
+  const el = $('#team'); if (!el) return;
+  const cv = countVisible(), lock = tut() && S.tut < 4;
+  el.innerHTML = `<button class="tm${seat < 0 ? ' here' : ''}" data-a="walk"${seat < 0 || phase !== 'bet' ? ' disabled' : ''}><span class="who">You</span><span class="st">${seat < 0 ? 'Seated' : 'Go back'}</span></button>` + crew.map((t, i) => {
+    const tt = E.trueCount(t.rc, t.shoe.length), here = i === seat;
+    const st = here ? 'You\'re here' : t.sig ? 'Signal!' : cv ? `True ${sgn(tt)}` : 'Counting';
+    return `<button class="tm${t.sig && !here ? ' sig' : ''}${here ? ' here' : ''}" style="--sc:${t.c}" data-join="${i}"${here || lock || phase !== 'bet' ? ' disabled' : ''}><span class="who"><i></i>${t.n}</span><span class="mc">${t.last.map(c => `<b class="${E.red(c.s) ? 'r' : ''}">${c.r}${c.s}</b>`).join('')}</span><span class="st">${st}</span></button>`;
+  }).join('');
+}
+function render() { theme(); renderTop(); renderTeam(); renderTable(); renderDock(); renderCoach(); announce(); }
 
 /* ---------- betting ---------- */
 function addBet(k) {
@@ -435,10 +520,12 @@ async function deal() {
   if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden) return;
   const c = stop();
   if (S.bets.main < c.min) { banner = `Place at least ${fmt(c.min)} on the Bet circle.`; render(); return; }
+  if (mustWalk()) { banner = 'Vera: the count is gone. Walk.'; Snd.wrong(); render(); return; }
+  if (tut() && LESSONS[S.tut].hot && !atCrew() && !exam()) { banner = 'Vera: wait for a signal from the crew.'; render(); return; }
   if (mustBet()) { banner = `Vera: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
   if (checkDue()) { askCount(); return; }
   busy = true;
-  if (shoe.length < cutAt()) { newShoe(); toast('The cut card came out. Fresh shoe, count back to 0.'); }
+  if (shoe.length < cutAt()) { if (atCrew()) { busy = false; Object.assign(crew[seat], { shoe: E.newShoe(stop().decks), rc: 0 }); seat = -1; newShoe(); banner = 'Shuffle at the hot table. Back to your own seat.'; render(); return; } newShoe(); toast('The cut card came out. Fresh shoe, count back to 0.'); }
   const ratio = S.bets.main / Math.max(c.min, S.prevBet);
   if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Big bet jump. The pit boss looks over.');
   S.prevBet = S.bets.main;
@@ -580,14 +667,16 @@ function finish(msg) {
   if (R.net >= 10 * c.min) addHeat(6, 'A big win. The pit takes notice.');
   if (S.heat >= 100) { backedOff(); return; }
   S.heat = Math.max(0, S.heat - 4);
+  crew.forEach(t => { if (t.sig && !tut() && ++t.sig.age >= 3) t.sig = null; });
   if (tut()) lessonTick();
   checkMission();
   rebet(); save(); render();
 }
 
 function lessonTick() {
-  S.tutHands++;
   const L = LESSONS[S.tut];
+  if (L.hot && !atCrew()) return;
+  S.tutHands++;
   if (S.tutHands < L.hands) return;
   if (exam()) { examCheck(); return; }
   S.tut++; S.tutHands = 0; addXp(40, $('#coach'));
@@ -595,6 +684,7 @@ function lessonTick() {
 }
 function showLesson() {
   const L = LESSONS[S.tut];
+  if (!L.hands) { proof(); return; }
   story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.k + '\n' + L.x, exam() ? 'I\'m ready' : 'Got it');
   render();
 }
@@ -625,12 +715,52 @@ function checkMission() {
   }
 }
 
+/* ---------- the proof: a real simulation, same engine, same rules ---------- */
+function proof() {
+  openModal('Lesson 7 of 8', 'The proof', 'You alone, flat-betting, against your crew: three spotters at the minimum, and you jumping in at +2 or better.',
+    { html: `<div class="proof"><svg id="pchart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="plegend"><span class="pt"><i></i>Your crew <b id="pteam">$0</b></span><span class="pf"><i></i>Flat bettor <b id="pflat">$0</b></span></div><div class="lbl" id="pinfo">0 rounds</div></div><button type="button" class="btn primary" data-a="proofgo">Run 200,000 rounds</button>`,
+      button: 'Take the exam', cb: () => { S.tut = 7; S.tutHands = 0; save(); showLesson(); } });
+  $('#mskip').disabled = true;
+}
+let proofTok = 0;
+function runProof() {
+  const go = $('[data-a=proofgo]'); if (go) go.disabled = true;
+  const tok = ++proofTok, rules = stop(), unit = rules.min, N = 200000, STEP = 4000;
+  const mk = () => ({ s: E.newShoe(rules.decks), rc: 0 }), T = [mk(), mk(), mk()];
+  let flat = E.newShoe(rules.decks), fNet = 0, tNet = 0, n = 0, act = 0;
+  const pf = [0], pt = [0];
+  const chunk = () => {
+    if (tok !== proofTok || $('#modal').hidden) return;
+    for (let k = 0; k < STEP; k++, n++) {
+      if (flat.length < 52) flat = E.newShoe(rules.decks);
+      fNet += E.playRound(flat, rules, unit).net;
+      let best = null;
+      for (const x of T) { if (x.s.length < 52) { x.s = E.newShoe(rules.decks); x.rc = 0; } const t = E.trueCount(x.rc, x.s.length); if (t >= HOT && (!best || t > best.t)) best = { x, t }; }
+      for (const x of T) { const r = E.playRound(x.s, rules, unit); tNet += r.net; act += unit; r.seen.forEach(c => { x.rc += E.hilo(c.r); }); }
+      if (best && best.x.s.length > 20) { const b = unit * unitsFor(best.t), r = E.playRound(best.x.s, rules, b); tNet += r.net; act += b; r.seen.forEach(c => { best.x.rc += E.hilo(c.r); }); }
+    }
+    pf.push(fNet); pt.push(tNet);
+    const lo = Math.min(0, ...pf, ...pt), hi = Math.max(1, ...pf, ...pt), y = v => (140 - 130 * (v - lo) / (hi - lo)).toFixed(1), x = i => (320 * i / (N / STEP)).toFixed(1);
+    const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${a.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
+    $('#pchart').innerHTML = `<line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="#ffffff40" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${line(pf, '#ff6b6b')}${line(pt, 'var(--acc)')}`;
+    $('#pteam').textContent = fmt(Math.round(tNet)); $('#pflat').textContent = fmt(Math.round(fNet));
+    $('#pinfo').textContent = `${n.toLocaleString('en-US')} rounds · about ${Math.round(n / 100).toLocaleString('en-US')} hours`;
+    if (n < N) { Snd.chip(); requestAnimationFrame(chunk); return; }
+    const fe = (100 * fNet / (unit * n)).toFixed(2), te = (100 * tNet / act).toFixed(2);
+    $('#pinfo').textContent = `Flat bettor: ${fe}% of every dollar bet. Crew: ${te > 0 ? '+' : ''}${te}%. Same cards, same rules. Only the bets changed.`;
+    tNet > fNet ? (Snd.level(), confetti(80)) : Snd.push();
+    $('#mskip').disabled = false; if (go) go.hidden = true;
+  };
+  chunk();
+}
+
 /* ---------- modal: story, count checks ---------- */
 let modalCb = null, modalInput = false;
 function openModal(kick, title, text, opt) {
   $('#mkick').textContent = kick; $('#mtitle').textContent = title; $('#mtext').textContent = text;
+  $('#mextra').innerHTML = opt.html || ''; $('#mform').classList.toggle('wide', !!opt.html);
   modalInput = !!opt.input; $('#mrow').hidden = !modalInput; $('#mans').value = '';
-  $('#mskip').textContent = opt.button || 'Skip'; $('#mskip').className = modalInput ? 'btn' : 'btn primary';
+  $('#mskip').textContent = opt.button || 'Skip'; $('#mskip').disabled = false; $('#mskip').className = modalInput ? 'btn' : 'btn primary';
   modalCb = opt.cb || null; $('#modal').hidden = false;
   (modalInput ? $('#mans') : $('#mskip')).focus();
 }
@@ -676,7 +806,7 @@ function travel(i) {
   if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
   if (!unlocked(i)) return;
   for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
-  S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set();
+  S.stop = i; initCrew(); S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set();
   newShoe(); S.last = { main: STOPS[i].min * 2, pp: 0, t3: 0 }; rebet(); S.since = 0;
   save(); tab('table'); render();
   if (!S.prog[i].seen) { S.prog[i].seen = true; save(); story(`Stop ${i + 1} · ${STOPS[i].where}`, STOPS[i].name, STOPS[i].intro, 'Take a seat'); }
@@ -780,6 +910,7 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.tab) { tab(t.dataset.tab); return; }
   if (t.dataset.go) { travel(+t.dataset.go); return; }
+  if (t.dataset.join) { join(+t.dataset.join); return; }
   if (t.dataset.skill) {
     const sk = SKILLS.find(s => s.id === t.dataset.skill);
     if (spLeft() < 1 || S.skills[sk.id] >= sk.max) return;
@@ -789,6 +920,8 @@ document.addEventListener('click', e => {
   const a = t.dataset.a;
   if (a === 'setbet') { const tg = betTarget(), add = tg - S.bets.main; if (S.bank < add) { toast('Not enough chips.'); return; } S.bank -= add; S.bets.main = tg; Snd.chip(); save(); render(); return; }
   if (a === 'rail') { $('#coach').classList.toggle('open'); renderCoach(); return; }
+  if (a === 'walk') { walk(); return; }
+  if (a === 'proofgo') { runProof(); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
@@ -831,10 +964,11 @@ function start(data) {
     const mins = Math.min(480, (Date.now() - S.lastSeen) / 60000), g = Math.floor(mins * idleRate());
     if (g > 0) { S.bank += g; S.stats.idle += g; setTimeout(() => toast(`Your crew earned ${fmt(g)} while you were away.`), 600); }
   }
-  newShoe(); nextTc(); tab('table');
-  if (S.fresh && !S.bets.main) { S.bets.main = 5; S.bank -= 5; S.prevBet = 5; S.chip = 5; }
+  initCrew(); newShoe(); nextTc(); tab('table');
+  if (S.fresh && !S.bets.main) { S.bets.main = 10; S.bank -= 10; S.prevBet = 10; S.chip = 10; }
   render();
   if (S.fresh && !S.prog[0].seen) { S.prog[0].seen = true; story('Stop 1 · ' + STOPS[0].where, STOPS[0].name, STOPS[0].intro, 'Start lesson 1', () => setTimeout(showLesson, 200)); }
+  else if (tut() && !LESSONS[S.tut].hands) setTimeout(proof, 400);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }

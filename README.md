@@ -8,6 +8,8 @@ Play money only. Chips have no cash value.
 ## Features
 
 - Every casino deals from a 4-deck shoe; basic strategy coach for S17 and H17, double after split, late surrender
+- Team play: three spotters count their own simulated tables and signal the big player with the running count hidden in small talk; join hot tables, bet the count, walk when it cools
+- Level 1 ends with a live 200,000-round simulation: flat bettor versus the crew
 - Edge model: about -0.4% off the top with perfect play, +0.5% per true count
 - Three modes: Coach (hints), Practice (verdict after each move), Pro (no assistance, most XP)
 - XP, ranks, streak multiplier and skill points
