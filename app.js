@@ -1,17 +1,21 @@
-/* Book Jack: a card-counting campaign. Table, coaching, XP, heat, route, crew and count school. */
-{
+'use strict';
+/* Book Jack: the game. Engine (rules, strategy, odds) lives in engine.js. */
 const E = window.HOC;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const wait = ms => new Promise(r => setTimeout(r, RM ? Math.min(ms, 80) : ms));
+const pace = () => 4 / ((S && S.opts.speed) || 1); // 4x is the old pace; 1x is four times slower, like a real dealer
+const wait = ms => new Promise(r => setTimeout(r, RM ? Math.min(ms, 80) : ms * pace()));
 const fmt = n => { n = Math.round(n * 100) / 100; return (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); };
 const short = n => Math.abs(n) >= 1e6 ? '$' + (n / 1e6).toFixed(2) + 'M' : Math.abs(n) >= 1e5 ? '$' + Math.round(n / 1e3) + 'K' : fmt(Math.floor(n));
 const sgn = n => (n > 0 ? '+' : '') + n;
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const pct = x => (Math.round(x * 1000) / 10).toFixed(1) + '%';
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Monetization hooks. Nothing here takes real money.
-   adsEnabled: show the [data-ad-slot] placeholders once an ad network is wired in.
-   premium: a future monthly membership (no ads, bigger stakes, extra felts and card backs).
+   adsEnabled: show [data-ad-slot] placeholders once an ad network is wired in.
+   premium: a future membership (no ads, bigger stakes, extra felts).
    stake: later this can play a rewarded ad before Vera re-stakes a broke player. */
 const Monetize = {
   adsEnabled: false,
@@ -20,176 +24,131 @@ const Monetize = {
   showSlots() { $$('[data-ad-slot]').forEach(el => { el.hidden = !this.adsEnabled || this.premium; }); }
 };
 
+/* ---------- faces ----------
+   Every character is drawn from a few traits: skin, hair style and colour, build, clothes, extras. */
+const SKIN = ['#f7d9c4', '#efc29c', '#d69c6c', '#ad744c', '#7f5036', '#5a3624'];
+function face(l) {
+  const sk = SKIN[l.skin || 0], hc = l.hc || '#2a1a12', sh = l.shirt || '#334', b = l.build || 1;
+  const w = 20 * b, hx = 11 * (b > 1.25 ? 1.12 : b < 0.92 ? 0.94 : 1), dark = 'color-mix(in oklab,' + sk + ',#000 18%)';
+  let back = '', front = '', extra = '';
+  const cap = `<path d="M${32 - hx - 1} 28C${32 - hx - 1} 12 ${32 + hx + 1} 12 ${32 + hx + 1} 28C${32 + hx - 3} 20 ${32 - hx + 3} 20 ${32 - hx - 1} 28Z" fill="${hc}"/>`;
+  switch (l.hair) {
+    case 'long': back = `<path d="M${32 - hx - 3} 26C${32 - hx - 4} 10 ${32 + hx + 4} 10 ${32 + hx + 3} 26L${32 + hx + 4} 50L${32 - hx - 4} 50Z" fill="${hc}"/>`; front = cap; break;
+    case 'bob': back = `<path d="M${32 - hx - 3} 26C${32 - hx - 4} 10 ${32 + hx + 4} 10 ${32 + hx + 3} 26L${32 + hx + 3} 38L${32 - hx - 3} 38Z" fill="${hc}"/>`; front = `<path d="M${32 - hx - 1} 27C${32 - hx - 1} 12 ${32 + hx + 1} 12 ${32 + hx + 1} 27L${32 + 4} 22C${32} 20 ${32 - 6} 21 ${32 - hx - 1} 27Z" fill="${hc}"/>`; break;
+    case 'curly': front = [-9, -5, 0, 5, 9, -11, 11].map((dx, i) => `<circle cx="${32 + dx}" cy="${i > 4 ? 22 : 16 + Math.abs(dx) / 3}" r="${i > 4 ? 4 : 5}" fill="${hc}"/>`).join(''); back = `<circle cx="32" cy="24" r="${hx + 4}" fill="${hc}"/>`; break;
+    case 'bun': front = cap + `<circle cx="32" cy="11" r="5" fill="${hc}"/>`; break;
+    case 'buzz': front = `<path d="M${32 - hx} 26C${32 - hx} 14 ${32 + hx} 14 ${32 + hx} 26C${32 + hx - 3} 21 ${32 - hx + 3} 21 ${32 - hx} 26Z" fill="${hc}" opacity=".8"/>`; break;
+    case 'mohawk': front = `<path d="M29 24C28 10 36 10 35 24Z" fill="${hc}"/>`; break;
+    case 'bald': front = `<path d="M${32 - hx} 30C${32 - hx} 25 ${32 - hx + 2} 24 ${32 - hx + 3} 24L${32 - hx + 2} 31Z M${32 + hx} 30C${32 + hx} 25 ${32 + hx - 2} 24 ${32 + hx - 3} 24L${32 + hx - 2} 31Z" fill="${hc}"/>`; break;
+    default: front = cap;
+  }
+  const body = `<path d="M${32 - w} 66C${32 - w} 50 ${32 - w * 0.55} 45 32 45C${32 + w * 0.55} 45 ${32 + w} 50 ${32 + w} 66Z" fill="${sh}"/>`;
+  const neck = `<path d="M28 38h8v8c-2 2-6 2-8 0z" fill="${dark}"/>`;
+  let collar = '';
+  if (l.tie) collar = `<path d="M26 45l6 7 6-7z" fill="#f4f1ea"/><path d="M31 48h2l1 12-2 3-2-3z" fill="${l.tie === 1 ? '#7f1d1d' : l.tie}"/><path d="M${32 - w * .6} 47l6 17M${32 + w * .6} 47l-6 17" stroke="#0003" stroke-width="2"/>`;
+  else if (l.vest) collar = `<path d="M26 45l6 7 6-7z" fill="#f4f1ea"/><path d="M29 47l3 4 3-4" fill="none" stroke="#111" stroke-width="2.5"/>`;
+  const head = `<ellipse cx="21" cy="30" rx="2.6" ry="3.4" fill="${sk}"/><ellipse cx="43" cy="30" rx="2.6" ry="3.4" fill="${sk}"/><ellipse cx="32" cy="29" rx="${hx}" ry="12.5" fill="${sk}"/>`;
+  const eyes = l.shades ? `<path d="M23.5 26.5h7.5v3.5c0 2-1.5 3-3.7 3s-3.8-1-3.8-3z M33 26.5h7.5v3.5c0 2-1.5 3-3.8 3s-3.7-1-3.7-3z" fill="#111"/><path d="M31 27.5h2" stroke="#111" stroke-width="1.2"/>`
+    : `<circle cx="27.5" cy="29" r="1.6" fill="#1b1612"/><circle cx="36.5" cy="29" r="1.6" fill="#1b1612"/><path d="M25 25.5q2.5-1.3 5 0M34 25.5q2.5-1.3 5 0" stroke="${hc}" stroke-width="1.3" fill="none" stroke-linecap="round"/>`;
+  const glasses = l.glasses ? `<rect x="23.5" y="26.2" width="7.4" height="5.6" rx="2.2" fill="#fff2" stroke="#1b1612" stroke-width="1.1"/><rect x="33.1" y="26.2" width="7.4" height="5.6" rx="2.2" fill="#fff2" stroke="#1b1612" stroke-width="1.1"/><path d="M30.9 28.5h2.2" stroke="#1b1612" stroke-width="1.1"/>` : '';
+  const nose = `<path d="M32 30.5q-1.2 3 .4 3.6" stroke="${dark}" stroke-width="1.2" fill="none" stroke-linecap="round"/>`;
+  const mouth = l.mood === 'flat' ? `<path d="M29 36.5h6" stroke="#6b2a22" stroke-width="1.4" stroke-linecap="round"/>` : `<path d="M28.6 35.6q3.4 2.8 6.8 0" stroke="#6b2a22" stroke-width="1.4" fill="none" stroke-linecap="round"/>`;
+  const beard = l.beard ? `<path d="M${32 - hx + 1} 30c0 9 4 12.5 11 12.5s11-3.5 11-12.5c-2 4-5 5.5-11 5.5s-9-1.5-11-5.5z" fill="${hc}" opacity=".92"/><path d="M28.6 35.6q3.4 2.2 6.8 0" stroke="#6b2a22" stroke-width="1.3" fill="none"/>` : '';
+  if (l.ear) extra += `<circle cx="20.5" cy="34.5" r="1.4" fill="#f2c35b"/><circle cx="43.5" cy="34.5" r="1.4" fill="#f2c35b"/>`;
+  if (l.hat === 'cowboy') extra += `<ellipse cx="32" cy="18" rx="20" ry="4" fill="#7a5230"/><path d="M22 18c0-9 4-12 10-12s10 3 10 12z" fill="#8b5e36"/><path d="M22 16h20" stroke="#4a301a" stroke-width="2"/>`;
+  if (l.hat === 'cap') extra += `<path d="M20 22c0-9 5-12 12-12s12 3 12 12z" fill="${l.hatc || '#1d4ed8'}"/><path d="M30 21h18c0 2-2 3-4 3H30z" fill="${l.hatc || '#1d4ed8'}" opacity=".85"/>`;
+  if (l.hat === 'fedora') extra += `<ellipse cx="32" cy="18.5" rx="16" ry="3" fill="#222"/><path d="M23 18c0-7 3-10 9-10s9 3 9 10z" fill="#2b2b2b"/><path d="M23 16h18" stroke="#8b1d1d" stroke-width="2"/>`;
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${back}${body}${neck}${collar}${head}${beard}${eyes}${glasses}${nose}${l.beard ? '' : mouth}${front}${extra}</svg>`;
+}
+const avatar = (p, cls = '') => `<span class="av ${cls}" style="--sc:${p.c || '#7a6f8a'}">${face(p.look)}</span>`;
+
+/* ---------- the cast ---------- */
+const VERA = { n: 'Vera Kane', short: 'Vera', c: '#b8f25c', look: { skin: 1, hair: 'bob', hc: '#dcd6e2', shirt: '#2a2030', glasses: 1, build: 0.95, vest: 1 } };
+const CREW = [
+  { n: 'Maya Okafor', short: 'Maya', c: '#ff8a73', look: { skin: 4, hair: 'curly', hc: '#1b1210', shirt: '#c2410c', build: 0.95, ear: 1 } },
+  { n: 'Theo Lindqvist', short: 'Theo', c: '#5fd3ff', look: { skin: 0, hair: 'short', hc: '#e8c477', shirt: '#1e3a8a', build: 1.18, beard: 1 } },
+  { n: 'Priya Raman', short: 'Priya', c: '#ffd36b', look: { skin: 2, hair: 'long', hc: '#20140f', shirt: '#6d28d9', build: 0.9, ear: 1 } }
+];
+const YOU = { n: 'You', short: 'You', c: '#ffffff', look: { skin: 2, hair: 'short', hc: '#1a120c', shirt: '#111827', tie: '#b8f25c', build: 1.05 } };
+const PIT = { n: 'Pit boss', short: 'Pit boss', c: '#ff6b6b', look: { skin: 1, hair: 'buzz', hc: '#555', shirt: '#111', tie: 1, build: 1.3, mood: 'flat' } };
+/* Other players. style: book (plays the chart), gut (stands on 12 or more), wild (hits to 17, doubles 9 to 11) */
+const NPCS = [
+  { n: 'Big Earl', c: '#f59e0b', style: 'gut', look: { skin: 1, hair: 'short', hc: '#8a8a8a', hat: 'cowboy', shirt: '#7c2d12', build: 1.38, beard: 1 }, idle: ['Y\'all ever been to Amarillo?', 'Dealer, you\'re killin\' me.', 'Cards are colder than a well digger\'s belt buckle.'] },
+  { n: 'Doris', c: '#f472b6', style: 'book', look: { skin: 0, hair: 'bun', hc: '#d4d4dc', shirt: '#be185d', build: 0.95, glasses: 1, ear: 1 }, idle: ['My late husband loved this game.', 'Oh, these cards, dear.', 'I come every Tuesday.'] },
+  { n: 'Chad', c: '#22d3ee', style: 'wild', look: { skin: 1, hair: 'short', hc: '#a16207', hat: 'cap', hatc: '#0e7490', shirt: '#0e7490', build: 1.25 }, idle: ['Bro, I\'m due.', 'Let it ride!', 'Who\'s doing shots after this?'] },
+  { n: 'Mr. Tanaka', c: '#a3a3a3', style: 'book', look: { skin: 2, hair: 'short', hc: '#111', shirt: '#111827', tie: 1, build: 1, glasses: 1, mood: 'flat' }, idle: ['Patience is a strategy.', 'Hm.', 'The shoe will turn.'] },
+  { n: 'Lena', c: '#34d399', style: 'book', look: { skin: 0, hair: 'long', hc: '#b91c1c', shirt: '#047857', build: 0.9, ear: 1 }, idle: ['First time here?', 'Love the music in this place.', 'I\'m only staying one more shoe.'] },
+  { n: 'Rocco', c: '#ef4444', style: 'gut', look: { skin: 2, hair: 'buzz', hc: '#222', shirt: '#1f1f1f', tie: '#b91c1c', build: 1.32, beard: 1, mood: 'flat' }, idle: ['I got a system.', 'Don\'t touch my chips.', 'This dealer\'s a robot.'] },
+  { n: 'Gloria', c: '#facc15', style: 'book', look: { skin: 5, hair: 'curly', hc: '#111', shirt: '#ca8a04', build: 1.12, ear: 1 }, idle: ['Come on, baby, a little picture card.', 'Honey, you look nervous.', 'I feel a blackjack coming.'] },
+  { n: 'Dev', c: '#818cf8', style: 'book', look: { skin: 3, hair: 'short', hc: '#111', shirt: '#4338ca', build: 1, glasses: 1 }, idle: ['Statistically that was fine.', 'I\'m here for a conference. Allegedly.', 'Variance, man.'] },
+  { n: 'Sal', c: '#fb923c', style: 'gut', look: { skin: 1, hair: 'bald', hc: '#666', shirt: '#9a3412', build: 1.42 }, idle: ['Forty years I play this game.', 'Ehh, what are you gonna do.', 'Back in my day, single deck.'] },
+  { n: 'Birdie', c: '#e879f9', style: 'wild', look: { skin: 0, hair: 'bob', hc: '#f0abfc', shirt: '#1e1b4b', build: 0.86, ear: 1 }, idle: ['Is it rude to scream when I win?', 'Pink chips are lucky. That\'s science.', 'Everybody say cheese!'] },
+  { n: 'Hank', c: '#94a3b8', style: 'book', look: { skin: 4, hair: 'short', hc: '#2a1a12', hat: 'fedora', shirt: '#3f3f46', build: 1.15 }, idle: ['Smooth table tonight.', 'I\'ll take a coffee, thanks.', 'Easy does it.'] },
+  { n: 'Yuki', c: '#fb7185', style: 'book', look: { skin: 1, hair: 'bob', hc: '#0f0f14', shirt: '#e11d48', build: 0.9 }, idle: ['This shoe is weird.', 'Good luck, everyone.', 'I always sit at third base.'] },
+  { n: 'Marco', c: '#fde68a', style: 'wild', look: { skin: 2, hair: 'long', hc: '#3b2416', shirt: '#e5e7eb', build: 1.05, beard: 1, shades: 1 }, idle: ['I don\'t do math. I do vibes.', 'Somebody order champagne.', 'Feeling dangerous tonight.'] },
+  { n: 'Bea', c: '#2dd4bf', style: 'book', look: { skin: 3, hair: 'bun', hc: '#4a2c1a', shirt: '#0f766e', build: 1.2, glasses: 1 }, idle: ['Seventeen again. Of course.', 'My grandson taught me the chart.', 'Lovely evening.'] }
+].map(p => ({ ...p, short: p.n }));
+CREW.forEach(p => { p.style = 'book'; });
+const SAY = {
+  win: ['Yes!', 'There it is.', 'Pay me.', 'Finally!', 'Ha! Thank you.'],
+  bj: ['Blackjack, baby!', 'Look at that!', 'Twenty-one!'],
+  bust: ['Ugh.', 'Too greedy.', 'Every time.', 'Of course.'],
+  lose: ['Unreal.', 'Dealer\'s hot.', 'Next one.', 'Come on.'],
+  dbust: ['Bust! Bust!', 'Dealer busts!', 'Pay the table!', 'Woo!'],
+  bigbet: ['Whoa, big money.', 'Somebody\'s feeling lucky.', 'Now that\'s a bet.', 'Look at the high roller.']
+};
+
 /* ---------- the route ---------- */
 const STOPS = [
   { name: 'The Basement Game', where: 'Vera\'s card room', decks: 4, h17: false, surrender: false, min: 10, max: 1000, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 10, 25, 100, 500], heat: 0, goal: { lessons: 8 },
-    intro: 'Vera Kane runs a counting crew. Three spotters count the tables, and you\'re the big player they call in. Learn the count first.',
-    outro: 'You passed. Vera hands you a train ticket: the riverboat is next.' },
+    dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#2a1a12', shirt: '#111', vest: 1, build: 0.95 } },
+    intro: ['You\'re quick with numbers. That\'s why I called.', 'I run a crew. Three spotters count the tables at the minimum. When a shoe turns, they call you in, and you bet big.', 'Not luck. Arithmetic. Let me show you.'],
+    outro: 'You passed. Pack a bag. The riverboat is next.' },
   { name: 'Riverboat Royale', where: 'Mississippi River', decks: 4, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
-    intro: 'The dealer hits soft 17 here. Count quietly, bet with it, and watch the heat.',
-    outro: 'Vera taps the shoe. "Out west, the real money."' },
+    dealer: { n: 'Jules', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
+    intro: ['The dealer hits soft 17 here. Costs us 0.2%.', 'Wait for the signal. Don\'t ramp at a cold table, the pit is watching.'], outro: 'Vera taps the shoe. "Out west, the real money."' },
   { name: 'Desert Mirage', where: 'Reno, Nevada', decks: 4, h17: false, surrender: true, min: 25, max: 2500, side: 500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [5, 25, 100, 500, 1000], heat: 1, goal: { profit: 1000, checks: 2 },
-    intro: 'Late surrender and a sharper pit. Pass the count checks and spread your bets.',
-    outro: 'Two spotters join the crew. Next stop: the Strip.' },
+    dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
+    intro: ['Late surrender, and a sharper pit.', 'Pass the count checks. Trust the spotters.'], outro: 'Two more casinos. Next stop: the Strip.' },
   { name: 'Neon Strip', where: 'Las Vegas', decks: 4, h17: true, surrender: true, min: 100, max: 10000, side: 1000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 4000, checks: 3 },
-    intro: '$100 minimums and cameras on every felt. Take $4,000 without getting backed off.',
-    outro: 'An invitation arrives from a private salon on the Riviera.' },
+    dealer: { n: 'Victor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
+    intro: ['$100 minimums and a camera over every felt.', 'Take $4,000 without getting backed off.'], outro: 'An invitation arrives from a private salon on the Riviera.' },
   { name: 'Monte Royale Salon', where: 'The Riviera', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 2500, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 20000, checks: 3 },
-    intro: '$500 minimum. Take $20,000 and the crew retires as legends.',
-    outro: 'You beat the house with nothing but arithmetic. Every casino stays open.' }
+    dealer: { n: 'Élodie', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
+    intro: ['$500 minimum. One last job.', 'Take $20,000 and the crew retires as legends.'], outro: 'You beat the house with nothing but arithmetic.' }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
-const MODES = {
-  coach: { xp: 2, name: 'Coach', desc: 'Vera lights up the book move before you act and tells you why.' },
-  practice: { xp: 5, name: 'Practice', desc: 'No hints unless you ask. You get a verdict after each move.' },
-  pro: { xp: 10, name: 'Pro', desc: 'No assistance at all. Moves are graded when the hand ends. Biggest XP.' }
-};
-const SKILLS = [
-  { id: 'poker', name: 'Poker face', max: 3, desc: r => `Heat builds ${20 * r}% slower. The pit sees a tourist, not a counter.`, icon: '<circle cx="12" cy="12" r="9"/><path d="M8 10h.01M16 10h.01M8 15h8"/>' },
-  { id: 'study', name: 'Quick study', max: 3, desc: r => `+${20 * r}% XP from every book move and drill.`, icon: '<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M7 9v5c3 2 7 2 10 0V9"/>' },
-  { id: 'spot', name: 'Spotter network', max: 5, desc: r => `${r} extra crew${r === 1 ? '' : 's'} working other casinos with their own big player. Earns money every minute, even while you're away (up to 8 hours).`, icon: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M14 15c3 0 6 1.5 6 5"/>' },
-  { id: 'pockets', name: 'Deep pockets', max: 3, desc: r => `Vera stakes you ${50 * r}% more whenever you go broke.`, icon: '<rect x="3" y="7" width="18" height="13" rx="3"/><path d="M16 13h2M7 7V5h10v2"/>' }
-];
+const MODES = { coach: { xp: 2, name: 'Full assist' }, practice: { xp: 5, name: 'Practice' }, pro: { xp: 10, name: 'Pro' } };
 const NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
+
 /* Crew code words for the running count, so a spotter can call it across the room without saying numbers */
 const WORDS = ['Even', 'Solo', 'Twins', 'Tricycle', 'Clover', 'High five', 'Six-pack', 'Lucky', 'Octopus', 'Cloud nine', 'Perfect', 'Legs', 'Dozen', 'Baker', 'Valentine', 'Quince', 'Sweet', 'Stand', 'Grown-up', 'Nearly', 'Score', 'Blackjack'];
 const codeWord = n => Math.abs(n) > 21 ? (n > 0 ? 'Off the chart' : 'Deep freeze') : n < 0 ? 'Cold ' + WORDS[-n].toLowerCase() : WORDS[n];
-const WHY = ['Even: back where the shuffle started', 'Solo: one', 'Twins: two', 'Tricycle: three wheels', 'Clover: four leaves', 'High five', 'Six-pack', 'Lucky seven', 'Octopus: eight arms', 'Cloud nine', 'Perfect ten', 'Legs eleven', 'Dozen: twelve', 'Baker\'s dozen: thirteen', 'Valentine: February 14', 'Quince: fifteen', 'Sweet sixteen', 'Stand: the dealer stands on 17', 'Grown-up: eighteen', 'Nearly twenty', 'Score: twenty', 'Blackjack: twenty-one'];
-// rough player edge for these games: about -0.5% off the top, +0.5% for every point of true count
-// 4-deck shoe: about 0.4% house edge off the top (S17, double after split), more if the dealer hits soft 17,
-// a little less with surrender. Each point of true count moves about 0.5% to the player.
-const baseEdge = () => { const s = stop(); return -0.4 - (s.h17 ? 0.2 : 0) + (s.surrender ? 0.08 : 0); };
-const edgeAt = t => Math.round((baseEdge() + 0.5 * t) * 10) / 10;
-/* Level 1 is Vera's counting school. Each lesson lasts a few hands; the last is an exam with the count hidden. */
-const LESSONS = [
-  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. That play is called the book.' },
-  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Small cards gone means tens and Aces are left. That favours you.' },
-  { t: 'Running count', hands: 2, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add every card since the shuffle. The crew says it in code.' },
-  { t: 'True count', hands: 2, k: '+6 ÷ 2 decks = +3', x: 'Divide by decks left. Each +1 moves about 0.5% to you.' },
-  { t: 'Meet the crew', hands: 1, hot: true, k: 'Wait for a signal, then join', x: 'Maya, Theo and Priya count three tables at the minimum. When one gets hot, they drop the count in a sentence.' },
-  { t: 'Bet big, then walk', hands: 3, hot: true, k: '+2: 4 units · +3: 8 · +4: 12 · +5: 16', x: 'Raise as it climbs, drop as it falls. Walk when it cools.' },
-  { t: 'The proof', hands: 0, k: '200,000 rounds, same rules', x: 'Watch the math play out.' },
-  { t: 'Final exam', hands: 3, k: 'No help', x: 'Count hidden for 3 hands. Then name it exactly.' }
-];
-/* The crew: three spotters, each counting a simulated 4-deck table at the minimum bet.
-   When a table's true count reaches +2 they signal the big player with the running count hidden in small talk. */
-const CREW = [{ n: 'Maya', c: '#ff8a73' }, { n: 'Theo', c: '#5fd3ff' }, { n: 'Priya', c: '#ffd36b' }];
-const HOT = 2;
 const LINES = ['', 'Flying {solo} tonight.', 'My sister just had {twins}.', 'My kid crashed his {tricycle} again.', 'Found a four-leaf {clover} in the lot.', 'Somebody give me a {high five}.', 'I could use a {six-pack} right now.', 'Feeling {lucky} tonight.', 'Had {octopus} at the buffet. Wild.', 'Honestly, I\'m on {cloud nine}.', 'This seat is {perfect}.', 'My {legs} are killing me.', 'That\'s about a {dozen} coffees today.', 'My cousin\'s a {baker}, up at four every day.', 'Still haven\'t got a {valentine} gift.', 'My niece\'s {quince} is next week.', 'Ooh, {sweet}. Drinks are coming.', 'I can\'t {stand} this music.', 'Time to act like a {grown-up}.', '{Nearly} time for dinner.', 'What\'s the {score} on the game?', '{Blackjack} is all I ever get here.'];
 const lineFor = n => n > 21 ? 'This place is {off the chart}.' : LINES[n];
+const HOT = 2; // spotters call you in at a true count of +2
 
+/* The math. A 4-deck game dealt to 75%: perfect basic strategy leaves the house about 0.40% (S17, double after split;
+   this engine measures -0.40% over 8 million hands). Hitting soft 17 costs about 0.2%, surrender gives back about 0.08%.
+   Each point of true count moves about 0.5% to the player. */
+const baseEdge = () => { const s = stop(); return -0.4 - (s.h17 ? 0.2 : 0) + (s.surrender ? 0.08 : 0); };
+const edgeAt = t => Math.round((baseEdge() + 0.5 * t) * 10) / 10;
+const unitsFor = t => t >= 5 ? 16 : t === 4 ? 12 : t === 3 ? 8 : t === 2 ? 4 : 1;
+
+/* Level 1 is Vera's school. hot: hands only count at a spotter's table. hands 0: the proof. */
+const LESSONS = [
+  { t: 'The house edge', hands: 2, k: 'Play the glowing move', x: 'Perfect play still leaves the house about 0.4%. That play is called the book.' },
+  { t: 'Card values', hands: 2, k: '2–6 +1 · 7–9 0 · 10–A −1', x: 'Count every card on the table: every player\'s, and the dealer\'s.' },
+  { t: 'Running count', hands: 2, k: '+2 Twins · +5 High five · +16 Sweet', x: 'Add them up since the shuffle. The crew says it in code.' },
+  { t: 'True count', hands: 2, k: '+6 ÷ 2 decks = +3', x: 'Divide by decks left. Each +1 moves about 0.5% to you.' },
+  { t: 'Meet the crew', hands: 1, hot: true, k: 'Wait for a signal, then join', x: 'Maya, Theo and Priya count three tables at the minimum. When one turns hot, they drop the count in small talk.' },
+  { t: 'Bet big, then walk', hands: 3, hot: true, k: '+2: 4 units · +3: 8 · +4: 12 · +5: 16', x: 'Raise as it climbs, drop as it falls. Walk when it cools.' },
+  { t: 'The proof', hands: 0, k: 'Same cards, same rules', x: 'Watch the math play out.' },
+  { t: 'Final exam', hands: 3, k: 'No help', x: 'Count hidden for 3 hands. Then name it exactly.' }
+];
 const need = L => 50 * L * (L - 1);
 const levelOf = xp => { let L = 1; while (xp >= need(L + 1)) L++; return L; };
-const VERA = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="var(--acc)"/><path d="M10 44c2-9 8-13 14-13s12 4 14 13" fill="#2a2030"/><circle cx="24" cy="21" r="9" fill="#f1c9a5"/><path d="M14 22c0-9 5-13 10-13s11 3 10 14c-2-5-6-7-10-7s-8 1-10 6z" fill="#d9d4dc"/><rect x="17" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/><rect x="25" y="19" width="6" height="4" rx="2" fill="none" stroke="#2a2030" stroke-width="1.6"/></svg>';
-const FLAME = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg>';
-
-const KEY = 'hoc.save.v2';
-const DEF = {
-  bank: 1000, xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 25,
-  bets: { main: 0, pp: 0, t3: 0 }, last: { main: 25, pp: 0, t3: 0 }, prevBet: 25,
-  opts: { showCount: true, countChecks: true, sound: true },
-  stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, idle: 0, checks: 0 },
-  prog: STOPS.map(() => ({ profit: 0, book: 0, checks: 0, done: false, seen: false })),
-  skills: { poker: 0, study: 0, spot: 0, pockets: 0 }, spent: 0,
-  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, idleAcc: 0, tut: 0, tutHands: 0
-};
-let S;
-let shoe = [], shoeSize = 1, rc = 0, R = null, phase = 'bet', busy = false, banner = '', seen = new Set();
-let crew = [], seat = -1; // seat -1 is your own table, 0 to 2 a spotter's table
-
-const stop = () => STOPS[S.stop];
-const save = () => { S.lastSeen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
-const tc = () => E.trueCount(rc, shoe.length);
-const unlocked = i => i === 0 || S.prog[i - 1].done;
-const topUnlocked = () => { let i = 0; while (i + 1 < STOPS.length && unlocked(i + 1)) i++; return i; };
-const idleRate = () => S.skills.spot * STOPS[topUnlocked()].min * 2; // dollars per minute
-const spLeft = () => levelOf(S.xp) - 1 - S.spent;
-const tut = () => S.stop === 0 && !S.prog[0].done;
-const exam = () => tut() && S.tut === 7;
-
-function newShoe() { shoe = E.newShoe(stop().decks); shoeSize = shoe.length; rc = 0; }
-const signalsOn = () => !tut() || S.tut >= 4;
-const atCrew = () => seat >= 0;
-const cold = () => atCrew() && tc() < 1;
-function initCrew() {
-  seat = -1;
-  crew = CREW.map(p => {
-    const t = { ...p, shoe: E.newShoe(stop().decks), rc: 0, last: [], sig: null };
-    t.size = t.shoe.length;
-    for (let i = Math.floor(Math.random() * 110); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r);
-    return t;
-  });
-}
-function tickCrew() {
-  let fresh = false;
-  crew.forEach((t, i) => {
-    if (i === seat || t.sig) return; // a spotter holds the table while a signal is out
-    if (t.shoe.length < Math.round(t.size * 0.25)) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; }
-    const seen = [];
-    for (let k = 0; k < 2; k++) seen.push(...E.playRound(t.shoe, stop(), 1).seen);
-    seen.forEach(c => { t.rc += E.hilo(c.r); });
-    t.last = seen.slice(-4);
-    if (signalsOn() && E.trueCount(t.rc, t.shoe.length) >= HOT && !crew.some(x => x.sig)) { t.sig = { rc: t.rc, age: 0 }; fresh = true; }
-  });
-  renderTeam();
-  if (fresh) { Snd.signal(); renderCoach(); renderDock(); }
-}
-setInterval(() => {
-  if (!S || document.hidden || $('#v-table').hidden || !$('#modal').hidden) return;
-  tickCrew();
-}, 2600);
-const sayLine = (t, mark) => lineFor(t.sig.rc).replace(/\{(.+?)\}/, mark ? '<mark>$1</mark>' : '$1');
-function join(i) {
-  const t = crew[i];
-  if (phase !== 'bet' || busy || !t || i === seat) return;
-  if (tut() && S.tut < 4) { toast('Vera: count your own table first.'); return; }
-  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
-  if (atCrew()) Object.assign(crew[seat], { shoe, size: shoeSize, rc, sig: null });
-  const said = t.sig ? t.sig.rc : null, line = t.sig ? sayLine(t, false) : '';
-  seat = i; shoe = t.shoe; shoeSize = t.size; rc = t.rc; t.sig = null; R = null; banner = '';
-  S.prevBet = betTarget(); // the big player walks up already betting big: no ramp for the pit to see
-  Snd.chip(); save(); render();
-  if (said === null) { toast(`You sit at ${t.n}'s table.`); return; }
-  openModal(`${t.n}'s signal`, `“${line}”`, 'Decode it. What\'s the running count?', { input: true, cb: v => {
-    const ok = v === said, d = E.decksLeft(shoe.length), tt = tc();
-    if (ok) { Snd.good(); addXp(Math.round(20 * (1 + 0.2 * S.skills.study)), $('#coach')); }
-    else Snd.wrong();
-    story(ok ? 'Decoded' : 'Not quite', `${codeWord(said)} = ${sgn(said)}`, `${sgn(said)} ÷ ${d} decks = true ${sgn(tt)}\nYour edge here: about ${edgeAt(tt) > 0 ? '+' : ''}${edgeAt(tt)}%. Bet ${fmt(betTarget())}.`, 'Bet it', () => { if (tut()) rebet(); save(); render(); });
-  } });
-}
-function walk() {
-  if (!atCrew() || phase !== 'bet' || busy) return;
-  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
-  const t = crew[seat];
-  Object.assign(t, { shoe, size: shoeSize, rc, sig: null });
-  seat = -1; newShoe(); R = null; banner = 'Back at your own table. Fresh shoe.';
-  S.prevBet = stop().min; S.last = { main: stop().min, pp: 0, t3: 0 };
-  if (tut() && !exam()) rebet();
-  save(); render();
-}
-const cutAt = () => Math.round(shoeSize * 0.25);
-const callouts = [];
-function draw(up = true) { const c = { ...shoe.pop(), up }; if (up) { rc += E.hilo(c.r); callouts.push(c); } Snd.card(); return c; }
-function announce() {
-  if (!callouts.length) return;
-  const show = countVisible(), list = callouts.splice(0);
-  if (show) setTimeout(() => callout(list), RM ? 0 : 300); // wait for the deal animation to land
-}
-function callout(list) {
-  while (list.length) {
-    const c = list.shift();
-    const el = document.querySelector(`[data-cid="${c.id}"]`); if (!el) continue;
-    const r = el.getBoundingClientRect(), v = E.hilo(c.r), t = document.createElement('div');
-    t.className = 'cval ' + (v > 0 ? 'p' : v < 0 ? 'm' : ''); t.textContent = v > 0 ? '+1' : v < 0 ? '−1' : '0';
-    t.style.left = (r.left + r.width * 0.72) + 'px'; t.style.top = (r.top + 4) + 'px';
-    fx.appendChild(t); setTimeout(() => t.remove(), 1250);
-  }
-}
-function mkHand(bet) { return { cards: [], bet, done: false, res: '', pay: 0 }; }
-
-/* ---------- sound: synthesised, no files ----------
-   Everything runs through one bus (gentle compressor + master volume) so no effect is harsh or loud. */
 const Snd = {
   ctx: null, bus: null, nbuf: null,
   init() {
@@ -237,9 +196,9 @@ const Snd = {
   level() { [392, 523, 659, 784, 1047, 1319].forEach((f, i) => this.bell(f, i * 0.08, 0.07, 0.7)); this.hiss(0.9, 0.025, 5000, 12000, 0.35, 0.2); },
   alarm() { [0, 0.3].forEach(t => this.tone(740, 0.22, { type: 'triangle', v: 0.05, at: t, to: 520 })); },
   tick() { this.bell(1568, 0, 0.04, 0.2); },
+  shuffle() { for (let i = 0; i < 14; i++) this.hiss(0.03, 0.035, 1500, 7000, i * 0.035); this.tone(110, 0.08, { v: 0.04, at: 0.52 }); },
   signal() { this.bell(988, 0, 0.06, 0.35); this.bell(1319, 0.12, 0.06, 0.5); }
 };
-
 /* ---------- effects ---------- */
 const fx = $('#fx');
 function pop(el, text, cls = '') {
@@ -288,9 +247,127 @@ function addXp(n, el) {
   if (!n) return;
   const a = levelOf(S.xp); S.xp += n; const b = levelOf(S.xp);
   if (el) pop(el, `+${n} XP`);
-  if (b > a) setTimeout(() => { Snd.level(); confetti(); toast(`Rank ${b}! +${b - a} skill point${b - a > 1 ? 's' : ''} for your crew.`); renderTop(); }, 350);
+  if (b > a) setTimeout(() => { Snd.level(); confetti(); toast(`Rank ${b}! Vera nods. "Keep it up."`); renderTop(); }, 350);
 }
-const xpMult = () => (1 + Math.min(2, Math.floor(S.streak / 5) * 0.25)) * (1 + 0.2 * S.skills.study);
+const xpMult = () => 1 + Math.min(2, Math.floor(S.streak / 5) * 0.25);
+
+/* ---------- save ---------- */
+const KEY = 'hoc.save.v2';
+const DEF = {
+  bank: 1000, xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
+  bets: { main: 0, pp: 0, t3: 0 }, last: { main: 10, pp: 0, t3: 0 }, prevBet: 10,
+  opts: { countChecks: true, sound: true, speed: 1 },
+  stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, checks: 0 },
+  prog: STOPS.map(() => ({ profit: 0, book: 0, checks: 0, done: false, seen: false })),
+  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, tut: 0, tutHands: 0
+};
+let S;
+const stop = () => STOPS[S.stop];
+const save = () => { S.lastSeen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+const unlocked = i => i === 0 || S.prog[i - 1].done;
+const tut = () => S.stop === 0 && !S.prog[0].done;
+const exam = () => tut() && S.tut === 7;
+const signalsOn = () => !tut() || (S.tut >= 4 && S.tut !== 7);
+const assist = () => tut() ? !exam() : S.mode === 'coach';
+const countVisible = assist;
+
+/* ---------- tables ----------
+   tables[0] is your own seat on the floor; tables[1..3] each have a spotter playing the minimum.
+   Seat 3, in the middle, is kept for you. Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle. */
+let tables = [], at = 0;
+let R = null, phase = 'bet', busy = false, banner = '', seen = new Set(), chat = [];
+const T = () => tables[at];
+const tc = () => E.trueCount(T().rc, T().shoe.length);
+const tcOf = t => E.trueCount(t.rc, t.shoe.length);
+const cutOf = t => Math.round(t.size * 0.25);
+const shuffling = t => t.shufUntil > Date.now();
+const SHUFFLE_MS = 10000;
+function freshShoe(t) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; t.shufUntil = 0; t.last = []; t.watched = t === T(); }
+function seatPlayers(t, pool) {
+  t.seats = Array(7).fill(null);
+  if (t.host) t.seats[t.hostSeat] = { p: t.host, bet: stop().min, crew: true };
+  const open = [0, 1, 2, 4, 5, 6].filter(i => !t.seats[i]);
+  const n = 3 + Math.floor(Math.random() * 3);
+  for (let k = 0; k < n && pool.length; k++) {
+    const i = open.splice(Math.floor(Math.random() * open.length), 1)[0];
+    t.seats[i] = { p: pool.pop(), bet: stop().min * pick([1, 1, 2, 2, 3, 5]) };
+  }
+}
+function initTables() {
+  const pool = [...NPCS].sort(() => Math.random() - 0.5);
+  tables = [null, ...CREW].map((host, k) => {
+    const t = { k, host, name: host ? `${host.short}'s table` : 'Your table', hostSeat: pick([0, 1, 5, 6]), sig: null, nextAt: Date.now() + 1500 + k * 1700 };
+    freshShoe(t); seatPlayers(t, pool);
+    if (host) for (let i = Math.floor(Math.random() * 110); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r); // shoes already in progress
+    return t;
+  });
+  at = 0; tables[0].watched = true;
+}
+// a player leaves now and then when the shoe is shuffled, and someone new sits down
+function churn(t) {
+  if (Math.random() > 0.45) return;
+  const used = new Set(tables.flatMap(x => x.seats.filter(Boolean).map(s => s.p)));
+  const occ = t.seats.map((s, i) => s && !s.crew && i !== 3 ? i : -1).filter(i => i >= 0);
+  if (occ.length && Math.random() < 0.6) { const i = pick(occ); if (t === T()) say(i, pick(['Good night, all.', 'That\'s me done.', 'I need a drink.'])); t.seats[i] = null; }
+  const free = [0, 1, 2, 4, 5, 6].filter(i => !t.seats[i]), fresh = NPCS.filter(p => !used.has(p));
+  if (free.length > 1 && fresh.length) { const i = pick(free); t.seats[i] = { p: pick(fresh), bet: stop().min * pick([1, 2, 2, 3, 5]) }; if (t === T()) setTimeout(() => say(i, 'Mind if I sit?'), 600); }
+}
+
+/* Background tables: a real round every few seconds (slower at 1x), a real shuffle at the cut card. */
+function tickTables() {
+  const now = Date.now();
+  let changed = false;
+  for (const t of tables) {
+    if (t === T()) continue;
+    if (t.shufUntil) { if (now >= t.shufUntil) { freshShoe(t); churn(t); changed = true; } continue; }
+    if (t.sig || now < t.nextAt) continue;
+    t.nextAt = now + 6500 * pace() * (0.85 + Math.random() * 0.3);
+    const idx = t.seats.map((s, i) => s && i !== 3 ? i : -1).filter(i => i >= 0);
+    const r = E.playTable(t.shoe, stop(), idx.map(() => 1));
+    r.seen.forEach(c => { t.rc += E.hilo(c.r); });
+    t.last = r.seen.slice(-5); changed = true;
+    if (t.shoe.length < cutOf(t)) { t.shufUntil = now + SHUFFLE_MS; continue; }
+    if (t.host && signalsOn() && tcOf(t) >= HOT && !tables.some(x => x.sig) && !(tut() && LESSONS[S.tut].hot && at > 0)) signal(t);
+  }
+  const me = T();
+  if (me.shufUntil && now >= me.shufUntil) { freshShoe(me); me.watched = true; churn(me); dealerSay('Cards are in. Good luck, everybody.'); Snd.chip(); render(); return; }
+  if (changed || me.shufUntil) { renderCrew(); renderFeltTop(); if (me.shufUntil) renderDock(); }
+}
+function signal(t) {
+  t.sig = { rc: t.rc, age: 0 };
+  const line = lineFor(t.rc).replace(/\{(.+?)\}/, '$1');
+  addChat(t.host, line, `crewmsg`, `${t.name}`);
+  Snd.signal(); renderCrew(); renderRail(); renderDock();
+}
+setInterval(() => { if (S && tables.length && !document.hidden) tickTables(); }, 400);
+
+/* ---------- table talk ---------- */
+function addChat(p, text, cls = '', where = '') {
+  chat.push({ p, text, cls, where });
+  if (chat.length > 40) chat.shift();
+  const log = $('#log');
+  if (log) { log.insertAdjacentHTML('beforeend', msgHTML(chat[chat.length - 1])); log.scrollTop = log.scrollHeight; }
+}
+const msgHTML = m => m.p ? `<div class="msg ${m.cls}" style="--sc:${m.p.c}">${avatar(m.p)}<div><b>${esc(m.p.short)}</b>${m.where ? ` <span class="lbl">· ${esc(m.where)}</span>` : ''}<div>${esc(m.text)}</div></div></div>` : `<div class="msg sys">${esc(m.text)}</div>`;
+function bubbleAt(el, text, cls = '') {
+  if (!el || RM && false) return;
+  const r = el.getBoundingClientRect(), b = document.createElement('div');
+  b.className = 'bubble ' + cls; b.textContent = text;
+  b.style.left = Math.min(innerWidth - 90, Math.max(90, r.left + r.width / 2)) + 'px';
+  b.style.top = (cls === 'dealer' ? r.bottom + 8 : r.top - 6) + 'px';
+  fx.appendChild(b); setTimeout(() => b.remove(), 3500);
+}
+function say(i, text) {
+  const s = T().seats[i]; if (!s) return;
+  addChat(s.p, text);
+  bubbleAt(document.querySelector(`.npc[data-seat="${i}"] .who`), text);
+}
+function dealerSay(text) {
+  const d = stop().dealer;
+  addChat({ ...d, short: d.n + ' (dealer)' }, text);
+  bubbleAt($('#dtag'), text, 'dealer');
+}
+function veraSay(text) { addChat({ ...VERA, short: 'Vera (earpiece)' }, text, 'crewmsg'); }
 
 /* ---------- cards ---------- */
 const SUITN = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
@@ -304,195 +381,244 @@ function cardHTML(c, anim = true) {
 const chipHTML = (v, cls = '') => `<span class="chip ${cls}" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}"><span>${chipLabel(v)}</span></span>`;
 const topChip = amt => { const vs = Object.keys(CHIP).map(Number).filter(v => v <= amt); return vs.length ? vs[vs.length - 1] : 1; };
 const totalTxt = cards => { const { t, soft } = E.total(cards); return soft && t < 21 ? `${t - 10} / ${t}` : String(t); };
+const callouts = [];
+function draw(up = true) { const t = T(), c = { ...t.shoe.pop(), up }; if (up) { t.rc += E.hilo(c.r); callouts.push(c); } Snd.card(); return c; }
+function announce() {
+  if (!callouts.length) return;
+  const list = callouts.splice(0);
+  if (countVisible()) setTimeout(() => callout(list), RM ? 0 : 280);
+}
+function callout(list) {
+  for (const c of list) {
+    const el = document.querySelector(`[data-cid="${c.id}"]`); if (!el) continue;
+    const r = el.getBoundingClientRect(), v = E.hilo(c.r), t = document.createElement('div');
+    t.className = 'cval ' + (v > 0 ? 'p' : v < 0 ? 'm' : ''); t.textContent = v > 0 ? '+1' : v < 0 ? '−1' : '0';
+    t.style.left = (r.left + r.width * 0.7) + 'px'; t.style.top = (r.top + 2) + 'px';
+    fx.appendChild(t); setTimeout(() => t.remove(), 1250);
+  }
+}
 
 /* ---------- rendering ---------- */
+const SEATPOS = { 0: [91, 58], 1: [77, 30], 2: [62, 4], 4: [38, 4], 5: [23, 30], 6: [9, 58] }; // left %, bottom %
 function theme() {
   const s = stop(), r = document.documentElement.style;
   r.setProperty('--felt', s.felt); r.setProperty('--acc', s.acc); r.setProperty('--accink', s.accink);
 }
 function renderTop() {
-  const L = levelOf(S.xp), lo = need(L), hi = need(L + 1), pct = 100 * (S.xp - lo) / (hi - lo);
+  const L = levelOf(S.xp), lo = need(L), hi = need(L + 1), p = 100 * (S.xp - lo) / (hi - lo);
   $('#lvl').textContent = L;
-  $('#ring').style.setProperty('--p', pct.toFixed(1));
+  $('#ring').style.setProperty('--p', p.toFixed(1));
   $('#xptxt').textContent = `Rank ${L} · ${S.xp - lo} / ${hi - lo} XP`;
-  $('#xpbar').style.width = pct + '%';
+  $('#xpbar').style.width = p + '%';
+  $('#cname').textContent = stop().name;
   tweenBank();
   $('#heatbox').hidden = !stop().heat;
-  $('#heattxt').textContent = S.heat >= 70 ? 'Heat: the pit is watching' : S.heat >= 40 ? 'Heat: warming up' : 'Heat';
+  $('#heattxt').textContent = S.heat >= 70 ? 'Heat: watched' : 'Heat';
   $('#heatbar').style.width = Math.min(100, S.heat) + '%';
-  const st = $('#streak'), m = xpMult();
-  st.innerHTML = `${FLAME}${S.streak}${S.streak >= 5 ? ` <small>×${+m.toFixed(2)} XP</small>` : ''}`;
-  st.classList.toggle('hot', S.streak >= 5);
-  $$('.seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  $$('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === S.mode));
+  $$('[data-speed]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.speed === S.opts.speed));
+  $('#spdbtn').textContent = S.opts.speed + 'x';
   $('#mute').innerHTML = S.opts.sound
     ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>'
     : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
   $('#mute').setAttribute('aria-label', S.opts.sound ? 'Mute sound' : 'Turn sound on');
-  $('#spdot').hidden = spLeft() < 1;
 }
-
-function opts(h) {
-  const two = h.cards.length === 2;
-  const pair = two && E.val(h.cards[0].r) === E.val(h.cards[1].r);
-  return {
-    canDouble: two && !h.splitAces && S.bank >= h.bet,
-    canSplit: pair && R.hands.length < 4 && !h.splitAces && S.bank >= h.bet,
-    canSurrender: stop().surrender && two && R.hands.length === 1
-  };
+function tableStatus(t) {
+  const left = Math.ceil((t.shufUntil - Date.now()) / 1000);
+  if (t.shufUntil && left > 0) return `<span class="shuf">Shuffling · ${left}s</span>`;
+  if (t === T()) return 'You\'re here';
+  if (t.sig) return 'Signal!';
+  if (!countVisible()) return t.host ? 'Counting…' : 'Open seat';
+  const v = tcOf(t);
+  return `<span class="${v >= HOT ? 'hot' : v < 0 ? 'cold' : ''}">RC ${sgn(t.rc)} · TC ${sgn(v)}</span>`;
 }
-const curHand = () => R && phase === 'play' ? R.hands[R.active] : null;
-const advice = () => { const h = curHand(); return h ? E.advise(h.cards, R.dealer[0].r, stop(), opts(h)) : null; };
-const countVisible = () => tut() ? !exam() : S.mode === 'coach' && S.opts.showCount;
-
-function goalLines(i) {
-  const g = STOPS[i].goal, p = S.prog[i], out = [];
-  if (g.lessons) out.push([`Vera's lessons`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
-  if (g.profit) out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
-  if (g.book) out.push([`Make ${g.book} book moves`, p.book, g.book, `${Math.min(p.book, g.book)} / ${g.book}`]);
-  if (g.checks) out.push([`Pass ${g.checks} count checks`, p.checks, g.checks, `${Math.min(p.checks, g.checks)} / ${g.checks}`]);
-  return out;
+function renderCrew() {
+  const lock = tut() && S.tut < 4, idle = phase === 'bet' && !busy;
+  $('#crew').innerHTML = tables.map((t, k) => {
+    const p = t.host || YOU, here = t === T();
+    return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${t.host ? p.c : 'var(--acc)'}" data-join="${k}"${here || !idle || (lock && k) ? ' disabled' : ''} aria-label="${esc(t.name)}">${avatar(p)}<span class="nm">${esc(t.host ? t.host.short : 'Your seat')}</span><span class="st">${tableStatus(t)}</span></button>`;
+  }).join('');
 }
-const goalHTML = i => goalLines(i).map(([t, v, n, txt]) => `<div class="goal"><div class="row2"><span>${t}</span><b>${txt}</b></div><div class="bar2"><i style="width:${Math.min(100, 100 * v / n)}%"></i></div></div>`).join('');
-
+function renderFeltTop() {
+  const t = T(), left = Math.ceil((t.shufUntil - Date.now()) / 1000);
+  $('#fl').innerHTML = `<span class="pill${t.host ? ' seat' : ''}"${t.host ? ` style="background:${t.host.c}"` : ''}>${esc(t.name)}</span>` + (countVisible() ? `<span class="pill">RC ${sgn(t.rc)} · TC ${sgn(tc())}</span>` : '');
+  $('#shoetxt').innerHTML = t.shufUntil && left > 0 ? `<span class="shuf">Shuffling · ${left}s</span>` : `${E.decksLeft(t.shoe.length)} decks left`;
+  $('#shoem').style.width = (100 * t.shoe.length / t.size) + '%';
+  $('#cutm').style.left = (100 * cutOf(t) / t.size) + '%';
+  $('#cpill').innerHTML = '';
+}
 function renderTable() {
-  const c = stop();
-  $('#mission').innerHTML = `<b>${c.name}</b><span>${c.decks} decks · ${fmt(c.min)} to ${fmt(c.max)}${c.surrender ? ' · surrender' : ''}</span>${S.prog[S.stop].done ? '<span>Mission complete. Play on, or travel on the route.</span>' : goalHTML(S.stop)}`;
-  $('#arc2').textContent = (c.h17 ? 'Dealer must hit soft 17' : 'Dealer must stand on all 17s') + ' · Insurance pays 2 to 1';
-  $('#shoem').style.width = (100 * shoe.length / shoeSize) + '%';
-  $('#cutm').style.left = (100 * cutAt() / shoeSize) + '%';
-  $('#cpill').innerHTML = (atCrew() ? `<span class="pill" style="background:${crew[seat].c};color:#111">${crew[seat].n}'s table</span> ` : '') + (countVisible() ? `<span class="pill">Count ${sgn(rc)} · True ${sgn(tc())}</span>` : '');
-  const d = R ? R.dealer : [];
-  $('#dealer').innerHTML = d.map(x => cardHTML(x)).join('');
+  const t = T(), d = stop().dealer;
+  $('#dtag').innerHTML = avatar(d) + esc(d.n);
+  const dc = R ? R.dealer : [];
+  $('#dealer').innerHTML = dc.map(x => cardHTML(x)).join('');
   const dt = $('#dtot');
-  if (d.length) { const vis = d.filter(x => x.up); dt.hidden = false; dt.textContent = vis.length < d.length ? `Shows ${vis[0].r === 'A' ? 'A' : E.total(vis).t}` : (E.total(d).t > 21 ? `Bust (${E.total(d).t})` : (E.isBJ(d) ? 'Blackjack' : totalTxt(d))); } else dt.hidden = true;
+  if (dc.length) { const vis = dc.filter(x => x.up); dt.hidden = false; dt.textContent = vis.length < dc.length ? `Shows ${vis[0].r === 'A' ? 'A' : E.total(vis).t}` : (E.total(dc).t > 21 ? `Bust (${E.total(dc).t})` : (E.isBJ(dc) ? 'Blackjack' : totalTxt(dc))); } else dt.hidden = true;
   $('#banner').textContent = banner;
   const resTag = h => {
     if (!h.res) return '';
-    const m = { win: ['win', `Win ${fmt(h.pay - h.bet)}`], bj: ['win', `Blackjack ${fmt(h.pay - h.bet)}`], push: ['push', 'Push'], lose: ['lose', 'Lose'], bust: ['lose', 'Bust'], surr: ['lose', `Surrender, ${fmt(h.bet / 2)} back`] }[h.res];
-    return m ? `<span class="tag ${m[0]}">${m[1]}</span>` : '';
+    const m = { win: ['win', `Win ${fmt(h.pay - h.bet)}`], bj: ['win', `Blackjack ${fmt(h.pay - h.bet)}`], push: ['push', 'Push'], lose: ['lose', 'Lose'], bust: ['lose', 'Bust'], surr: ['lose', `Surrender`] }[h.res];
+    return m ? `<span class="res ${m[0]}">${m[1]}</span>` : '';
   };
-  $('#hands').innerHTML = R ? R.hands.map((h, i) => `<div class="hand${phase === 'play' && i === R.active && R.hands.length > 1 ? ' on' : ''}"><div class="cards">${h.cards.map(x => cardHTML(x)).join('')}</div><div class="hmeta"><span class="tot">${E.isBJ(h.cards) && R.hands.length === 1 ? 'Blackjack' : totalTxt(h.cards)}</span>${R.hands.length > 1 || h.dbl ? `<span class="tot">${fmt(h.bet)}</span>` : ''}${resTag(h)}</div></div>`).join('') : '<p class="banner" style="opacity:.85">Pick a chip, tap the Bet circle, then Deal.</p>';
+  // the other players
+  let seats = '';
+  for (const i of [0, 1, 2, 4, 5, 6]) {
+    const s = t.seats[i], [l, b] = SEATPOS[i];
+    if (!s) { seats += `<div class="npc empty" style="left:${l}%;bottom:${b}%"><div class="who"><span class="av" style="--sc:#0000"></span></div></div>`; continue; }
+    const st = R && R.npc[i], h = st && st.hands[0];
+    const res = h && h.res ? `<span class="res ${h.res === 'win' || h.res === 'bj' ? 'win' : h.res === 'push' ? 'push' : 'lose'}">${{ win: 'Win', bj: 'BJ', push: 'Push', lose: 'Lose', bust: 'Bust' }[h.res]}</span>` : '';
+    const bet = h ? h.bet : s.bet;
+    seats += `<div class="npc${R && R.turn === i ? ' turn' : ''}${s.crew ? ' crewm' : ''}" data-seat="${i}" style="left:${l}%;bottom:${b}%;--sc:${s.p.c}"><div class="cards">${h ? h.cards.map(x => cardHTML(x)).join('') : ''}</div><div class="bet">${chipHTML(topChip(bet), 'mini')}${fmt(bet)} ${res}</div><div class="who">${avatar(s.p)}<span>${esc(s.p.short)}</span></div></div>`;
+  }
+  $('#mid').innerHTML = `<div class="banner" id="banner" aria-live="polite">${esc(banner)}</div>` + seats;
+  $('#hands').innerHTML = R ? R.hands.map((h, i) => `<div class="hand${phase === 'play' && i === R.active && R.hands.length > 1 ? ' on' : ''}"><div class="cards">${h.cards.map(x => cardHTML(x)).join('')}</div><div class="hmeta"><span class="tot">${E.isBJ(h.cards) && R.hands.length === 1 ? 'Blackjack' : totalTxt(h.cards)}</span>${R.hands.length > 1 || h.dbl ? `<span class="tot">${fmt(h.bet)}</span>` : ''}${resTag(h)}</div></div>`).join('') : '';
   const amts = phase === 'bet' ? S.bets : { main: R.hands.reduce((a, h) => a + h.bet, 0), pp: R.pp, t3: R.t3 };
   $$('.spot').forEach(b => {
     const k = b.dataset.spot, a = amts[k];
     b.disabled = phase !== 'bet';
     b.querySelector('.amt').innerHTML = a ? chipHTML(topChip(a), 'mini') + fmt(a) : '';
     const r = R && R.side[k] ? R.side[k] : null;
-    b.querySelector('.res').textContent = r ? (r.win ? `${r.txt} +${fmt(r.win - R[k])}` : r.txt) : '';
+    b.querySelector('.sres').textContent = r ? (r.win ? `${r.txt} +${fmt(r.win - R[k])}` : r.txt) : '';
   });
 }
 
-function renderDock() {
-  const c = stop();
-  $('#rack').innerHTML = c.chips.map(v => `<button class="chip" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}" data-chip="${v}" aria-pressed="${S.chip === v}" aria-label="${fmt(v)} chip"><span>${chipLabel(v)}</span></button>`).join('');
-  $('#rack').hidden = phase !== 'bet' || S.backed === S.stop;
-  const bar = $('#bar');
-  if (phase === 'bet') {
-    if (S.backed === S.stop) { bar.innerHTML = `<button class="btn primary" data-a="disguise">Come back in a disguise (${fmt(c.min * 10)})</button><button class="btn" data-tab="route">Leave for the route</button>`; return; }
-    const broke = S.bank + S.bets.main < c.min;
-    if (mustWalk()) { bar.innerHTML = `<button class="btn primary act" data-a="walk">Walk: the table's cold</button>`; return; }
-    if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Vera says</button>`; return; }
-    bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button><button class="btn" data-a="x2">×2 bets</button>${broke ? `<button class="btn primary" data-a="stake">Ask Vera for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
-  } else if (phase === 'ins') {
-    bar.innerHTML = `<button class="btn act${S.mode === 'coach' && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${S.mode === 'coach' && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
-  } else if (phase === 'play') {
-    const o = opts(curHand()), a = S.mode === 'coach' ? advice() : null;
-    const lock = tut() && a, b = (m, k, ok = true) => `<button class="btn act${a && a.move === m ? ' book' : ''}" data-m="${m}"${ok && !busy && !(lock && a.move !== m) ? '' : ' disabled'}>${NAMES[m]} <kbd>${k}</kbd></button>`;
-    bar.innerHTML = b('H', 'H') + b('S', 'S') + b('D', 'D', o.canDouble) + b('P', 'P', o.canSplit) + (stop().surrender ? b('R', 'R', o.canSurrender) : '');
-  } else bar.innerHTML = '<button class="btn act" disabled>Dealer\'s turn…</button>';
-}
-
-const unitsFor = t => t >= 5 ? 16 : t === 4 ? 12 : t === 3 ? 8 : t === 2 ? 4 : 1;
 const betUnits = () => tut() && S.tut < 4 ? 1 : unitsFor(tc());
 const betTarget = () => Math.min(stop().max, betUnits() * stop().min);
 const curBet = () => phase === 'bet' ? S.bets.main : R ? R.hands[0].bet / (R.hands[0].dbl ? 2 : 1) : 0;
+const atCrew = () => at > 0;
+const cold = () => atCrew() && tc() < 1;
 const mustBet = () => tut() && !exam() && phase === 'bet' && !cold() && S.bets.main !== betTarget();
 const mustWalk = () => tut() && !exam() && phase === 'bet' && cold();
+const waitSignal = () => tut() && !exam() && LESSONS[S.tut].hot && !atCrew();
 function betCall() {
-  const t = tc(), u = betUnits(), tg = betTarget(), cur = curBet();
-  const why = '';
-  if (cold()) return { cls: 'down', txt: '▼ Table\'s cold. Walk.', why };
-  if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet ${fmt(tg)}`, why };
-  if (cur < tg) return { cls: 'up', txt: `▲ Raise to ${fmt(tg)}`, why };
-  if (cur > tg) return { cls: 'down', txt: `▼ Lower to ${fmt(tg)}`, why };
-  return { cls: '', txt: `Hold ${fmt(tg)}`, why };
+  const tg = betTarget(), cur = curBet();
+  if (cold()) return { cls: 'down', txt: '▼ Count\'s gone. Walk.' };
+  if (phase !== 'bet' || !cur) return { cls: '', txt: `Next bet ${fmt(tg)}` };
+  if (cur < tg) return { cls: 'up', txt: `▲ Raise to ${fmt(tg)}` };
+  if (cur > tg) return { cls: 'down', txt: `▼ Lower to ${fmt(tg)}` };
+  return { cls: '', txt: `Hold ${fmt(tg)}` };
 }
-function veraTip() {
+function tip() {
+  if (shuffling(T())) return 'Shuffle. Count goes back to 0.';
   if (phase === 'ins') return 'Insure only at true +3 or more.';
-  if (phase === 'play') return S.mode === 'pro' ? 'No help. Play the book.' : 'Play the glowing move.';
+  if (phase === 'play') return S.mode === 'pro' && !tut() ? 'No help. Play the book.' : 'Play the glowing move.';
   if (S.backed === S.stop) return 'They made us. Disguise, or move on.';
-  if (S.heat >= 70) return 'The pit is watching. Flat-bet a while.';
-  if (mustWalk()) return 'The count dropped. Walk away.';
-  if (tut() && mustBet()) return `Bet ${fmt(betTarget())}.`;
-  if (tut() && LESSONS[S.tut].hot && !atCrew()) return 'Watch the crew. Wait for a signal.';
+  if (mustWalk()) return 'The count dropped. Walk.';
+  if (waitSignal()) return 'Watch the crew. Wait for a signal.';
+  if (mustBet()) return `Bet ${fmt(betTarget())}.`;
   if (exam()) return 'Count in your head.';
+  if (S.heat >= 70) return 'The pit is watching. Flat-bet a while.';
   return 'Deal when ready.';
 }
-
-function renderCoach() {
-  const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#coach').classList.contains('open');
-  const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'More'}</button>`;
+function unseen() { const u = [...T().shoe]; if (R && R.dealer[1] && !R.dealer[1].up) u.push(R.dealer[1]); return u; }
+function oddsHTML() {
+  const u = unseen(), cm = E.comp(u), n = u.length || 1;
+  const ta = (cm[10] + cm[11]) / n, sm = (cm[2] + cm[3] + cm[4] + cm[5] + cm[6]) / n;
+  const bj = n > 1 ? 2 * (cm[11] / n) * (cm[10] / (n - 1)) : 0;
+  const row = (name, v, base, note) => `<div class="orow"><span>${name}</span><b>${pct(v)}</b><div class="bar2"><i style="width:${Math.min(100, v * 100 / Math.max(base * 2, v))}%"></i></div><span class="lbl" style="grid-column:span 2">${note}</span></div>`;
+  let rows = row('Tens and Aces left', ta, 20 / 52, `${cm[10] + cm[11]} of ${n} cards · fresh shoe 38.5%`);
+  const h = phase === 'play' && R && R.hands[R.active];
+  if (h) {
+    const bust = E.bustIfHit(h.cards, cm), dl = E.dealerOdds(R.dealer[0].r, cm, stop().h17);
+    rows += row('You bust if you hit', bust, 0.5, `from the ${n} unseen cards`);
+    rows += row(`Dealer busts with ${R.dealer[0].r} up`, dl.bust, 0.3, 'drawing from this shoe');
+  } else {
+    rows += row('Small cards left (2–6)', sm, 20 / 52, `fresh shoe 38.5%`);
+    rows += row('Blackjack next hand', bj, 0.0475, 'fresh 4-deck shoe 4.7%');
+  }
+  return `<div class="card2 odds"><span class="kick">Real odds · this shoe</span>${rows}</div>`;
+}
+function goalHTML(i) {
+  const g = STOPS[i].goal, p = S.prog[i], out = [];
+  if (g.lessons) out.push([`Vera's lessons`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
+  if (g.profit) out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
+  if (g.book) out.push([`${g.book} book moves`, p.book, g.book, `${Math.min(p.book, g.book)} / ${g.book}`]);
+  if (g.checks) out.push([`Pass ${g.checks} count checks`, p.checks, g.checks, `${Math.min(p.checks, g.checks)} / ${g.checks}`]);
+  return out.map(([t, v, n, txt]) => `<div class="goal"><div class="row2"><span>${t}</span><b>${txt}</b></div><div class="bar2"><i style="width:${Math.min(100, 100 * v / n)}%"></i></div></div>`).join('');
+}
+const sayLine = (rcv, mark) => lineFor(rcv).replace(/\{(.+?)\}/, mark ? '<mark>$1</mark>' : '$1');
+function renderRail() {
+  const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#rail').classList.contains('open');
+  const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'Odds & talk'}</button>`;
   let html = '';
-  const sg = crew.findIndex(t => t.sig);
-  if (sg >= 0 && sg !== seat) { const t = crew[sg]; html += `<div class="card2 signal" style="--sc:${t.c}"><span class="lbl">${t.n} signals</span><q>${sayLine(t, S.mode === 'coach' || tut())}</q><button class="btn primary" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Join ${t.n}'s table</button></div>`; }
-  // 1. the count, the edge and the bet: the one card that always shows
+  const sg = tables.findIndex(t => t.sig);
+  if (sg > 0 && sg !== at) { const t = tables[sg]; html += `<div class="card2 signal" style="--sc:${t.host.c}"><div class="sh">${avatar(t.host)}<div><span class="lbl">${esc(t.host.short)} · ${esc(t.name)}</span><q>${sayLine(t.sig.rc, assist())}</q></div></div><button class="btn primary" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Walk over to ${esc(t.host.short)}</button></div>`; }
   if (cv) {
     const bc = betCall();
-    html += `<div class="card2 prime"><div class="cw"><span class="word">${sgn(rc)} ${codeWord(rc)}</span>${more}</div><div class="chips3"><div><b>${sgn(t0)}</b><span>True count</span></div><div><b class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `+${ed}%` : ed === 0 ? '0%' : `${-ed}%`}</b><span>${ed > 0 ? 'Your edge' : 'House edge'}</span></div><div><b>${E.decksLeft(shoe.length)}</b><span>Decks left</span></div></div><div class="betcall ${bc.cls}">${bc.txt}</div></div>`;
-  } else {
-    html += `<div class="card2 prime"><div class="cw"><span class="word quiet">${exam() ? 'Exam: count hidden' : 'Count hidden'}</span>${more}</div><span class="lbl">${veraTip()}</span></div>`;
-  }
-  // 2. the lesson
+    html += `<div class="card2 prime"><div class="cw"><span class="word">${sgn(T().rc)} ${codeWord(T().rc)}</span>${more}</div><div class="chips3"><div><b>${sgn(t0)}</b><span>True count</span></div><div><b class="edge ${ed > 0 ? 'pos' : 'neg'}">${ed > 0 ? `+${ed}%` : ed === 0 ? '0%' : `${-ed}%`}</b><span>${ed > 0 ? 'Your edge' : 'House edge'}</span></div><div><b>${E.decksLeft(T().shoe.length)}</b><span>Decks left</span></div></div><div class="betcall ${bc.cls}">${bc.txt}</div></div>`;
+    html += oddsHTML();
+  } else html += `<div class="card2 prime"><div class="cw"><span class="word quiet">${exam() ? 'Exam: count hidden' : 'Count hidden'}</span>${more}</div><span class="lbl">${tip()}</span></div>`;
   if (tut()) {
     const L = LESSONS[S.tut];
-    if (!L.hands) return void ($('#coach').innerHTML = html);
-    html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1}/8`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
-  }
-  // 3. the book move or the last verdict
+    if (L.hands) html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
+  } else html += `<div class="card2"><span class="kick">${esc(stop().name)}</span>${S.prog[S.stop].done ? '<span class="lbl">Mission complete. Play on, or open the map.</span>' : goalHTML(S.stop)}</div>`;
   if ((phase === 'play' || phase === 'ins') && S.mode === 'coach' && !tut()) {
     const mv = phase === 'ins' ? (t0 >= 3 ? 'Insure' : 'No insurance') : NAMES[advice().move];
     html += `<div class="card2"><span class="lbl">Book move</span><div class="move">${mv}</div></div>`;
-  } else if ((phase === 'play' || phase === 'ins') && S.mode === 'practice') {
+  } else if ((phase === 'play' || phase === 'ins') && S.mode === 'practice' && !tut()) {
     html += `<div class="card2">${R.hint ? `<span class="lbl">Book move</span><div class="move">${R.hint}</div>` : '<button class="link" data-a="hint">Show the book move</button>'}</div>`;
   }
   if (R && R.dec.length && (S.mode !== 'pro' || phase === 'bet')) {
     const bad = R.dec.filter(x => !x.ok), last = bad[bad.length - 1];
-    html += last
-      ? `<div class="card2 miss"><span class="lbl">Missed</span><div><b>${last.you}</b> → book says <b>${last.book}</b></div><span class="lbl">${last.why}</span></div>`
+    html += last ? `<div class="card2 miss"><span class="lbl">Missed</span><div><b>${last.you}</b> → book says <b>${last.book}</b></div><span class="lbl">${last.why}</span></div>`
       : `<div class="card2 hit"><b>All book moves</b><span class="lbl">${R.dec.length} of ${R.dec.length}</span></div>`;
   }
-  // 4. settings and stats
+  html += `<div class="card2 talk"><span class="kick">Table talk</span><div class="log" id="log">${chat.map(msgHTML).join('')}</div></div>`;
   const acc = S.stats.dec ? Math.round(100 * S.stats.ok / S.stats.dec) : 0;
-  html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.skills.spot ? short(idleRate()) : '—'}</b><span>Crew/min</span></div></div>${tut() ? '' : `${S.mode === 'coach' ? `<label class="tog"><input type="checkbox" id="cshow"${S.opts.showCount ? ' checked' : ''}> Show count</label>` : ''}${cv ? '' : `<label class="tog"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count checks</label>`}`}</div>`;
-  $('#coach').innerHTML = html;
+  html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.stats.hands}</b><span>Hands</span></div></div>${!tut() && !cv ? `<label class="lbl" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cchk"${S.opts.countChecks ? ' checked' : ''}> Count checks</label>` : ''}</div>`;
+  $('#rail').innerHTML = html;
+  const log = $('#log'); if (log) log.scrollTop = log.scrollHeight;
 }
+function renderDock() {
+  const c = stop(), t = T();
+  $('#rack').innerHTML = c.chips.map(v => `<button class="chip" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}" data-chip="${v}" aria-pressed="${S.chip === v}" aria-label="${fmt(v)} chip"><span>${chipLabel(v)}</span></button>`).join('');
+  $('#rack').hidden = phase !== 'bet' || S.backed === S.stop;
+  const bar = $('#bar');
+  if (phase === 'bet') {
+    if (S.backed === S.stop) { bar.innerHTML = `<button class="btn primary" data-a="disguise">Come back in a disguise (${fmt(c.min * 10)})</button><button class="btn" data-a="map">Leave town</button>`; return; }
+    if (shuffling(t)) { bar.innerHTML = `<button class="btn act" disabled>Shuffling… ${Math.ceil((t.shufUntil - Date.now()) / 1000)}s</button>${atCrew() ? '<button class="btn" data-a="walk">Back to your seat</button>' : ''}`; return; }
+    if (mustWalk()) { bar.innerHTML = `<button class="btn primary act" data-a="walk">Walk: the count's gone</button>`; return; }
+    if (waitSignal()) { bar.innerHTML = `<button class="btn act" disabled>Waiting for a signal…</button>`; return; }
+    const broke = S.bank + S.bets.main < c.min;
+    if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Vera says</button>`; return; }
+    bar.innerHTML = `<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Ask Vera for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
+  } else if (phase === 'ins') {
+    const hint = S.mode === 'coach' || tut();
+    bar.innerHTML = `<button class="btn act${hint && tc() >= 3 ? ' book' : ''}" data-a="ins1"${tut() && tc() < 3 ? ' disabled' : ''}>Insure (${fmt(R.hands[0].bet / 2)})</button><button class="btn act${hint && tc() < 3 ? ' book' : ''}" data-a="ins0"${tut() && tc() >= 3 ? ' disabled' : ''}>No insurance</button>`;
+  } else if (phase === 'play') {
+    const o = opts(curHand()), a = S.mode === 'coach' || tut() ? advice() : null;
+    const lock = tut() && a, b = (m, k, ok = true) => `<button class="btn act${a && a.move === m ? ' book' : ''}" data-m="${m}"${ok && !busy && !(lock && a.move !== m) ? '' : ' disabled'}>${NAMES[m]} <kbd>${k}</kbd></button>`;
+    bar.innerHTML = b('H', 'H') + b('S', 'S') + b('D', 'D', o.canDouble) + b('P', 'P', o.canSplit) + (stop().surrender ? b('R', 'R', o.canSurrender) : '');
+  } else bar.innerHTML = `<button class="btn act" disabled>${phase === 'others' ? 'Other players…' : 'Dealing…'}</button>`;
+}
+function render() { theme(); renderTop(); renderCrew(); renderFeltTop(); renderTable(); renderDock(); renderRail(); announce(); }
 
-function renderTeam() {
-  const el = $('#team'); if (!el) return;
-  const cv = countVisible(), lock = tut() && S.tut < 4;
-  el.innerHTML = `<button class="tm${seat < 0 ? ' here' : ''}" data-a="walk"${seat < 0 || phase !== 'bet' ? ' disabled' : ''}><span class="who">You</span><span class="st">${seat < 0 ? 'Seated' : 'Go back'}</span></button>` + crew.map((t, i) => {
-    const tt = E.trueCount(t.rc, t.shoe.length), here = i === seat;
-    const st = here ? 'You\'re here' : t.sig ? 'Signal!' : cv ? `True ${sgn(tt)}` : 'Counting';
-    return `<button class="tm${t.sig && !here ? ' sig' : ''}${here ? ' here' : ''}" style="--sc:${t.c}" data-join="${i}"${here || lock || phase !== 'bet' ? ' disabled' : ''}><span class="who"><i></i>${t.n}</span><span class="mc">${t.last.map(c => `<b class="${E.red(c.s) ? 'r' : ''}">${c.r}${c.s}</b>`).join('')}</span><span class="st">${st}</span></button>`;
-  }).join('');
+/* ---------- your hand ---------- */
+function mkHand(bet) { return { cards: [], bet, done: false, res: '', pay: 0 }; }
+function opts(h) {
+  const two = h.cards.length === 2, pair = two && E.val(h.cards[0].r) === E.val(h.cards[1].r);
+  return { canDouble: two && !h.splitAces && S.bank >= h.bet, canSplit: pair && R.hands.length < 4 && !h.splitAces && S.bank >= h.bet, canSurrender: stop().surrender && two && R.hands.length === 1 };
 }
-function render() { theme(); renderTop(); renderTeam(); renderTable(); renderDock(); renderCoach(); announce(); }
+const curHand = () => R && phase === 'play' ? R.hands[R.active] : null;
+const advice = () => { const h = curHand(); return h ? E.advise(h.cards, R.dealer[0].r, stop(), opts(h)) : null; };
 
 /* ---------- betting ---------- */
 function addBet(k) {
   if (phase !== 'bet' || busy || S.backed === S.stop) return;
-  if (tut() && k !== 'main') { toast('Vera: side bets after you graduate. Main bet only.'); return; }
+  if (tut() && k !== 'main') { toast('Vera: side bets after you graduate.'); return; }
   const c = stop(), v = S.chip, cap = k === 'main' ? c.max : c.side;
-  if (S.bank < v) { toast('Not enough chips for that one. Try a smaller chip.'); return; }
+  if (S.bank < v) { toast('Not enough chips for that one.'); return; }
   if (S.bets[k] + v > cap) { toast(`The limit on that circle is ${fmt(cap)}.`); return; }
   S.bets[k] += v; S.bank -= v; Snd.chip(); save(); render();
 }
-function clearBets() { for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; } save(); render(); }
+function refund() { for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; } }
+function clearBets() { refund(); save(); render(); }
+function setBet(tg) { const add = tg - S.bets.main; if (S.bank < add) { toast('Not enough chips.'); return; } S.bank -= add; S.bets.main = tg; Snd.chip(); save(); render(); }
 function doubleBets() {
   const c = stop(), sum = S.bets.main + S.bets.pp + S.bets.t3;
   if (!sum) return;
   if (S.bank < sum) { toast('Not enough chips to double.'); return; }
-  if (S.bets.main * 2 > c.max || S.bets.pp * 2 > c.side || S.bets.t3 * 2 > c.side) { toast('That would go over the table limit.'); return; }
+  if (S.bets.main * 2 > c.max || S.bets.pp * 2 > c.side || S.bets.t3 * 2 > c.side) { toast('Over the table limit.'); return; }
   for (const k in S.bets) S.bets[k] *= 2;
   S.bank -= sum; Snd.chip(); save(); render();
 }
@@ -506,56 +632,67 @@ function rebet() {
 }
 function addHeat(n, why) {
   const s = stop(); if (!s.heat || n <= 0) return;
-  const g = Math.round(n * s.heat * (1 - 0.2 * S.skills.poker));
+  const g = Math.round(n * s.heat);
   if (g <= 0) return;
   S.heat = Math.min(100, S.heat + g);
-  if (!$('#heatbox').hidden) pop($('#heatbox'), `+${g} heat`, 'heat');
-  if (why && S.heat >= 40) toast(why);
+  pop($('#heatbox'), `+${g} heat`, 'heat');
+  if (why && S.heat >= 40) { addChat(PIT, why); toast(why); }
 }
 
 /* ---------- the round ---------- */
-const checkDue = () => !tut() && !countVisible() && S.opts.countChecks && S.since >= 5 && shoe.length < shoeSize;
+const checkDue = () => !tut() && !countVisible() && S.opts.countChecks && S.since >= 5 && T().watched && T().shoe.length < T().size;
+const occupied = () => [0, 1, 2, 3, 4, 5, 6].filter(i => i === 3 || T().seats[i]);
+const handOf = i => i === 3 ? R.hands[0] : R.npc[i].hands[0];
 
 async function deal() {
-  if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden) return;
-  const c = stop();
+  if (phase !== 'bet' || busy || S.backed === S.stop || !$('#modal').hidden || !$('#map').hidden) return;
+  const c = stop(), t = T();
+  if (shuffling(t)) return;
   if (S.bets.main < c.min) { banner = `Place at least ${fmt(c.min)} on the Bet circle.`; render(); return; }
   if (mustWalk()) { banner = 'Vera: the count is gone. Walk.'; Snd.wrong(); render(); return; }
-  if (tut() && LESSONS[S.tut].hot && !atCrew() && !exam()) { banner = 'Vera: wait for a signal from the crew.'; render(); return; }
+  if (waitSignal()) { banner = 'Vera: wait for a signal from the crew.'; render(); return; }
   if (mustBet()) { banner = `Vera: bet ${fmt(betTarget())}, not ${fmt(S.bets.main)}.`; Snd.wrong(); render(); return; }
+  if (t.shoe.length < cutOf(t)) { startShuffle(); return; }
   if (checkDue()) { askCount(); return; }
   busy = true;
-  if (shoe.length < cutAt()) { if (atCrew()) { busy = false; Object.assign(crew[seat], { shoe: E.newShoe(stop().decks), rc: 0 }); seat = -1; newShoe(); banner = 'Shuffle at the hot table. Back to your own seat.'; render(); return; } newShoe(); toast('The cut card came out. Fresh shoe, count back to 0.'); }
   const ratio = S.bets.main / Math.max(c.min, S.prevBet);
-  if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Big bet jump. The pit boss looks over.');
+  if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Pit boss: "Somebody\'s feeling lucky tonight."');
+  if (S.bets.main >= 8 * c.min && S.bets.main > S.prevBet) { const n = t.seats.map((s, i) => s && !s.crew ? i : -1).filter(i => i >= 0); if (n.length) setTimeout(() => say(pick(n), pick(SAY.bigbet)), 400); }
   S.prevBet = S.bets.main;
-  R = { dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, pending: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3 };
+  R = { dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, pending: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3, npc: {}, turn: -1 };
+  t.seats.forEach((s, i) => { if (s && i !== 3) R.npc[i] = { hands: [mkHand(s.bet)] }; });
   S.last = { ...S.bets }; S.bets = { main: 0, pp: 0, t3: 0 };
   phase = 'deal'; banner = '';
-  const h = R.hands[0];
-  h.cards.push(draw()); render(); await wait(230);
-  R.dealer.push(draw()); render(); await wait(230);
-  h.cards.push(draw()); render(); await wait(230);
-  R.dealer.push(draw(false)); render(); await wait(230);
+  if (Math.random() < 0.3) dealerSay(pick(['No more bets.', 'Good luck, everybody.', 'Here we go.']));
+  const order = occupied();
+  for (let pass = 0; pass < 2; pass++) {
+    for (const i of order) { handOf(i).cards.push(draw()); render(); await wait(230); }
+    R.dealer.push(draw(pass === 0)); render(); await wait(230);
+  }
   sideBets();
   busy = false;
-  if (R.dealer[0].r === 'A' && S.bank >= h.bet / 2) { phase = 'ins'; banner = E.isBJ(h.cards) ? 'Blackjack! Even money?' : 'Dealer shows an Ace. Insurance?'; render(); return; }
+  if (R.dealer[0].r === 'A' && S.bank >= R.hands[0].bet / 2) { phase = 'ins'; dealerSay('Insurance, anyone?'); banner = E.isBJ(R.hands[0].cards) ? 'Blackjack! Even money?' : 'Insurance?'; render(); return; }
   await afterIns();
 }
-
+function startShuffle() {
+  const t = T();
+  t.shufUntil = Date.now() + SHUFFLE_MS; R = null; banner = 'Shuffle. The count starts over at 0.';
+  dealerSay('Cut card. Shuffle up.'); Snd.shuffle(); setTimeout(() => Snd.shuffle(), 1200); setTimeout(() => Snd.shuffle(), 2600);
+  if (tut() && !exam()) veraSay('Shuffle. Reset your count to zero.');
+  render();
+}
 function sideBets() {
   const p = R.hands[0].cards, u = R.dealer[0];
   if (R.pp) { const r = E.perfectPairs(p[0], p[1]); R.side.pp = r ? { txt: `${r.name} ${r.pay}:1`, win: R.pp * (r.pay + 1) } : { txt: 'No pair', win: 0 }; S.bank += R.side.pp.win; }
   if (R.t3) { const r = E.twentyOnePlus3(p[0], p[1], u); R.side.t3 = r ? { txt: `${r.name} ${r.pay}:1`, win: R.t3 * (r.pay + 1) } : { txt: 'No hand', win: 0 }; S.bank += R.side.t3.win; }
   for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); coins(el, 10); Snd.win(); }
 }
-
 function record(ok, you, book, why, el) {
   S.stats.dec++; let gain = 0;
   if (ok) {
     S.stats.ok++; S.streak++; S.best = Math.max(S.best, S.streak); S.prog[S.stop].book++;
     if (!R.hinted) gain = Math.round(MODES[S.mode].xp * xpMult());
-    if (S.mode !== 'pro') { Snd.good(); addXp(gain, el); if (S.streak % 5 === 0) { setTimeout(() => pop($('#streak'), `${S.streak} in a row!`, 'money'), 250); Snd.tick(); } }
+    if (S.mode !== 'pro') { Snd.good(); addXp(gain, el); }
     else R.pending += gain;
   } else {
     if (S.mode !== 'pro') { Snd.wrong(); pop(el, 'Not the book', 'bad'); }
@@ -564,45 +701,71 @@ function record(ok, you, book, why, el) {
   R.hinted = false; R.hint = '';
   R.dec.push({ ok, you, book, why, gain });
 }
-
 async function insurance(take, el) {
   if (phase !== 'ins' || busy) return;
   const t = tc(), book = t >= 3;
   if (tut() && take !== book) { toast(`Vera: ${book ? 'take' : 'no'} insurance here.`); return; }
-  record(take === book, take ? 'Insure' : 'No insurance', book ? 'Insure' : 'No insurance',
-    book ? `The true count was ${sgn(t)}. At +3 or more, insurance is a good bet.` : 'Insurance loses about 7% in the long run unless the true count is +3 or higher.', el);
+  record(take === book, take ? 'Insure' : 'No insurance', book ? 'Insure' : 'No insurance', book ? `True count ${sgn(t)}. At +3 or more, insurance is a good bet.` : 'Insurance loses about 7% unless the true count is +3 or higher.', el);
   if (take) { R.ins = R.hands[0].bet / 2; S.bank -= R.ins; Snd.chip(); }
   phase = 'deal'; await afterIns();
 }
-
-async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; rc += E.hilo(h.r); callouts.push(h); Snd.flip(); render(); await wait(320); } }
-
+async function reveal() { const h = R.dealer[1]; if (!h.up) { h.up = true; T().rc += E.hilo(h.r); callouts.push(h); Snd.flip(); render(); await wait(320); } }
 async function afterIns() {
   busy = true;
   const up = E.val(R.dealer[0].r), h = R.hands[0];
-  if (up >= 10) {
-    if (E.isBJ(R.dealer)) {
-      await reveal();
-      if (R.ins) S.bank += R.ins * 3;
-      if (E.isBJ(h.cards)) { h.res = 'push'; h.pay = h.bet; S.bank += h.pay; } else h.res = 'lose';
-      return finish(R.ins ? 'Dealer blackjack. Insurance pays 2 to 1.' : 'Dealer has blackjack.');
-    }
-    banner = R.ins ? 'No dealer blackjack. Insurance loses.' : 'Dealer peeks: no blackjack.';
+  if (up >= 10 && E.isBJ(R.dealer)) {
+    await reveal();
+    if (R.ins) S.bank += R.ins * 3;
+    if (E.isBJ(h.cards)) { h.res = 'push'; h.pay = h.bet; S.bank += h.pay; } else h.res = 'lose';
+    for (const i in R.npc) { const x = R.npc[i].hands[0]; x.res = E.isBJ(x.cards) ? 'push' : 'lose'; }
+    dealerSay('Dealer has blackjack.');
+    return finish(R.ins ? 'Dealer blackjack. Insurance pays 2 to 1.' : 'Dealer has blackjack.');
   }
-  if (E.isBJ(h.cards)) { h.res = 'bj'; h.pay = h.bet * 2.5; S.bank += h.pay; await reveal(); return finish('Blackjack! Paid 3 to 2.'); }
-  busy = false; phase = 'play'; render();
+  if (up >= 10) banner = R.ins ? 'No dealer blackjack. Insurance loses.' : 'Dealer peeks: no blackjack.';
+  if (E.isBJ(h.cards)) { h.res = 'bj'; h.pay = h.bet * 2.5; S.bank += h.pay; h.done = true; Snd.bj(); pop($('.spot.main'), 'Blackjack!', 'money'); }
+  // everyone acts in seat order: first base (your right) to third base (your left)
+  for (const i of occupied()) {
+    if (i === 3) {
+      if (h.res === 'bj') continue;
+      phase = 'play'; busy = false; R.turn = 3; render();
+      await new Promise(res => { R.youDone = res; });
+      phase = 'others';
+    } else { phase = 'others'; await npcPlay(+i); }
+  }
+  R.turn = -1;
+  await dealerTurn();
 }
-
+function npcMove(p, h, up) {
+  const { t, soft } = E.total(h.cards), two = h.cards.length === 2;
+  if (p.style === 'gut') return t < 12 || (soft && t < 18) ? 'H' : 'S';
+  if (p.style === 'wild') { if (two && t >= 9 && t <= 11) return 'D'; return t < 17 || (soft && t < 19) ? 'H' : 'S'; }
+  const m = E.advise(h.cards, up, stop(), { canDouble: two, canSplit: false, canSurrender: false }).move;
+  return m === 'P' || m === 'R' ? 'H' : m;
+}
+async function npcPlay(i) {
+  const s = T().seats[i], h = R.npc[i].hands[0];
+  if (E.isBJ(h.cards)) { h.res = 'bj'; if (!s.crew) say(i, pick(SAY.bj)); render(); await wait(300); return; }
+  R.turn = i; render(); await wait(450);
+  for (;;) {
+    if (E.total(h.cards).t >= 21) break;
+    const m = npcMove(s.p, h, R.dealer[0].r);
+    if (m === 'S') break;
+    if (m === 'D') { h.bet *= 2; h.dbl = true; Snd.chip(); }
+    h.cards.push(draw()); render(); await wait(420);
+    if (m === 'D') break;
+  }
+  if (E.total(h.cards).t > 21) { h.res = 'bust'; if (!s.crew && Math.random() < 0.5) say(i, pick(SAY.bust)); render(); await wait(250); }
+}
 async function act(m, el) {
   if (phase !== 'play' || busy) return;
   const h = curHand(), o = opts(h);
   if ((m === 'D' && !o.canDouble) || (m === 'P' && !o.canSplit) || (m === 'R' && !o.canSurrender)) return;
   const a = E.advise(h.cards, R.dealer[0].r, stop(), o);
-  if (tut() && a.move !== m) { toast(`Vera: not that one. The book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
+  if (tut() && a.move !== m) { toast(`Vera: the book says ${NAMES[a.move]}.`); Snd.wrong(); return; }
   busy = true; banner = '';
   el = el || $(`[data-m=${m}]`);
   record(a.move === m, NAMES[m], NAMES[a.move], a.why, el);
-  if (m === 'H') { h.cards.push(draw()); render(); await wait(200); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; shake(); } }
+  if (m === 'H') { h.cards.push(draw()); render(); await wait(220); if (E.total(h.cards).t > 21) { h.res = 'bust'; h.done = true; shake(); } }
   else if (m === 'S') h.done = true;
   else if (m === 'D') { S.bank -= h.bet; h.bet *= 2; h.dbl = true; Snd.chip(); h.cards.push(draw()); h.done = true; if (E.total(h.cards).t > 21) { h.res = 'bust'; shake(); } render(); await wait(240); }
   else if (m === 'P') {
@@ -616,40 +779,46 @@ async function act(m, el) {
     if (h.splitAces) h.done = nh.done = true;
   } else if (m === 'R') { h.res = 'surr'; h.done = true; }
   busy = false;
-  await advance();
+  advance();
 }
 function shake() { Snd.lose(); if (RM) return; const f = $('#felt'); f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake'); }
-
-async function advance() {
+function advance() {
   while (R.active < R.hands.length) {
     const h = R.hands[R.active];
     if (!h.done && E.total(h.cards).t >= 21) h.done = true;
     if (!h.done) break;
     R.active++;
   }
-  if (R.active >= R.hands.length) { R.active = R.hands.length - 1; await dealerTurn(); } else render();
+  if (R.active >= R.hands.length) { R.active = R.hands.length - 1; phase = 'others'; busy = true; render(); const f = R.youDone; R.youDone = null; if (f) f(); }
+  else render();
 }
-
 async function dealerTurn() {
   phase = 'dealer'; busy = true; render();
   await reveal();
-  const live = R.hands.some(h => h.res !== 'bust' && h.res !== 'surr');
-  if (live) {
-    for (;;) {
-      const { t, soft } = E.total(R.dealer);
-      if (t < 17 || (stop().h17 && t === 17 && soft)) { R.dealer.push(draw()); render(); await wait(420); } else break;
-    }
-  }
+  const npcH = Object.values(R.npc).map(x => x.hands[0]);
+  const live = [...R.hands, ...npcH].some(h => !['bust', 'surr', 'bj'].includes(h.res));
+  if (live) for (;;) { const { t, soft } = E.total(R.dealer); if (t < 17 || (stop().h17 && t === 17 && soft)) { R.dealer.push(draw()); render(); await wait(450); } else break; }
   const d = E.total(R.dealer).t;
   for (const h of R.hands) {
+    if (h.res === 'bj') continue;
     if (h.res === 'bust') h.pay = 0;
     else if (h.res === 'surr') h.pay = h.bet / 2;
     else { const p = E.total(h.cards).t; if (d > 21 || p > d) { h.res = 'win'; h.pay = h.bet * 2; } else if (p === d) { h.res = 'push'; h.pay = h.bet; } else { h.res = 'lose'; h.pay = 0; } }
     S.bank += h.pay;
   }
-  finish(!live ? '' : d > 21 ? 'Dealer busts!' : `Dealer has ${d}.`);
+  for (const h of npcH) if (!h.res) { const p = E.total(h.cards).t; h.res = d > 21 || p > d ? 'win' : p === d ? 'push' : 'lose'; }
+  if (live) dealerSay(d > 21 ? 'Dealer busts. Paying the table.' : `Dealer has ${d}.`);
+  finish('');
 }
-
+function npcTalk() {
+  const t = T(), ids = Object.keys(R.npc).map(Number).filter(i => !t.seats[i].crew);
+  if (!ids.length) return;
+  const d = E.total(R.dealer).t;
+  if (d > 21 && Math.random() < 0.7) { setTimeout(() => say(pick(ids), pick(SAY.dbust)), 500); return; }
+  const i = pick(ids), r = R.npc[i].hands[0].res;
+  if (Math.random() < 0.45) setTimeout(() => say(i, pick(r === 'win' ? SAY.win : r === 'lose' ? SAY.lose : t.seats[i].p.idle)), 700);
+  else if (Math.random() < 0.3) setTimeout(() => say(i, pick(t.seats[i].p.idle)), 900);
+}
 function finish(msg) {
   busy = false; phase = 'bet';
   R.net = S.bank - R.start;
@@ -658,126 +827,165 @@ function finish(msg) {
   if (R.net > 0) { S.stats.won += R.net; S.stats.bigWin = Math.max(S.stats.bigWin, R.net); }
   const main = $('.spot.main');
   const best = R.hands.some(h => h.res === 'bj') ? 'bj' : R.net > 0 ? 'win' : R.net < 0 ? 'lose' : 'push';
-  if (best === 'bj') { Snd.bj(); confetti(30); } else if (best === 'win') Snd.win(); else if (best === 'push') Snd.push(); else if (!R.hands.some(h => h.res === 'bust')) Snd.lose();
+  if (best === 'bj') confetti(30); else if (best === 'win') Snd.win(); else if (best === 'push') Snd.push(); else if (!R.hands.some(h => h.res === 'bust')) Snd.lose();
   if (R.net > 0) { pop(main, `+${fmt(R.net)}`, 'money'); coins(main, Math.min(14, 4 + Math.round(R.net / c.min))); }
   else if (R.net < 0) pop(main, fmt(R.net), 'bad');
   if (R.pending) { addXp(R.pending, $('#bar')); R.pending = 0; }
   const n = R.dec.length, ok = R.dec.filter(x => x.ok).length, xp = R.dec.reduce((a, x) => a + x.gain, 0);
   banner = [msg, n ? `${ok} of ${n} book move${n > 1 ? 's' : ''}${xp ? `, +${xp} XP` : ''}.` : ''].filter(Boolean).join(' ');
-  if (R.net >= 10 * c.min) addHeat(6, 'A big win. The pit takes notice.');
+  npcTalk();
+  if (R.net >= 10 * c.min) addHeat(6, 'Pit boss: "Nice run you\'re on."');
   if (S.heat >= 100) { backedOff(); return; }
   S.heat = Math.max(0, S.heat - 4);
-  crew.forEach(t => { if (t.sig && !tut() && ++t.sig.age >= 3) t.sig = null; });
+  tables.forEach(t => { if (t.sig && !tut() && ++t.sig.age >= 3) { t.sig = null; } });
   if (tut()) lessonTick();
   checkMission();
+  if (T().shoe.length < cutOf(T())) setTimeout(() => { if (phase === 'bet' && !busy && !shuffling(T())) startShuffle(); }, 900);
   rebet(); save(); render();
 }
 
+/* ---------- moving between tables ---------- */
+function join(k) {
+  const t = tables[k];
+  if (phase !== 'bet' || busy || !t || t === T() || !$('#modal').hidden) return;
+  if (tut() && S.tut < 4 && k) { toast('Vera: count your own table first.'); return; }
+  refund();
+  T().watched = false;
+  const said = t.sig ? t.sig.rc : null; t.sig = null;
+  at = k; R = null; banner = ''; seen = new Set();
+  t.watched = said !== null || t.shoe.length === t.size || shuffling(t);
+  S.prevBet = k && said !== null ? betTarget() : stop().min; // the big player walks up already betting big: no ramp for the pit to see
+  S.last = { main: stop().min, pp: 0, t3: 0 };
+  addChat(null, k ? `You take the open seat at ${t.name}.` : 'You walk back to your own seat.');
+  if (Math.random() < 0.6) setTimeout(() => dealerSay(k ? pick(['Welcome. Good luck.', 'Evening. Chips play.', 'Have a seat.']) : 'Welcome back.'), 300);
+  rebet();
+  Snd.chip(); save(); render();
+  if (said === null) return;
+  const auto = assist();
+  openModal(`${t.host.short}'s signal`, `“${sayLine(said, false)}”`, auto ? `Autofilled: “${codeWord(said)}” means a running count of ${sgn(said)}.` : 'Decode it. What\'s the running count?', {
+    who: t.host, input: true, value: auto ? said : '', ok: auto ? 'Got it' : 'Check', cb: v => {
+      const ok = v === said, d = E.decksLeft(T().shoe.length), tt = tc();
+      if (v !== null) { if (ok) { Snd.good(); addXp(auto ? 5 : 20, $('#rail')); } else Snd.wrong(); }
+      veraSay(`${codeWord(said)}: ${sgn(said)}. ${d} decks left, true ${sgn(tt)}. Bet ${fmt(betTarget())}.`);
+      story(ok ? 'Decoded' : 'Here\'s the count', `${codeWord(said)} = ${sgn(said)}`, `${sgn(said)} ÷ ${d} decks = true ${sgn(tt)}\nYour edge at this table: about ${edgeAt(tt) > 0 ? '+' : ''}${edgeAt(tt)}%. Bet ${fmt(betTarget())}, and keep counting from ${sgn(said)}.`, 'Sit down', () => { if (tut()) rebet(); save(); render(); }, VERA);
+    }
+  });
+}
+
+/* ---------- Vera's school ---------- */
 function lessonTick() {
   const L = LESSONS[S.tut];
   if (L.hot && !atCrew()) return;
   S.tutHands++;
   if (S.tutHands < L.hands) return;
   if (exam()) { examCheck(); return; }
-  S.tut++; S.tutHands = 0; addXp(40, $('#coach'));
+  S.tut++; S.tutHands = 0; addXp(40, $('#rail'));
   showLesson();
 }
 function showLesson() {
   const L = LESSONS[S.tut];
   if (!L.hands) { proof(); return; }
-  story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.k + '\n' + L.x, exam() ? 'I\'m ready' : 'Got it');
+  veraSay(L.k);
+  story(exam() ? 'Final exam' : `Lesson ${S.tut + 1} of 8`, L.t, L.k + '\n' + L.x, exam() ? 'I\'m ready' : 'Got it', null, VERA);
   render();
 }
 function examCheck() {
-  openModal('Final exam', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { input: true, cb: v => {
-    if (v === rc) { S.tut = 8; S.tutHands = 0; S.prog[0].checks++; S.stats.checks++; Snd.good(); toast(`Exactly ${sgn(rc)}: ${codeWord(rc)}. Welcome to the team.`); checkMission(); }
-    else { S.tutHands = 0; Snd.wrong(); toast(`It was ${sgn(rc)} (${codeWord(rc)}), not ${v === null ? 'skipped' : sgn(v)}. Three more hands, then I ask again.`); }
+  openModal('Final exam', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { who: VERA, input: true, cb: v => {
+    const r = T().rc;
+    if (v === r) { S.tut = 8; S.tutHands = 0; S.prog[0].checks++; S.stats.checks++; Snd.good(); veraSay(`Exactly ${sgn(r)}. Welcome to the crew.`); checkMission(); }
+    else { S.tutHands = 0; Snd.wrong(); toast(`It was ${sgn(r)} (${codeWord(r)}). Three more hands, then I ask again.`); }
     rebet(); save(); render();
   } });
 }
 
-function backedOff() {
-  S.backed = S.stop; S.heat = 0;
-  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
-  Snd.alarm(); save(); render();
-  story('Security', 'Backed off', `A man in a grey suit taps your shoulder. "You're welcome to play anything else, but not blackjack." Your chips are safe. Come back in a disguise for ${fmt(stop().min * 10)}, or move on down the route.`, 'Understood');
-}
-
-function checkMission() {
-  const i = S.stop, p = S.prog[i], g = STOPS[i].goal;
-  if (p.done) return;
-  if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
-    p.done = true; save();
-    const bonus = 150 * (i + 1);
-    Snd.level(); confetti(110); addXp(bonus, $('#mission'));
-    const nx = STOPS[i + 1];
-    story(nx ? 'Mission complete' : 'You beat the house', STOPS[i].name, STOPS[i].outro + ` (+${bonus} XP)`, nx ? `Travel to ${nx.name}` : 'Keep playing', nx ? () => travel(i + 1) : null);
-  }
-}
-
-/* ---------- the proof: a real simulation, same engine, same rules ---------- */
+/* ---------- the proof: a real simulation with the same engine and rules ---------- */
 function proof() {
-  openModal('Lesson 7 of 8', 'The proof', 'You alone, flat-betting, against your crew: three spotters at the minimum, and you jumping in at +2 or better.',
-    { html: `<div class="proof"><svg id="pchart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="plegend"><span class="pt"><i></i>Your crew <b id="pteam">$0</b></span><span class="pf"><i></i>Flat bettor <b id="pflat">$0</b></span></div><div class="lbl" id="pinfo">0 rounds</div></div><button type="button" class="btn primary" data-a="proofgo">Run 200,000 rounds</button>`,
-      button: 'Take the exam', cb: () => { S.tut = 7; S.tutHands = 0; save(); showLesson(); } });
+  openModal('Lesson 7 of 8', 'The proof', 'Same cards, same rules, full tables.\nLeft alone at one table, betting the minimum, the house grinds you down. With the crew counting three tables and calling you in at +2 or better, the math flips.',
+    { who: VERA, html: `<div class="proof"><svg id="pchart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg><div class="plegend"><span class="pt"><i></i>Your crew <b id="pteam">$0</b></span><span class="pf"><i></i>Playing alone <b id="pflat">$0</b></span></div><div class="lbl" id="pinfo">Ready</div></div><button type="button" class="btn primary" data-a="proofgo">Deal 100,000 rounds</button>`,
+      button: 'Take the exam', cb: () => { S.tut = 7; S.tutHands = 0; tables.forEach(t => { t.sig = null; }); save(); if (at) join(0); startShuffle(); showLesson(); } });
   $('#mskip').disabled = true;
 }
 let proofTok = 0;
 function runProof() {
   const go = $('[data-a=proofgo]'); if (go) go.disabled = true;
-  const tok = ++proofTok, rules = stop(), unit = rules.min, N = 200000, STEP = 4000;
-  const mk = () => ({ s: E.newShoe(rules.decks), rc: 0 }), T = [mk(), mk(), mk()];
-  let flat = E.newShoe(rules.decks), fNet = 0, tNet = 0, n = 0, act = 0;
-  const pf = [0], pt = [0];
+  const tok = ++proofTok, rules = stop(), unit = rules.min, N = 100000, STEP = 2500, NPC = 3;
+  const mk = () => ({ s: E.newShoe(rules.decks), rc: 0 }), crewT = [mk(), mk(), mk()];
+  let flat = mk(), fNet = 0, tNet = 0, n = 0, act = 0;
+  const pf = [0], pt = [0], others = Array(NPC).fill(unit);
   const chunk = () => {
     if (tok !== proofTok || $('#modal').hidden) return;
     for (let k = 0; k < STEP; k++, n++) {
-      if (flat.length < 52) flat = E.newShoe(rules.decks);
-      fNet += E.playRound(flat, rules, unit).net;
+      if (flat.s.length < 52) flat = mk();
+      fNet += E.playTable(flat.s, rules, [unit, ...others]).nets[0];
       let best = null;
-      for (const x of T) { if (x.s.length < 52) { x.s = E.newShoe(rules.decks); x.rc = 0; } const t = E.trueCount(x.rc, x.s.length); if (t >= HOT && (!best || t > best.t)) best = { x, t }; }
-      for (const x of T) { const r = E.playRound(x.s, rules, unit); tNet += r.net; act += unit; r.seen.forEach(c => { x.rc += E.hilo(c.r); }); }
-      if (best && best.x.s.length > 20) { const b = unit * unitsFor(best.t), r = E.playRound(best.x.s, rules, b); tNet += r.net; act += b; r.seen.forEach(c => { best.x.rc += E.hilo(c.r); }); }
+      for (const x of crewT) { if (x.s.length < 52) { x.s = E.newShoe(rules.decks); x.rc = 0; } const t = E.trueCount(x.rc, x.s.length); if (t >= HOT && (!best || t > best.t)) best = { x, t }; }
+      for (const x of crewT) {
+        const bp = best && best.x === x ? unit * unitsFor(best.t) : 0;
+        const r = E.playTable(x.s, rules, bp ? [unit, bp, ...others] : [unit, ...others]);
+        tNet += r.nets[0] + (bp ? r.nets[1] : 0); act += unit + bp;
+        r.seen.forEach(c => { x.rc += E.hilo(c.r); });
+      }
     }
     pf.push(fNet); pt.push(tNet);
     const lo = Math.min(0, ...pf, ...pt), hi = Math.max(1, ...pf, ...pt), y = v => (140 - 130 * (v - lo) / (hi - lo)).toFixed(1), x = i => (320 * i / (N / STEP)).toFixed(1);
     const line = (a, c) => `<polyline fill="none" stroke="${c}" stroke-width="2.5" vector-effect="non-scaling-stroke" points="${a.map((v, i) => x(i) + ',' + y(v)).join(' ')}"/>`;
     $('#pchart').innerHTML = `<line x1="0" x2="320" y1="${y(0)}" y2="${y(0)}" stroke="#ffffff40" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>${line(pf, '#ff6b6b')}${line(pt, 'var(--acc)')}`;
     $('#pteam').textContent = fmt(Math.round(tNet)); $('#pflat').textContent = fmt(Math.round(fNet));
-    $('#pinfo').textContent = `${n.toLocaleString('en-US')} rounds · about ${Math.round(n / 100).toLocaleString('en-US')} hours`;
-    if (n < N) { Snd.chip(); requestAnimationFrame(chunk); return; }
+    $('#pinfo').textContent = `${n.toLocaleString('en-US')} rounds · about ${Math.round(n / 60).toLocaleString('en-US')} hours at a full table`;
+    if (n < N) { if (n % 10000 === 0) Snd.chip(); requestAnimationFrame(chunk); return; }
     const fe = (100 * fNet / (unit * n)).toFixed(2), te = (100 * tNet / act).toFixed(2);
-    $('#pinfo').textContent = `Flat bettor: ${fe}% of every dollar bet. Crew: ${te > 0 ? '+' : ''}${te}%. Same cards, same rules. Only the bets changed.`;
+    $('#pinfo').textContent = `Alone: ${fe}% of every dollar bet. Crew: ${te > 0 ? '+' : ''}${te}%. Same cards. Only the bets changed.`;
     tNet > fNet ? (Snd.level(), confetti(80)) : Snd.push();
     $('#mskip').disabled = false; if (go) go.hidden = true;
   };
   chunk();
 }
 
-/* ---------- modal: story, count checks ---------- */
+/* ---------- modal ---------- */
 let modalCb = null, modalInput = false;
-function openModal(kick, title, text, opt) {
+function openModal(kick, title, text, opt = {}) {
   $('#mkick').textContent = kick; $('#mtitle').textContent = title; $('#mtext').textContent = text;
+  $('#mpor').innerHTML = opt.who ? face(opt.who.look) : ''; $('#mpor').style.setProperty('--sc', opt.who ? opt.who.c : '#0000');
   $('#mextra').innerHTML = opt.html || ''; $('#mform').classList.toggle('wide', !!opt.html);
-  modalInput = !!opt.input; $('#mrow').hidden = !modalInput; $('#mans').value = '';
-  $('#mskip').textContent = opt.button || 'Skip'; $('#mskip').disabled = false; $('#mskip').className = modalInput ? 'btn' : 'btn primary';
+  modalInput = !!opt.input; $('#mrow').hidden = !modalInput; $('#mans').value = opt.value ?? '';
+  $('#mok').textContent = opt.ok || 'Check';
+  $('#mskip').textContent = opt.button || 'Skip'; $('#mskip').className = modalInput ? 'btn' : 'btn primary'; $('#mskip').disabled = false;
   modalCb = opt.cb || null; $('#modal').hidden = false;
-  (modalInput ? $('#mans') : $('#mskip')).focus();
+  (modalInput ? (opt.value !== undefined && opt.value !== '' ? $('#mok') : $('#mans')) : $('#mskip')).focus();
 }
-function story(kick, title, text, button, cb) { openModal(kick, title, text, { button, cb: cb ? () => cb() : null }); }
+function story(kick, title, text, button, cb, who) { openModal(kick, title, text, { button, who, cb: cb ? () => cb() : null }); }
+function storySeq(lines, who, kick, title, done) {
+  const step = i => story(kick, title, lines[i], i + 1 < lines.length ? 'Go on' : 'Let\'s play', () => i + 1 < lines.length ? setTimeout(() => step(i + 1), 120) : done && done(), who);
+  step(0);
+}
 function closeModal(v) { $('#modal').hidden = true; const cb = modalCb; modalCb = null; if (cb) cb(v); }
 function askCount() {
-  openModal('Count check', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { input: true, cb: v => {
+  openModal('Count check', 'What\'s the running count?', 'Hi-Lo, since the shuffle.', { who: VERA, input: true, cb: v => {
     S.since = 0;
     if (v === null || v === undefined) { save(); render(); return; }
-    const gain = Math.round((S.mode === 'pro' ? 25 : 15) * (1 + 0.2 * S.skills.study));
-    if (v === rc) { S.prog[S.stop].checks++; S.stats.checks++; Snd.good(); addXp(gain, $('#bar')); toast(`Spot on: ${sgn(rc)}.`); checkMission(); }
-    else { Snd.wrong(); toast(`The running count is ${sgn(rc)}. You said ${sgn(v)}.`); }
+    const gain = S.mode === 'pro' ? 25 : 15, r = T().rc;
+    if (v === r) { S.prog[S.stop].checks++; S.stats.checks++; Snd.good(); addXp(gain, $('#bar')); toast(`Spot on: ${sgn(r)}.`); checkMission(); }
+    else { Snd.wrong(); toast(`The running count is ${sgn(r)}. You said ${sgn(v)}.`); }
     save(); render(); setTimeout(deal, 500);
   } });
 }
 
-/* ---------- route ---------- */
+/* ---------- missions and the route ---------- */
+function backedOff() {
+  S.backed = S.stop; S.heat = 0; refund();
+  Snd.alarm(); addChat(PIT, 'You\'re done at blackjack tonight.'); save(); render();
+  story('Security', 'Backed off', `The pit boss taps your shoulder. "Play anything else you like. Not blackjack." Your chips are safe. Come back in a disguise for ${fmt(stop().min * 10)}, or leave town.`, 'Understood', null, PIT);
+}
+function checkMission() {
+  const i = S.stop, p = S.prog[i], g = STOPS[i].goal;
+  if (p.done) return;
+  if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
+    p.done = true; save();
+    const bonus = 150 * (i + 1), nx = STOPS[i + 1];
+    Snd.level(); confetti(110); addXp(bonus, $('#cname'));
+    story(nx ? 'Mission complete' : 'You beat the house', STOPS[i].name, STOPS[i].outro + ` (+${bonus} XP)`, nx ? `Travel to ${nx.name}` : 'Keep playing', nx ? () => travel(i + 1) : null, VERA);
+  }
+}
 function skyline(i) {
   let s = 1234 + i * 977; const r = () => (s = s * 16807 % 2147483647) / 2147483647;
   const st = STOPS[i]; let x = 0, out = '';
@@ -795,105 +1003,27 @@ function renderRoute() {
   $('#route').innerHTML = STOPS.map((s, i) => {
     const un = unlocked(i), p = S.prog[i], cur = i === S.stop;
     const btn = cur ? '<button class="btn" disabled>You are here</button>' : un ? `<button class="btn primary" data-go="${i}">Travel here</button>` : `<button class="btn" disabled>Clear stop ${i} first</button>`;
-    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">Stop ${i + 1}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · ${s.decks} decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} minimum</span>${p.done ? '<span>Mission complete.</span>' : goalHTML(i)}${btn}</div></article>`;
+    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">Stop ${i + 1}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · 4 decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
   }).join('');
-  const rate = idleRate();
-  $('#crewincome').innerHTML = `<h3>Crew income</h3><p class="big">${rate ? short(rate) + ' / min' : 'No spotters yet'}</p><p style="margin:0">${rate ? `${S.skills.spot} spotter${S.skills.spot > 1 ? 's' : ''} flat-betting at ${STOPS[topUnlocked()].name} stakes. Earned so far: ${short(S.stats.idle)}.` : 'Spend a skill point on Spotter network in the Crew tab and your team earns while you play, and while you\'re away.'}</p>`;
-  const acc = S.stats.dec ? Math.round(100 * S.stats.ok / S.stats.dec) : 0;
-  $('#lifetime').innerHTML = `<h3>Career</h3><div class="trio" style="row-gap:14px"><div><b>${S.stats.hands}</b><span>Hands</span></div><div><b>${acc}%</b><span>Book moves</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${short(S.stats.won)}</b><span>Won from the house</span></div><div><b>${short(S.stats.bigWin)}</b><span>Biggest hand</span></div><div><b>${S.stats.checks}</b><span>Count checks</span></div></div>`;
 }
+function openMap() { renderRoute(); $('#map').hidden = false; $('#mapclose').focus(); }
 function travel(i) {
   if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
   if (!unlocked(i)) return;
-  for (const k in S.bets) { S.bank += S.bets[k]; S.bets[k] = 0; }
-  S.stop = i; initCrew(); S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set();
-  newShoe(); S.last = { main: STOPS[i].min * 2, pp: 0, t3: 0 }; rebet(); S.since = 0;
-  save(); tab('table'); render();
-  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); story(`Stop ${i + 1} · ${STOPS[i].where}`, STOPS[i].name, STOPS[i].intro, 'Take a seat'); }
+  refund(); $('#map').hidden = true;
+  S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = 0; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set(); chat = [];
+  initTables(); S.last = { main: STOPS[i].min, pp: 0, t3: 0 }; rebet(); S.since = 0;
+  save(); render();
+  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); storySeq(STOPS[i].intro, VERA, `Stop ${i + 1} · ${STOPS[i].where}`, STOPS[i].name); }
   else toast(`Welcome back to ${STOPS[i].name}.`);
 }
 
-/* ---------- crew ---------- */
-function renderCrew() {
-  const n = spLeft();
-  $('#sptxt').textContent = n ? `You have ${n} skill point${n > 1 ? 's' : ''} to spend. You earn one every rank.` : 'You earn a skill point every rank. Book moves, count checks and drills are the fastest way up.';
-  $('#skills').innerHTML = SKILLS.map(s => {
-    const r = S.skills[s.id], full = r >= s.max;
-    return `<div class="skill"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${s.icon}</svg></div><h3 style="margin:0">${s.name}</h3><div class="pips">${Array.from({ length: s.max }, (_, k) => `<i class="${k < r ? 'on' : ''}"></i>`).join('')}</div><p style="margin:0">${s.desc(full ? r : r + 1)}</p>${full ? '<button class="btn" disabled>Maxed out</button>' : `<button class="btn primary" data-skill="${s.id}"${n ? '' : ' disabled'}>${r ? 'Upgrade' : 'Unlock'} · 1 point</button>`}</div>`;
-  }).join('');
-}
-
-function renderBook() {
-  const UPS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'], c = stop(), o = { canDouble: true, canSplit: false, canSurrender: c.surrender };
-  const C = (...rs) => rs.map(r => ({ r, s: '♠' }));
-  const chart = rows => `<table class="chart"><thead><tr><th></th>${UPS.map(u => `<th>${u}</th>`).join('')}</tr></thead><tbody>${rows.map(([lab, cards, op]) => `<tr><th>${lab}</th>${UPS.map(u => { const a = E.advise(cards, u, c, op); return `<td class="c-${a.raw}">${a.raw === 'Dh' ? 'D' : a.raw}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
-  $('#bookrules').textContent = `For ${c.name}: ${c.decks} decks, dealer ${c.h17 ? 'hits' : 'stands on'} soft 17, double after split allowed${c.surrender ? ', late surrender' : ', no surrender'}. Columns are the dealer's up card.`;
-  $('#ch-hard').innerHTML = chart([8, 9, 10, 11, 12, 13, 14, 15, 16, 17].map(t => { const a = t >= 12 ? 10 : Math.ceil(t / 2) + (t % 2 ? 0 : 1); return [t === 8 ? '8 or less' : t === 17 ? '17+' : t, C(String(a), String(t - a)), o]; }));
-  $('#ch-soft').innerHTML = chart(['2', '3', '4', '5', '6', '7', '8', '9'].map(x => [`A,${x}`, C('A', x), o]));
-  $('#ch-pair').innerHTML = chart(['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'].map(x => [`${x},${x}`, C(x, x), { ...o, canSplit: true }]));
-}
-
-function tab(t) {
-  $$('.tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === t));
-  $$('.view').forEach(v => { v.hidden = v.id !== 'v-' + t; });
-  document.body.classList.toggle('on-table', t === 'table');
-  $('#coach').classList.remove('open');
-  if (t === 'book') renderBook();
-  if (t === 'route') renderRoute();
-  if (t === 'crew') renderCrew();
-}
-
-/* ---------- count school ---------- */
-$('#hilo').innerHTML = [[['2', '♥'], ['6', '♣'], '+1 for 2 to 6'], [['7', '♠'], ['9', '♦'], '0 for 7, 8, 9'], [['K', '♠'], ['A', '♥'], '−1 for tens and Aces']].map(([a, b, t]) => `<div><div class="cards">${cardHTML({ r: a[0], s: a[1], up: true, id: 'h' + a[0] }, false)}${cardHTML({ r: b[0], s: b[1], up: true, id: 'h' + b[0] }, false)}</div><span>${t}</span></div>`).join('');
-let flashTok = 0, flashRc = 0, flashN = 0;
-async function runFlash() {
-  const tok = ++flashTok, spd = +$('#spd').value, n = +$('#len').value;
-  const deck = E.newShoe(1); flashRc = 0; flashN = n;
-  $('#fform').hidden = true; $('#fstart').disabled = true;
-  for (let i = 0; i < n; i++) {
-    if (tok !== flashTok) return;
-    const c = { ...deck.pop(), up: true }; flashRc += E.hilo(c.r); Snd.card();
-    $('#flash').innerHTML = cardHTML(c); $('#flashinfo').textContent = `Card ${i + 1} of ${n}`;
-    await new Promise(r => setTimeout(r, spd));
-  }
-  $('#flash').innerHTML = cardHTML({ r: '', s: '', up: false, id: 'x' + tok }, false);
-  $('#flashinfo').textContent = 'What is the running count?';
-  $('#fform').hidden = false; $('#fstart').disabled = false; $('#fans').value = ''; $('#fans').focus();
-}
-$('#fstart').addEventListener('click', runFlash);
-$('#fform').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = parseInt($('#fans').value, 10); if (Number.isNaN(v)) return;
-  const f = { 1200: 0.5, 750: 0.8, 420: 1.2 }[$('#spd').value] || 0.5, gain = Math.round(flashN * f * (1 + 0.2 * S.skills.study));
-  if (v === flashRc) { Snd.good(); addXp(gain, $('#fstart')); $('#flashinfo').textContent = `Correct, ${sgn(flashRc)}. +${gain} XP. Again, or faster?`; }
-  else { Snd.wrong(); $('#flashinfo').textContent = `Not quite. It was ${sgn(flashRc)}, you said ${sgn(v)}.`; }
-  $('#fform').hidden = true; save(); renderTop();
-});
-let tq = null;
-function nextTc() {
-  const decks = [0.5, 1, 1.5, 2, 2.5, 3, 3.5][Math.floor(Math.random() * 7)];
-  const r2 = Math.round((Math.random() * 2 - 1) * decks * 4) || 3;
-  tq = { rc: r2, decks, ans: Math.trunc(r2 / decks) };
-  $('#tcq').textContent = `${sgn(r2)} with ${decks} decks left`;
-  $('#tcinfo').textContent = 'Divide, then round toward zero.'; $('#tans').value = '';
-}
-$('#tform').addEventListener('submit', e => {
-  e.preventDefault();
-  const v = parseInt($('#tans').value, 10); if (Number.isNaN(v) || !tq) return;
-  const msg = `${sgn(tq.rc)} ÷ ${tq.decks} = ${(tq.rc / tq.decks).toFixed(2)}`;
-  if (v === tq.ans) { const g = Math.round(10 * (1 + 0.2 * S.skills.study)); Snd.good(); addXp(g, $('#tcq')); $('#tcinfo').textContent = `Correct: ${msg}, so ${sgn(tq.ans)}.`; setTimeout(nextTc, 1400); }
-  else { Snd.wrong(); $('#tcinfo').textContent = `${msg}, which rounds toward zero to ${sgn(tq.ans)}.`; }
-  save(); renderTop();
-});
-$('#tnext').addEventListener('click', nextTc);
-
-/* ---------- crew income tick ---------- */
+/* ---------- idle table talk ---------- */
 setInterval(() => {
-  if (!S) return;
-  const rate = idleRate(); if (!rate) return;
-  S.idleAcc += rate / 60;
-  if (S.idleAcc >= 1) { const g = Math.floor(S.idleAcc); S.idleAcc -= g; S.bank += g; S.stats.idle += g; tweenBank(); }
-}, 1000);
+  if (!S || !tables.length || phase !== 'bet' || busy || document.hidden || !$('#modal').hidden || Math.random() > 0.35) return;
+  const t = T(), ids = t.seats.map((s, i) => s && !s.crew && i !== 3 ? i : -1).filter(i => i >= 0);
+  if (ids.length) { const i = pick(ids); say(i, pick(t.seats[i].p.idle)); }
+}, 9000);
 setInterval(() => { if (S) save(); }, 15000);
 
 /* ---------- events ---------- */
@@ -903,46 +1033,44 @@ document.addEventListener('click', e => {
   if (t.dataset.chip) { S.chip = +t.dataset.chip; Snd.chip(); save(); renderDock(); return; }
   if (t.dataset.spot) { addBet(t.dataset.spot); return; }
   if (t.dataset.m) { act(t.dataset.m, t); return; }
+  if (t.dataset.join !== undefined) { join(+t.dataset.join); return; }
+  if (t.dataset.go !== undefined) { travel(+t.dataset.go); return; }
+  if (t.dataset.speed) { S.opts.speed = +t.dataset.speed; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); return; }
   if (t.dataset.mode) {
     if (tut()) { toast('Vera: finish my lessons first. Then you choose.'); return; }
-    if (phase !== 'bet' || busy) { toast('Switch modes between hands.'); return; }
-    S.mode = t.dataset.mode; S.since = 0; save(); render(); return;
-  }
-  if (t.dataset.tab) { tab(t.dataset.tab); return; }
-  if (t.dataset.go) { travel(+t.dataset.go); return; }
-  if (t.dataset.join) { join(+t.dataset.join); return; }
-  if (t.dataset.skill) {
-    const sk = SKILLS.find(s => s.id === t.dataset.skill);
-    if (spLeft() < 1 || S.skills[sk.id] >= sk.max) return;
-    S.skills[sk.id]++; S.spent++; Snd.level(); pop(t, `${sk.name} ${S.skills[sk.id]}`); save(); renderCrew(); renderTop(); return;
+    if (phase !== 'bet' || busy) { toast('Switch between hands.'); return; }
+    S.mode = t.dataset.mode; S.since = 0; save(); render(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'counts on every table, real odds, code words filled in.' : S.mode === 'practice' ? 'count hidden, book move on request.' : 'no help, most XP.'}`); return;
   }
   if (t.id === 'mute') { S.opts.sound = !S.opts.sound; Snd.init(); save(); renderTop(); return; }
+  if (t.id === 'mapbtn') { openMap(); return; }
+  if (t.id === 'spdbtn') { S.opts.speed = S.opts.speed === 1 ? 2 : S.opts.speed === 2 ? 4 : 1; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); return; }
+  if (t.id === 'mapclose') { $('#map').hidden = true; return; }
   const a = t.dataset.a;
-  if (a === 'setbet') { const tg = betTarget(), add = tg - S.bets.main; if (S.bank < add) { toast('Not enough chips.'); return; } S.bank -= add; S.bets.main = tg; Snd.chip(); save(); render(); return; }
-  if (a === 'rail') { $('#coach').classList.toggle('open'); renderCoach(); return; }
-  if (a === 'walk') { walk(); return; }
+  if (a === 'setbet') { setBet(betTarget()); return; }
+  if (a === 'rail') { $('#rail').classList.toggle('open'); renderRail(); return; }
+  if (a === 'walk') { join(0); return; }
   if (a === 'proofgo') { runProof(); return; }
+  if (a === 'map') { openMap(); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
   else if (a === 'ins1') insurance(true, t);
   else if (a === 'ins0') insurance(false, t);
-  else if (a === 'hint' && R) { const ad = advice(); if (ad) { R.hinted = true; R.hint = NAMES[ad.move]; renderCoach(); } }
-  else if (a === 'stake') { const amt = Math.round(Math.max(1000, stop().min * 40) * (1 + 0.5 * S.skills.pockets)); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); toast(`Vera stakes you ${fmt(got)}. "Don't make me regret it."`); }); }
+  else if (a === 'hint' && R) { const ad = advice(); if (ad) { R.hinted = true; R.hint = NAMES[ad.move]; renderRail(); } }
+  else if (a === 'stake') { const amt = Math.max(1000, stop().min * 40); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); veraSay(`Here's ${fmt(got)}. Don't make me regret it.`); }); }
   else if (a === 'disguise') {
     const fee = stop().min * 10;
-    if (S.bank < fee) { toast('Not enough for a disguise. Try another casino.'); return; }
-    S.bank -= fee; S.backed = -1; S.heat = 0; S.prevBet = stop().min; rebet(); save(); render(); toast('New wig, new glasses. Keep your bets quieter this time.');
+    if (S.bank < fee) { toast('Not enough for a disguise.'); return; }
+    S.bank -= fee; S.backed = -1; S.heat = 0; S.prevBet = stop().min; rebet(); save(); render(); veraSay('New wig, new glasses. Keep your bets quieter.');
   }
 });
-document.addEventListener('change', e => {
-  if (e.target.id === 'cshow') { S.opts.showCount = e.target.checked; save(); render(); }
-  if (e.target.id === 'cchk') { S.opts.countChecks = e.target.checked; save(); }
-});
+document.addEventListener('change', e => { if (e.target.id === 'cchk') { S.opts.countChecks = e.target.checked; save(); } });
 $('#mform').addEventListener('submit', e => { e.preventDefault(); if (!modalInput) { closeModal(); return; } const v = parseInt($('#mans').value, 10); if (Number.isNaN(v)) return; closeModal(v); });
 $('#mskip').addEventListener('click', () => closeModal(modalInput ? null : undefined));
+$('#map').addEventListener('click', e => { if (e.target.id === 'map') $('#map').hidden = true; });
 document.addEventListener('keydown', e => {
-  if (e.target.matches('input,select,textarea') || !$('#modal').hidden || $('#v-table').hidden || e.metaKey || e.ctrlKey) return;
+  if (e.key === 'Escape' && !$('#map').hidden) { $('#map').hidden = true; return; }
+  if (e.target.matches('input,textarea') || !$('#modal').hidden || !$('#map').hidden || e.metaKey || e.ctrlKey) return;
   Snd.init();
   const k = e.key.toUpperCase();
   if (phase === 'play' && NAMES[k]) { e.preventDefault(); act(k); }
@@ -954,21 +1082,23 @@ function start(data) {
   let saved = data && data.bank !== undefined ? data : null;
   if (!saved) { try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {} }
   S = Object.assign(structuredClone(DEF), saved || {});
-  for (const k of ['opts', 'stats', 'skills']) S[k] = { ...DEF[k], ...(saved && saved[k]) };
+  for (const k of ['opts', 'stats']) S[k] = { ...DEF[k], ...(saved && saved[k]) };
+  if (![1, 2, 4].includes(S.opts.speed)) S.opts.speed = 1;
   S.prog = DEF.prog.map((p, i) => ({ ...p, ...(saved && saved.prog && saved.prog[i]) }));
   if (!unlocked(S.stop)) S.stop = 0;
+  if (!MODES[S.mode]) S.mode = 'coach';
   if (tut()) S.mode = 'coach';
+  if (!stop().chips.includes(S.chip)) S.chip = stop().chips[1];
   window.claude?.hot?.snapshot?.(() => S);
   Monetize.showSlots();
-  if (S.lastSeen && idleRate()) {
-    const mins = Math.min(480, (Date.now() - S.lastSeen) / 60000), g = Math.floor(mins * idleRate());
-    if (g > 0) { S.bank += g; S.stats.idle += g; setTimeout(() => toast(`Your crew earned ${fmt(g)} while you were away.`), 600); }
-  }
-  initCrew(); newShoe(); nextTc(); tab('table');
-  if (S.fresh && !S.bets.main) { S.bets.main = 10; S.bank -= 10; S.prevBet = 10; S.chip = 10; }
+  initTables();
+  if (S.bets.main && S.bets.main < stop().min) refund();
+  if (S.fresh && !S.bets.main) { S.bets.main = stop().min; S.bank -= stop().min; S.prevBet = stop().min; }
+  rebet();
   render();
-  if (S.fresh && !S.prog[0].seen) { S.prog[0].seen = true; story('Stop 1 · ' + STOPS[0].where, STOPS[0].name, STOPS[0].intro, 'Start lesson 1', () => setTimeout(showLesson, 200)); }
+  addChat(null, `${stop().name} · ${stop().where}. Four decks, cut at 75%.`);
+  if (S.fresh && !S.prog[0].seen) { S.prog[0].seen = true; storySeq(STOPS[0].intro, VERA, 'Stop 1 · ' + STOPS[0].where, 'Vera Kane', () => setTimeout(showLesson, 200)); }
   else if (tut() && !LESSONS[S.tut].hands) setTimeout(proof, 400);
+  else setTimeout(() => dealerSay('Place your bets.'), 700);
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
-}

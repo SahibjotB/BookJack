@@ -120,42 +120,79 @@
   }
 
 
-  /* Play one round by the book for a single player, straight from the shoe (cards pop off the end).
-     Returns the player's net in bets and every card that was seen, so callers can keep a count. */
-  function playRound(shoe, rules, bet = 1) {
+  /* Play one full round at a table: every seat plays by the book against one dealer hand,
+     dealt in casino order (one card to each seat, dealer up, second card each, dealer hole).
+     bets: one entry per seat. Returns each seat's net and every card that was turned face up. */
+  function playTable(shoe, rules, bets) {
     const seen = [], d = () => { const c = shoe.pop(); seen.push(c); return c; };
-    const p = [d()], dl = [d()]; p.push(d()); const hole = d(); dl.push(hole);
-    const pBJ = isBJ(p), dBJ = isBJ(dl);
-    if (pBJ || dBJ) return { net: pBJ && dBJ ? 0 : pBJ ? 1.5 * bet : -bet, seen };
-    const hands = [{ cards: p, bet }], up = dl[0].r;
-    for (let i = 0; i < hands.length; i++) {
-      const h = hands[i];
-      if (h.cards.length === 1) { h.cards.push(d()); if (h.aces) continue; }
-      for (;;) {
-        const two = h.cards.length === 2;
-        if (total(h.cards).t >= 21) break;
-        const o = { canDouble: two, canSplit: two && hands.length < 4 && val(h.cards[0].r) === val(h.cards[1].r), canSurrender: !!rules.surrender && two && hands.length === 1 };
-        const m = advise(h.cards, up, rules, o).move;
-        if (m === 'S') break;
-        if (m === 'R') { h.surr = true; break; }
-        if (m === 'D') { h.bet *= 2; h.cards.push(d()); break; }
-        if (m === 'P') { const c2 = h.cards.pop(), aces = c2.r === 'A'; hands.splice(i + 1, 0, { cards: [c2], bet: h.bet, aces }); h.aces = aces; h.cards.push(d()); if (aces) break; continue; }
-        h.cards.push(d());
+    const P = bets.map(b => [{ cards: [], bet: b }]), dl = [];
+    for (let k = 0; k < 2; k++) { P.forEach(h => h[0].cards.push(d())); if (k === 0) dl.push(d()); else dl.push(shoe.pop()); }
+    const hole = dl[1], dBJ = isBJ(dl), up = dl[0].r;
+    const nets = P.map(() => 0);
+    if (dBJ) { seen.push(hole); P.forEach((h, i) => { nets[i] = isBJ(h[0].cards) ? 0 : -h[0].bet; }); return { nets, seen }; }
+    let live = false;
+    P.forEach((hands, si) => {
+      if (isBJ(hands[0].cards)) { hands[0].bj = true; return; }
+      for (let i = 0; i < hands.length; i++) {
+        const h = hands[i];
+        if (h.cards.length === 1) { h.cards.push(d()); if (h.aces) continue; }
+        for (;;) {
+          const two = h.cards.length === 2;
+          if (total(h.cards).t >= 21) break;
+          const o = { canDouble: two, canSplit: two && hands.length < 4 && val(h.cards[0].r) === val(h.cards[1].r), canSurrender: !!rules.surrender && two && hands.length === 1 };
+          const m = advise(h.cards, up, rules, o).move;
+          if (m === 'S') break;
+          if (m === 'R') { h.surr = true; break; }
+          if (m === 'D') { h.bet *= 2; h.cards.push(d()); break; }
+          if (m === 'P') { const c2 = h.cards.pop(), aces = c2.r === 'A'; hands.splice(i + 1, 0, { cards: [c2], bet: h.bet, aces }); h.aces = aces; h.cards.push(d()); if (aces) break; continue; }
+          h.cards.push(d());
+        }
+        if (!h.surr && total(h.cards).t <= 21) live = true;
       }
-    }
-    if (hands.some(h => !h.surr && total(h.cards).t <= 21))
-      for (;;) { const { t, soft } = total(dl); if (t < 17 || (rules.h17 && t === 17 && soft)) dl.push(d()); else break; }
-    const dt = total(dl).t; let net = 0;
-    for (const h of hands) {
-      const t = total(h.cards).t;
-      if (h.surr) net -= h.bet / 2; else if (t > 21) net -= h.bet; else if (dt > 21 || t > dt) net += h.bet; else if (t < dt) net -= h.bet;
-    }
-    return { net, seen };
+    });
+    seen.push(hole);
+    if (live) for (;;) { const { t, soft } = total(dl); if (t < 17 || (rules.h17 && t === 17 && soft)) dl.push(d()); else break; }
+    const dt = total(dl).t;
+    P.forEach((hands, si) => {
+      for (const h of hands) {
+        if (h.bj) { nets[si] += 1.5 * h.bet; continue; }
+        const t = total(h.cards).t;
+        if (h.surr) nets[si] -= h.bet / 2; else if (t > 21) nets[si] -= h.bet; else if (dt > 21 || t > dt) nets[si] += h.bet; else if (t < dt) nets[si] -= h.bet;
+      }
+    });
+    return { nets, seen };
+  }
+  const playRound = (shoe, rules, bet = 1) => { const r = playTable(shoe, rules, [bet]); return { net: r.nets[0], seen: r.seen }; };
+
+  /* Odds from the cards still unseen (the shoe plus the dealer's hole card). comp[v] counts cards of value v, 2..11. */
+  function comp(cards) { const c = Array(12).fill(0); for (const x of cards) c[val(x.r)]++; return c; }
+  function bustIfHit(hand, cm) {
+    const { t, soft } = total(hand), n = cm.reduce((a, b) => a + b, 0);
+    if (soft || t < 12 || !n) return 0;
+    let b = 0; for (let v = 2; v <= 10; v++) if (t + v > 21) b += cm[v];
+    return b / n;
+  }
+  /* Dealer's final total, drawing from this composition (sampling with replacement: accurate to well under a percent).
+     Accounts for the peek: with a ten or Ace up and no blackjack, the hole card can't complete one. */
+  function dealerOdds(upR, cm, h17) {
+    const n = cm.reduce((a, b) => a + b, 0), p = cm.map(x => x / n), out = { 17: 0, 18: 0, 19: 0, 20: 0, 21: 0, bust: 0 };
+    const go = (t, aces, pr, depth) => {
+      while (t > 21 && aces) { t -= 10; aces--; }
+      if (t > 21) { out.bust += pr; return; }
+      if (t > 17 || (t === 17 && !(h17 && aces))) { out[t] += pr; return; }
+      if (depth > 12) { out[17] += pr; return; }
+      for (let v = 2; v <= 11; v++) if (p[v]) go(t + v, aces + (v === 11), pr * p[v], depth + 1);
+    };
+    const u = val(upR);
+    let norm = 1; const excl = u === 10 ? 11 : u === 11 ? 10 : 0;
+    if (excl) norm = 1 - p[excl];
+    for (let v = 2; v <= 11; v++) if (p[v] && v !== excl) go(u + v, (u === 11) + (v === 11), p[v] / norm, 1);
+    return out;
   }
 
   // decks left, rounded to the nearest half deck, as a player would eyeball the discard tray
   const decksLeft = n => Math.max(0.5, Math.round(n / 26) / 2);
   const trueCount = (rc, cardsLeft) => Math.trunc(rc / decksLeft(cardsLeft));
 
-  root.HOC = { SUITS, RANKS, val, hilo, red, total, isBJ, newShoe, advise, twentyOnePlus3, perfectPairs, decksLeft, trueCount, playRound };
+  root.HOC = { SUITS, RANKS, val, hilo, red, total, isBJ, newShoe, advise, twentyOnePlus3, perfectPairs, decksLeft, trueCount, playRound, playTable, comp, bustIfHit, dealerOdds };
 })(typeof window !== 'undefined' ? window : globalThis);

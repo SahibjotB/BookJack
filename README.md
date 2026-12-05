@@ -1,43 +1,15 @@
 # Book Jack
 
-A free-to-play blackjack game that teaches you to play by the book and count cards.
-Travel a route of five casinos, clear each one's mission, keep the heat down, and build a crew.
+A free blackjack game about counting cards as a team. Play money only.
 
-Play money only. Chips have no cash value.
+- Full 7-seat tables: named players with their own faces, builds and personalities, a dealer, and table talk
+- Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk; walk over, bet big, walk away when it cools
+- Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle
+- Full assist (counts on every table, real odds from the cards left, book moves, code words filled in), Practice and Pro modes
+- Deal speed 1x, 2x, 4x
+- Level 1 is Vera's school: card values, running and true count, team play, and a live 100,000-round simulation of playing alone versus with the crew
+- Five casinos on the route map, heat and getting backed off, side bets (21+3, Perfect Pairs)
 
-## Features
+Engine (`engine.js`): basic strategy, multi-seat rounds, Hi-Lo, odds. Measured house edge with perfect play: 0.40% (4 decks, S17, DAS) over 8 million hands.
 
-- Every casino deals from a 4-deck shoe; basic strategy coach for S17 and H17, double after split, late surrender
-- Team play: three spotters count their own simulated tables and signal the big player with the running count hidden in small talk; join hot tables, bet the count, walk when it cools
-- Level 1 ends with a live 200,000-round simulation: flat bettor versus the crew
-- Edge model: about -0.4% off the top with perfect play, +0.5% per true count
-- Three modes: Coach (hints), Practice (verdict after each move), Pro (no assistance, most XP)
-- XP, ranks, streak multiplier and skill points
-- Five casinos as levels, each with a mission and its own rules
-- Level 1 is a required 8-lesson counting tutorial with Vera: house edge, Hi-Lo values, running count with crew code words (+16 is "Sweet"), true count, bet ramp and the math of the player edge, ending in an exam
-- Live count teacher: value tags on every card, code word, true count, current edge and exact raise/lower bet calls
-- Hi-Lo card counting: count checks, speed and true count drills
-- Heat meter: big bet jumps get you backed off
-- Side bets: 21+3 and Perfect Pairs
-- Crew upgrades, including spotters that earn while you're away
-- Synthesised sound effects (Web Audio, no audio files)
-- Fits any screen: the table sizes itself to the viewport with no scrolling
-
-## Run locally
-
-It's a static site with no build step. Open `index.html`, or serve the folder:
-
-```sh
-npx serve .
-```
-
-## Files
-
-- `engine.js`: blackjack rules, basic strategy, side bets, Hi-Lo. Pure functions, testable in Node.
-- `app.js`: table, campaign, coaching, sound, effects and saving (localStorage).
-- `index.html`: markup and styles.
-
-## Monetization hooks
-
-`Monetize` in `app.js` has switches for ad slots (`[data-ad-slot]` elements) and a future premium tier.
-Both are off, and nothing takes real money.
+Static site, no build step. Open `index.html`.
