@@ -340,14 +340,25 @@ function tickTables() {
     t.nextAt = now + 6500 * pace() * (0.85 + Math.random() * 0.3);
     const idx = t.seats.map((s, i) => s && i !== 3 ? i : -1).filter(i => i >= 0);
     const r = E.playTable(t.shoe, stop(), idx.map(() => 1));
+    t.snap = { dealer: r.dealer, seats: Object.fromEntries(idx.map((seatI, k) => [seatI, r.hands[k][0]])), at: now };
     r.seen.forEach(c => { t.rc += E.hilo(c.r); });
     t.last = r.seen.slice(-5); changed = true;
     if (t.shoe.length < cutOf(t)) { t.shufUntil = now + SHUFFLE_MS; continue; }
     if (t.host && signalsOn() && tcOf(t) >= HOT && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
   }
+  // Full assist: when your table cools below the +2 threshold, move to the highest-count table that has reached it
+  if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT) {
+    const best = bestTable();
+    if (best) { toast(`Switching to ${best.name}: ${sgn(tcOf(best))} true, bet ${fmt(kellyBet(tcOf(best)))}`); join(best.k); }
+  }
   const me = T();
   if (me.shufUntil && now >= me.shufUntil) { freshShoe(me); me.watched = true; churn(me); dealerSay('Cards are in. Good luck, everybody.'); Snd.chip(); render(); return; }
   if (changed || me.shufUntil) { renderCrew(); renderFeltTop(); renderFloor(); if (me.shufUntil) renderDock(); }
+}
+function bestTable() {
+  let best = null;
+  for (const t of tables) { if (t === T() || shuffling(t)) continue; const v = tcOf(t); if (v >= HOT && (!best || v > tcOf(best))) best = t; }
+  return best;
 }
 function signal(t) {
   t.sig = { rc: t.rc, age: 0 };
@@ -452,13 +463,23 @@ function tableStatus(t) {
 
 function renderCrew() {
   const idle = phase === 'bet' && !busy, fl = view === 'floor', sig = tables.some(t => t.sig && t !== T());
-  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"${idle || fl ? '' : ' disabled'}><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Back to table' : 'Casino floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : '6 tables'}</span></button>`;
+  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Back to table' : 'Casino floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : '6 tables'}</span></button>`;
   $('#crew').innerHTML = floorBtn + tables.filter(t => t.host).map(t => {
     const here = t === T(), lock = tut() && S.tut < 4;
     return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${t.host.c}" data-join="${t.k}"${here || !idle || lock ? ' disabled' : ''} aria-label="${esc(t.host.short)} at ${esc(t.name)}">${avatar(t.host)}<span class="nm">${esc(t.host.short)} · T${t.k + 1}${here ? ' · you' : ''}</span><span class="st">${tableStatus(t)}</span></button>`;
   }).join('');
 }
 const FSEAT = [0, 1, 2, 3, 4, 5, 6].map(i => { const a = i / 6 * Math.PI; return [(100 + 74 * Math.cos(a)) / 2, (14 + 84 * Math.sin(a)) / 1.2]; });
+const mini = cards => cards && cards.length ? `<span class="mc2">${cards.map(c => `<i class="${E.red(c.s) ? 'r' : ''}">${c.r}${c.s}</i>`).join('')}</span>` : '';
+const tableHands = t => {
+  if (t === T() && R) {
+    const seats = {};
+    for (const i in R.npc) seats[i] = R.npc[i].hands[0].cards;
+    seats[3] = R.hands[0].cards;
+    return { dealer: R.dealer, seats };
+  }
+  return t.snap ? { dealer: t.snap.dealer, seats: t.snap.seats } : { dealer: [], seats: {} };
+};
 function renderFloor() {
   const el = $('#floor'); if (!el || view !== 'floor') return;
   const idle = phase === 'bet' && !busy, lock = tut() && S.tut < 4, keep = 10000;
@@ -466,14 +487,15 @@ function renderFloor() {
     const here = t === T(), v = tcOf(t), left = Math.ceil((t.shufUntil - Date.now()) / 1000), shuf = t.shufUntil && left > 0;
     const seats = t.seats.map((st, i) => {
       const [x, y] = FSEAT[i];
-      if (i === 3 && here) return `<span class="fs you" style="left:${x}%;top:${y}%">${avatar(YOU)}</span>`;
+      const hand = tableHands(t).seats[i];
+      if (i === 3 && here) return `<span class="fs you" style="left:${x}%;top:${y}%">${avatar(YOU)}${mini(hand)}</span>`;
       if (!st || i === 3) return `<span class="fs empty" style="left:${x}%;top:${y}%"></span>`;
-      return `<span class="fs${st.crew ? ' crewm' : ''}" style="left:${x}%;top:${y}%;--sc:${st.p.c}">${avatar(st.p)}</span>`;
+      return `<span class="fs${st.crew ? ' crewm' : ''}" style="left:${x}%;top:${y}%;--sc:${st.p.c}">${avatar(st.p)}${mini(hand)}</span>`;
     }).join('');
     const tag = here ? 'You\'re here' : shuf ? `Shuffling ${left}s` : t.sig ? 'Signal!' : t.host ? t.host.short : 'Open seat';
     return `<button class="ft${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}${v >= HOT && !shuf ? ' hot' : ''}" data-join="${t.k}"${here || !idle || (lock && t.k) ? ' disabled' : ''} style="--sc:${t.host ? t.host.c : 'var(--acc)'}">
       <span class="fhead"><b>Table ${t.k + 1}</b><span class="ftag">${esc(tag)}</span></span>
-      <span class="ftab"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M8 14H192A92 98 0 0 1 8 14Z" fill="var(--felt)" stroke="#5a3d2b" stroke-width="7"/><path d="M40 14A60 62 0 0 0 160 14" fill="none" stroke="#ffffff30" stroke-width="1.5"/><rect x="88" y="16" width="24" height="10" rx="2" fill="#ffffffaa"/></svg><span class="fs dealer" style="left:50%;top:2%">${avatar(stop().dealer)}</span>${seats}</span>
+      <span class="ftab"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M8 14H192A92 98 0 0 1 8 14Z" fill="var(--felt)" stroke="#5a3d2b" stroke-width="7"/><path d="M40 14A60 62 0 0 0 160 14" fill="none" stroke="#ffffff30" stroke-width="1.5"/><rect x="88" y="16" width="24" height="10" rx="2" fill="#ffffffaa"/></svg><span class="fs dealer" style="left:50%;top:2%">${avatar(stop().dealer)}${mini(tableHands(t).dealer)}</span>${seats}</span>
       <span class="fcount">${shuf ? 'Count resets to 0' : `<b>${codeWord(t.rc)} (${sgn(t.rc)})</b> · TC ${sgn(v)}`}</span>
       <span class="fbet">${shuf ? '—' : `Bet ${fmt(kellyBet(v))}`}<i>${shuf ? '' : edgeAt(v) > 0 ? ` · edge +${edgeAt(v)}%` : ' · no edge'}</i></span>
     </button>`;
@@ -1097,7 +1119,7 @@ document.addEventListener('click', e => {
   if (a === 'walk') { join(0); return; }
   if (a === 'proofgo') { runProof(); return; }
   if (a === 'map') { openMap(); return; }
-  if (a === 'floor') { if (phase !== 'bet' || busy) return; view = 'floor'; render(); return; }
+  if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }
   if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 10000))); if (!amt || phase !== 'bet') return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); veraSay(S.debt ? `${fmt(amt)} off the loans. ${fmt(S.debt)} to go.` : 'Debt free. Told you it was arithmetic.'); save(); render(); return; }
   if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } refund(); save(); showTitle(); return; }

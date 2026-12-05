@@ -129,7 +129,7 @@
     for (let k = 0; k < 2; k++) { P.forEach(h => h[0].cards.push(d())); if (k === 0) dl.push(d()); else dl.push(shoe.pop()); }
     const hole = dl[1], dBJ = isBJ(dl), up = dl[0].r;
     const nets = P.map(() => 0);
-    if (dBJ) { seen.push(hole); P.forEach((h, i) => { nets[i] = isBJ(h[0].cards) ? 0 : -h[0].bet; }); return { nets, seen }; }
+    if (dBJ) { seen.push(hole); P.forEach((h, i) => { nets[i] = isBJ(h[0].cards) ? 0 : -h[0].bet; }); return { nets, seen, dealer: dl.slice(), hands: P.map(hs => hs.map(h => h.cards.slice())) }; }
     let live = false;
     P.forEach((hands, si) => {
       if (isBJ(hands[0].cards)) { hands[0].bj = true; return; }
@@ -160,7 +160,7 @@
         if (h.surr) nets[si] -= h.bet / 2; else if (t > 21) nets[si] -= h.bet; else if (dt > 21 || t > dt) nets[si] += h.bet; else if (t < dt) nets[si] -= h.bet;
       }
     });
-    return { nets, seen };
+    return { nets, seen, dealer: dl.slice(), hands: P.map(hs => hs.map(h => h.cards.slice())) };
   }
   const playRound = (shoe, rules, bet = 1) => { const r = playTable(shoe, rules, [bet]); return { net: r.nets[0], seen: r.seen }; };
 
