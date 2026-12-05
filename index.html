@@ -285,6 +285,41 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 .stop .sky svg{position:absolute;inset:0;width:100%;height:100%}
 .stop .num{position:absolute;left:10px;top:10px;font:800 11px/1 Unbounded,sans-serif;background:#000a;color:#fff;border-radius:999px;padding:5px 9px}
 .stop .bd{padding:12px 14px 14px;display:grid;gap:8px;align-content:start}
+
+/* story scenes behind the text box */
+.scene{position:fixed;inset:0;z-index:32;background:#05030a;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.scene.on{opacity:1}
+.scene .sc{position:absolute;inset:0;opacity:0;transition:opacity .7s ease}
+.scene .sc.show{opacity:1}
+.scene svg{width:100%;height:100%;display:block}
+.scene.on~.dlg{background:linear-gradient(180deg,#0000 55%,#05030a99 100%)}
+/* the menu */
+.mtabs{display:flex;gap:6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+.mtabs::-webkit-scrollbar{display:none}
+.mtab{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:inherit;font-weight:700;font-size:14px;position:relative}
+.mtab[aria-pressed=true]{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.mtab:disabled{opacity:.4}
+.mtab .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--gold)}
+.route[hidden],.mpanel[hidden]{display:none}
+.mpanel{max-height:min(62dvh,560px);overflow-y:auto;padding:2px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.mcard{display:flex;gap:12px;align-items:flex-start;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--sc,var(--acc));border-radius:16px;padding:12px}
+.mcard .av{width:56px;height:56px;flex:none}
+.mcard>div{display:grid;gap:4px;min-width:0}
+.mcard b{font:800 15px/1.2 Unbounded,sans-serif}
+.mcard.lock{opacity:.55}
+.mcard.biz{--sc:var(--gold)}
+.mcard.biz.own{--sc:var(--ok);background:color-mix(in oklab,var(--panel2),var(--ok) 8%)}
+.mcard .pay{font-weight:800;color:var(--ok)}
+.mcard .btn{justify-self:start;margin-top:4px}
+.bizhead{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.bizhead>div{background:#0006;border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:4px}
+.bizhead b{font:800 clamp(14px,3.6vw,20px)/1 Unbounded,sans-serif;color:var(--gold)}
+.lore{display:grid;gap:10px}
+.lore article{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:6px}
+.lore h4{margin:0;font:800 16px/1.2 Unbounded,sans-serif}
+.lore p{margin:0;line-height:1.5;color:var(--ink)}
+.lore .lock{opacity:.5}
 .locheat{font-weight:800;color:var(--ok)}.locheat.warm{color:var(--gold)}.locheat.hot{color:var(--bad)}
 .stop.lock .sky{filter:grayscale(1) brightness(.45)}
 .stop.lock .bd{opacity:.7}
@@ -409,6 +444,67 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 @media(max-width:420px){.heat{display:none}}
 @media(max-height:760px) and (max-width:900px){.tm .av{display:none}.prime .chips3>div{padding:4px 7px}.prime .betcall{padding:5px 10px}}
 @media(max-width:700px){.crew{display:flex;overflow-x:auto;gap:6px;scroll-snap-type:x proximity}.crew>.tm{flex:0 0 96px;scroll-snap-align:start}}
+
+.sets{display:grid;gap:8px}
+.sets h4{margin:6px 0 0;font:800 13px/1 Unbounded,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.setrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.setopt{display:grid;gap:4px;text-align:left;min-height:56px;padding:10px 12px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-family:inherit}
+.setopt b{font:800 14px/1.1 Unbounded,sans-serif}
+.setopt[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+/* phones: every tap target at least 40px, no double-tap zoom, safe areas */
+button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media(max-width:700px){
+  .bizhead{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+  .mgrid{grid-template-columns:1fr}
+  #map .panel{padding:14px;max-height:calc(100dvh - 16px)}
+  #map.modal{padding:8px}
+  .mpanel{max-height:calc(100dvh - 190px)}
+  .seg button{min-height:40px}
+  .iconbtn,.casino{width:40px;height:40px}
+  .morebtn{min-height:40px}
+  .hud{padding-top:max(8px,env(safe-area-inset-top))}
+}
+@media(max-width:700px){#fl .pill+.pill{display:none}}
+@media(max-width:400px){.hud .seg{display:none}.stat b{font-size:14px}}
+/* phones on their side: felt on the left, the count on the right, everything smaller */
+@media(orientation:landscape) and (max-height:520px){
+  .hud{padding:4px max(10px,env(safe-area-inset-left));gap:8px;min-height:0}
+  .hud .rank,.logo span,.xp{display:none}
+  .stat span{display:none}.stat b{font-size:15px}
+  .seg button{min-height:34px;padding:4px 8px;font-size:11px}
+  .iconbtn,.casino{width:38px;height:38px}
+  main{padding:4px max(8px,env(safe-area-inset-left)) 4px}
+  .play{grid-template-columns:minmax(0,1fr) 262px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"crew crew" "felt rail" "felt dock";gap:5px 8px}
+  .dock{align-self:end}.bar{flex-wrap:nowrap;width:100%}.bar .btn{flex:1 1 0;padding:6px 6px}
+  .chip{width:32px;height:32px}
+  .rail{overflow-y:auto;position:static;max-height:none}
+  .rail>*{flex:none}
+  .crew{display:flex;overflow-x:auto;gap:5px}
+  .crew>.tm{flex:0 0 auto;min-height:0;padding:3px 8px;grid-template-columns:auto;gap:0}
+  .tm .av,.tm .st{display:none}
+  .tm .nm{font-size:11px}
+  .tablewrap{padding:4px;border-radius:18px}
+  .dock{gap:4px}
+  .ticker{min-height:22px;gap:8px}.ticker #tkbank{font-size:14px}.tk-d{font-size:16px}.tk-lbl,.tk-n{font-size:10px}
+  .chip{width:34px;height:34px;font-size:10px}
+  .rack{gap:4px;padding:3px 6px}
+  .bar .btn{min-height:38px;padding:6px 12px}
+  .btn kbd{display:none}
+  .dlgbox{min-height:120px;grid-template-columns:90px minmax(0,1fr)}
+  .dlgtxt{padding:8px 12px}
+}
+
+/* short tables (small phones, phones on their side): smaller cards and bet spots so your hand always fits */
+@container (max-height:300px){
+  .felt{--cw:clamp(26px,13cqh,60px);--mw:clamp(18px,8cqh,40px);padding-top:4px;padding-bottom:4px}
+  .spot{min-width:32px}.spot.main{min-width:42px;border-width:2px}.me{gap:0}.spots{gap:10px}
+  .spot .nm{font-size:7px}.spot .amt{font-size:10px}
+  .hands{min-height:calc(var(--cw)*1.4 + 14px)}
+  .dtag .av{width:18px;height:18px}.dtag{font-size:10px}
+  .pill{font-size:10px;padding:2px 8px}
+}
+@media(max-height:700px) and (max-width:700px){.prime>.lbl{display:none}.prime .chips3 span{font-size:9px}}
+@media(orientation:landscape) and (max-height:520px){#fl .pill+.pill{display:none}.casino b,.casino span{display:none}.mapic{display:block;width:20px;height:20px}.casino{padding:0;place-items:center}}
 @media(prefers-reduced-motion:reduce){.card.fresh,.felt.shake,.btn.book,.modal .panel,.tm.sig,.bubble,.dlgbox,#dlg.talking .dlgpor .av,#dlg[data-full] .dlgnext{animation:none}}
 </style>
 </head>
@@ -416,7 +512,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 <header class="hud">
   <button class="iconbtn" data-a="menu" aria-label="Save and go to the title screen" title="Save files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <h1 class="logo"><img src="logo.svg" alt="" width="64" height="61"><span>Book Jack</span></h1>
-  <button class="casino" id="mapbtn" aria-label="Open the casino map"><svg class="mapic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><b id="cname"></b><span>Casino map</span></button>
+  <button class="casino" id="mapbtn" aria-label="Open the menu"><svg class="mapic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><b id="cname"></b><span>Menu</span></button>
   <div class="rank"><div class="ring" id="ring"><b id="lvl">1</b></div><div class="xp"><span id="xptxt"></span><div class="bar2"><i id="xpbar"></i></div></div></div>
   <div class="stat"><span>Bankroll</span><b id="bank">$0</b></div>
   <div class="stat debt"><span id="debtlbl">The test</span><b id="debt">$0</b></div>
@@ -472,9 +568,12 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
   <button type="button" class="btn" id="mskip">Skip</button>
 </form></div>
 <div class="modal" id="map" hidden><div class="panel wide" style="max-width:1100px">
-  <div class="mhead"><div style="display:grid;gap:6px"><span class="kicker">Puerto Ámbar</span><h3>Five casinos. Never the same room too long.</h3></div><button class="iconbtn" id="mapclose" style="margin-left:auto" aria-label="Close map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mhead"><div style="display:grid;gap:6px"><span class="kicker" id="menukick">Jack's office</span><h3 id="menutitle"></h3></div><button class="iconbtn" id="mapclose" style="margin-left:auto" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div class="mtabs" id="mtabs" role="toolbar" aria-label="Menu"></div>
   <div class="route" id="route"></div>
+  <div class="mpanel" id="mpanel" hidden></div>
 </div></div>
+<div class="scene" id="scene" hidden aria-hidden="true"><div class="sc"></div><div class="sc"></div></div>
 <div class="dlg" id="dlg" hidden>
   <div class="dlgbox" role="dialog" aria-labelledby="dlgname">
     <div class="dlgpor" id="dlgpor" aria-hidden="true"></div>
@@ -489,6 +588,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 <div class="toast" id="toast" hidden></div>
 <div class="fx" id="fx" aria-hidden="true"></div>
 <script src="engine.js"></script>
+<script src="scenes.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

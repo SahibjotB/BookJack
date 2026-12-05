@@ -74,13 +74,40 @@ const RECRUITS = [
   { id: 'silencio', rank: 8, n: 'El Silencio', short: 'Silencio', c: '#e5e7eb', job: 'Never says a word. A back-off no longer costs you a disguise, and that casino cools off.', look: { skin: 1, hair: 'buzz', hc: '#222', shirt: '#0a0a0a', tie: '#0a0a0a', shades: 1, build: 1.25, mood: 'flat' } }
 ];
 const RC = Object.fromEntries(RECRUITS.map(r => [r.id, r]));
+// Old-timers across Mexico who knew Walt
+const OLD = {
+  rosa: { n: 'Rosa', short: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#d4d4dc', shirt: '#111', vest: 1, build: 0.95, glasses: 1 } },
+  chema: { n: 'Don Chema', short: 'Don Chema', c: '#ff8a73', look: { skin: 3, hair: 'bald', hc: '#e5e2dc', shirt: '#f5f5f4', vest: 1, build: 1.15, beard: 1 } },
+  lupe: { n: 'Doña Lupe', short: 'Doña Lupe', c: '#5fd3ff', look: { skin: 2, hair: 'bun', hc: '#e5e2dc', shirt: '#1e3a5f', build: 0.92, glasses: 1, ear: 1 } },
+  ruiz: { n: 'Capitán Ruiz', short: 'Capitán Ruiz', c: '#ff6fb5', look: { skin: 4, hair: 'short', hc: '#e5e2dc', hat: 'cap', hatc: '#1e3a5f', shirt: '#2e5a6b', build: 1.1, beard: 1 } }
+};
+// What Jack learns about his grandfather, in order. Unlocked by the story; read again in the menu.
+const LORE = [
+  { id: 'photo', t: 'The photo', x: 'Walt at a card table in Puerto Ámbar, 1962. Jack found it in his things after the funeral. It\'s why he came to Mexico.' },
+  { id: 'rosa', t: 'Rosa remembers', x: 'Rosa dealt to a young American named Walt at La Perla. He tapped the felt twice before he stood, the way Jack does, and he never once played a hand by feel.' },
+  { id: 'chema', t: 'The cardboard suitcase', x: 'Tijuana, 1963. Walt worked the border card rooms with a cardboard suitcase and a borrowed suit. Don Chema poured his drinks: one beer, all night, never finished.' },
+  { id: 'lupe', t: 'Elena', x: 'Monterrey, 1966. Doña Lupe backed Walt off at the Imperial. He bowed, came back the next night in a priest\'s collar, and left town with Elena, a croupier. Jack\'s grandmother was named Elena.' },
+  { id: 'ruiz', t: 'The night he broke the book', x: 'Mazatlán, 1969. Walt drank, played by feel, and lost everything. Capitán Ruiz gave him a bunk on his boat. After that night Walt wrote every hand down in a little black book.' },
+  { id: 'severo', t: 'The black book', x: 'Mexico City, 1971. Walt beat the Zafiro, which belonged to Don Severo\'s father. The old man kept Walt\'s black book as a trophy, and the word written on its cover: BOOKJACK.' }
+];
+const learn = id => { if (S && !S.lore.includes(id)) { S.lore.push(id); toast(`Grandpa's story: ${LORE.find(l => l.id === id).t}`); } };
+// Don Severo's businesses. Jack keeps the books, and puts his winnings to work. Each one pays at the end of every night.
+const BIZ = [
+  { id: 'taco', n: 'Taquería chain', where: 'Puerto Ámbar', cost: 20000, pay: 700, need: 0, x: 'Six stands on the beach road. Cash all day.' },
+  { id: 'club', n: 'Beach club', where: 'Puerto Ámbar', cost: 60000, pay: 2200, need: 1, x: 'Cabanas, a DJ, and the best sunset in town.' },
+  { id: 'tequila', n: 'Tequila distillery', where: 'Jalisco', cost: 150000, pay: 5600, need: 2, x: 'Blue agave, oak barrels, an export licence.' },
+  { id: 'hotel', n: 'Boutique hotel', where: 'Mazatlán', cost: 300000, pay: 11500, need: 3, x: 'Forty rooms on the Malecón. The high rollers stay with you.' },
+  { id: 'casino', n: 'Your own casino', where: 'Puerto Ámbar', cost: 750000, pay: 30000, need: 5, x: 'La Perla is for sale. The house always wins. Now you are the house.' }
+];
+const bizIncome = () => BIZ.filter(b => S.biz.includes(b.id)).reduce((a, b) => a + b.pay, 0);
+const cleared = () => S.prog.slice(1).filter(p => p.done).length; // casinos beaten after the test
 const has = id => !!(S && S.recruits && S.recruits.includes(id));
 const CREW = [
   { n: 'Maya Okafor', short: 'Maya', c: '#ff8a73', look: { skin: 4, hair: 'curly', hc: '#1b1210', shirt: '#c2410c', build: 0.95, ear: 1 } },
   { n: 'Theo Lindqvist', short: 'Theo', c: '#5fd3ff', look: { skin: 0, hair: 'short', hc: '#e8c477', shirt: '#1e3a8a', build: 1.18, beard: 1 } },
   { n: 'Priya Raman', short: 'Priya', c: '#ffd36b', look: { skin: 2, hair: 'long', hc: '#20140f', shirt: '#6d28d9', build: 0.9, ear: 1 } }
 ];
-const YOU = { n: 'You', short: 'You', c: '#ffffff', look: { skin: 2, hair: 'short', hc: '#1a120c', shirt: '#111827', tie: '#b8f25c', build: 1.05 } };
+const YOU = { n: 'Jack', short: 'Jack', c: '#ffffff', look: { skin: 2, hair: 'short', hc: '#1a120c', shirt: '#111827', tie: '#b8f25c', build: 1.05 } };
 const PIT = { n: 'Pit boss', short: 'Pit boss', c: '#ff6b6b', look: { skin: 1, hair: 'buzz', hc: '#555', shirt: '#111', tie: 1, build: 1.3, mood: 'flat' } };
 /* Other players. style: book (plays the chart), gut (stands on 12 or more), wild (hits to 17, doubles 9 to 11) */
 const NPCS = [
@@ -111,23 +138,23 @@ const SAY = {
 };
 
 /* ---------- the route ---------- */
-const CITY = 'Puerto Ámbar';
+const CITY = 'Mexico';
 const STOPS = [
-  { name: 'La Perla', where: 'Old town card room', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 6 },
-    dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#2a1a12', shirt: '#111', vest: 1, build: 0.95 } },
-    intro: [[VERA, 'La Perla. Don Severo has lost a fortune at these tables.'], [VERA, 'Four decks, cut at 75%. Count every card, bet the count, play the book.']] },
-  { name: 'Casino Marea', where: 'Harbor district', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
+  { name: 'La Perla', where: 'Puerto Ámbar', scene: 'perla', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 6 },
+    dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#d4d4dc', shirt: '#111', vest: 1, build: 0.95, glasses: 1 } },
+    intro: [[VERA, 'La Perla. Don Severo has lost a fortune at these tables.', 'perla'], [VERA, 'Four decks, cut at 75%. Count every card, bet the count, play the book.']] },
+  { name: 'Casino Frontera', where: 'Tijuana', scene: 'tijuana', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
     dealer: { n: 'Julio', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
-    intro: [[BOSS, 'The Marea. Floating casino, owned by men who laughed at me. Take $5,000 off them.'], [VERA, 'The dealer hits soft 17 here. That costs you 0.2%. Only bet big when the crew calls you in.']] },
-  { name: 'Hotel Imperial', where: 'Plaza de Armas', decks: 4, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
+    intro: [[BOSS, 'Tijuana. The Frontera took a million from my brother. Take $5,000 back, and don\'t get noticed.', 'tijuana'], [null, 'Across the street from the casino, an old cantina. The bartender stares at you like he\'s seen a ghost.', 'cantina'], [OLD.chema, 'Forgive me. Sixty years ago an American sat on that stool. Walt. Same face. Same way of folding his hands.'], [OLD.chema, 'One beer, all night, never finished. Then he went across the street and took the Frontera apart.'], [YOU, 'Walt was my grandfather.'], [OLD.chema, 'Then the beer is on the house. It\'s been waiting sixty years.'], [VERA, 'The dealer hits soft 17 here. That costs you 0.2%. Only bet big when the crew calls you in.', 'tijuana']], lore: 'chema' },
+  { name: 'Hotel Imperial', where: 'Monterrey', scene: 'monterrey', decks: 4, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
     dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
-    intro: [[BOSS, 'The Imperial. Old money, old cameras, sharp pit. $10,000.'], [VERA, 'Late surrender here. And remember: never the same room too many nights in a row.']] },
-  { name: 'El Faro Grand', where: 'The Malecón', decks: 4, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
+    intro: [[BOSS, 'Monterrey. Old money, old cameras, sharp pit. $10,000.', 'monterrey'], [null, 'In the hotel bar, an old woman in a pit boss\'s blazer from another decade waves you over.', 'cantina'], [OLD.lupe, 'I ran this pit for thirty years. In 1966 I backed off an American. Walt. He bowed to me.'], [OLD.lupe, 'The next night he came back dressed as a priest. When he left town, he took our best croupier with him. Elena.'], [YOU, 'Elena was my grandmother.'], [OLD.lupe, 'Ay. Then you know he was not a priest. You bet exactly like him, mijo. Be careful here.'], [VERA, 'Late surrender at this one. And never the same room too many nights in a row.', 'monterrey']], lore: 'lupe' },
+  { name: 'El Faro Grand', where: 'Mazatlán', scene: 'mazatlan', decks: 4, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
     dealer: { n: 'Víctor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
-    intro: [[BOSS, 'El Faro. The biggest room on the Malecón, and a camera over every felt.'], [BOSS, 'They took two million from me last year. Bring me $20,000 of it back.']] },
-  { name: 'Club Zafiro', where: 'Private salon, invitation only', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
+    intro: [[BOSS, 'Mazatlán. El Faro is the biggest room on the coast, a camera over every felt. Bring me $20,000.', 'mazatlan'], [null, 'On the Malecón, an old fisherman mending a net looks up as you pass.'], [OLD.ruiz, 'Walt\'s boy? No. Grandson. You walk like him.'], [OLD.ruiz, 'He came here in 1969 and forgot his own rules. Drank, played by feel, lost everything. Slept on my boat for a month.'], [OLD.ruiz, 'After that he wrote every hand in a little black book. Said the book never gets drunk.'], [VERA, '"The book never gets drunk." I used to say that to you every Sunday.', 'mazatlan']], lore: 'ruiz' },
+  { name: 'Club Zafiro', where: 'Mexico City', scene: 'cdmx', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
     dealer: { n: 'Inés', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
-    intro: [[BOSS, 'The Zafiro. Invitation only. It belongs to the man who sold me out.'], [BOSS, '$500 minimum. Take $40,000 and this city is finished with me.']] }
+    intro: [[BOSS, 'Mexico City. The Zafiro. Invitation only.', 'cdmx'], [BOSS, 'It belonged to my father, until the man who runs it now took it from him. $500 minimum. Take $40,000.'], [BOSS, 'And Jack. When you said "bookjack" in my office, I knew that word. My father used to say it. Finish this, and I will tell you why.']] }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -360,7 +387,7 @@ const KEY = 'hoc.save.v2';
 // one night at a casino: from the first hand to the end-of-night summary
 const freshNight = () => ({ hands: 0, won: 0, lost: 0, net: 0, dec: 0, ok: 0, xpYou: 0, xpCrew: 0, xpBonus: 0 });
 const DEF = {
-  name: '', debt: 0, paid: 0, bank: 25000, story: 2, recruits: [], loc: STOPS.map(() => 0), xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
+  name: '', debt: 0, paid: 0, bank: 25000, story: 3, recruits: [], loc: STOPS.map(() => 0), lore: [], biz: [], xp: 0, mode: 'coach', stop: 0, streak: 0, best: 0, chip: 10,
   bets: { main: 0, pp: 0, t3: 0 }, last: { main: 10, pp: 0, t3: 0 }, prevBet: 10,
   opts: { countChecks: true, sound: true, speed: 1 },
   stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, checks: 0 },
@@ -454,7 +481,7 @@ function tickTables() {
     if ((t.host || !tut()) && signalsOn() && tcOf(t) >= HOT && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
   }
   // Full assist: when your table cools below the +2 threshold, move to the highest-count table that has reached it
-  if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT) {
+  if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT && !dlgOpen() && $('#map').hidden && $('#modal').hidden && view !== 'floor') {
     const best = bestTable();
     if (best) { toast(`Switching to ${best.name}: ${sgn(tcOf(best))} true, bet ${fmt(kellyBet(tcOf(best)))}`); join(best.k); }
   }
@@ -483,8 +510,8 @@ function openerSignal() {
   S.opener = true;
   signal(t, 'Ugh, this drink\'s way too sweet. Somebody send it back.');
   setTimeout(() => dialog([
-    { who: YOU, name: 'You', kick: `${t.name} · ${t.host.short}`, text: 'Maya, across the room. "Too sweet." Your code: Sweet is a running count of +16. Sixteen more low cards than high ones have left that shoe.' },
-    { who: YOU, name: 'You', kick: `${t.name} · ${t.host.short}`, text: 'You never saw those cards. Only the count. From here on, you remember every card that comes out of that shoe.' },
+    { who: YOU, name: 'Jack', kick: `${t.name} · ${t.host.short}`, text: 'Maya, across the room. "Too sweet." Your code: Sweet is a running count of +16. Sixteen more low cards than high ones have left that shoe.' },
+    { who: YOU, name: 'Jack', kick: `${t.name} · ${t.host.short}`, text: 'You never saw those cards. Only the count. From here on, you remember every card that comes out of that shoe.' },
     { who: VERA, name: VERA.n, kick: 'A memory', text: '"When the shoe goes sweet, you sit down. Play by the book and it isn\'t gambling. That\'s bookjack."', btn: 'Walk over' }
   ], () => setTimeout(showLesson, 200)), 700);
 }
@@ -1147,10 +1174,21 @@ function openModal(kick, title, text, opt = {}) {
 /* ---------- story: an RPG text box along the bottom. The words type out; click, Space or Enter goes on. ----------
    The box stays on screen between lines: only its text changes, so nothing flashes or re-animates. */
 const NARR_MARK = '<svg class="narr-mark" viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(-18 11 21)"/><rect x="22" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(18 28 21)"/><rect x="8" y="3" width="24" height="5" rx="2" fill="var(--acc)"/></svg>';
-let dlgQ = [], dlgI = 0, dlgDone = null, dlgRaf = 0, dlgPor = null;
+let dlgQ = [], dlgI = 0, dlgDone = null, dlgRaf = 0, dlgPor = null, sceneKey = null, sceneLayer = 0;
+// Story scenes draw a full-screen background behind the text box, cross-fading when the place changes
+function setScene(k) {
+  const el = $('#scene'); if (!el) return;
+  if (!k || !window.SCENES || !SCENES[k]) { sceneKey = null; el.classList.remove('on'); return; }
+  el.hidden = false; el.classList.add('on');
+  if (k === sceneKey) return;
+  sceneKey = k; sceneLayer ^= 1;
+  const ls = el.querySelectorAll('.sc'), next = ls[sceneLayer], prev = ls[sceneLayer ^ 1];
+  next.innerHTML = SCENES[k](); next.classList.add('show'); prev.classList.remove('show');
+}
 const dlgOpen = () => !$('#dlg').hidden;
 const dlgSetFull = on => { const b = $('#dlg'); if (on) b.setAttribute('data-full', ''); else b.removeAttribute('data-full'); b.classList.toggle('talking', !on); };
 function dialog(lines, done) {
+  let bg = null; lines.forEach(l => { if (l.bg !== undefined) bg = l.bg; l.bg = bg; }); // a scene lasts until the next one
   dlgQ = lines; dlgI = 0; dlgDone = done || null;
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); // so Space can't press a button underneath
   dlgPor = null; $('#dlg').hidden = false; dlgShow();
@@ -1163,6 +1201,7 @@ function dlgShow() {
     por.style.setProperty('--sc', L.who ? L.who.c : 'var(--acc)');
     por.classList.toggle('narr', !L.who);
   }
+  setScene(L.bg);
   $('#dlgname').textContent = L.name;
   $('#dlgname').style.color = L.who ? L.who.c : 'var(--acc)';
   $('#dlgkick').textContent = L.kick || '';
@@ -1195,13 +1234,13 @@ function dlgNext() {
 function dlgClose() {
   cancelAnimationFrame(dlgRaf); dlgRaf = 0;
   const cb = dlgDone; dlgDone = null; dlgQ = [];
-  $('#dlg').hidden = true; dlgSetFull(true);
+  $('#dlg').hidden = true; dlgSetFull(true); setScene(null);
   if (cb) cb();
 }
 function story(kick, title, text, button, cb, who) { dialog([{ who, name: who ? who.n : title, kick, text, btn: button }], cb ? () => cb() : null); }
 function storySeq(lines, who, kick, title, done) {
   dialog(lines.map(l => Array.isArray(l)
-    ? { who: l[0], name: l[0] ? l[0].n : 'Narrator', kick, text: l[1] }
+    ? { who: l[0], name: l[0] ? l[0].n : 'Narrator', kick, text: l[1], bg: l[2] }
     : { who, name: who ? who.n : 'Narrator', kick, text: l }), done || null);
 }
 $('#dlg').addEventListener('click', e => { if (!e.target.closest('#dlgskip')) dlgNext(); });
@@ -1214,27 +1253,37 @@ const TEST_GOAL = 250000, FUND = 100000;
 function timeSkip() {
   storySeq([
     [VERA, 'First night done. Every hand by the book.'],
-    [null, 'Six weeks later.'],
-    [null, `Every night, the same system: the crew counts, signals the hot shoes, and you bet them. La Perla, back rooms, card clubs, never the same table twice.`],
-    [null, `Don Severo's ${fmt(25000)} became ${fmt(TEST_GOAL)}.`],
-    [BOSS, 'A quarter of a million. From a tourist I almost threw in the sea.'],
-    [BOSS, `Bookjack. Your grandfather was right. Here: ${fmt(FUND)}. Your own team, my money. Pay it back from the casinos that robbed me.`],
-    [BOSS, 'Five rooms in this city. Hit them all. But never the same one too many nights: they talk to each other.']
+    [OLD.rosa, 'Mijo. Before you go. You tap the felt twice before you stand.', 'perla'],
+    [OLD.rosa, 'Sixty years ago an American did that at my table. Walt. He had your face. He never once played a hand by feel.'],
+    [YOU, 'He was my grandfather.'],
+    [OLD.rosa, 'Then he finally came back. Go on. They are waiting for you.'],
+    [null, 'Six weeks later.', 'ledger'],
+    [null, 'Every night, the same system: the crew counts, signals the hot shoes, and you bet them. La Perla, back rooms, card clubs. Never the same table twice.'],
+    [null, `You keep the books in a notebook, the way Walt would have. Don Severo's ${fmt(25000)} became ${fmt(TEST_GOAL)}.`],
+    [BOSS, 'A quarter of a million. From a tourist I almost threw in the sea.', 'office'],
+    [BOSS, 'My accountants steal from me. You count better than all of them. From now on you keep my books.'],
+    [BOSS, `And you run your own team. Here: ${fmt(FUND)} of my money. Pay it back from the casinos across Mexico that robbed my family.`],
+    [BOSS, 'Tijuana, Monterrey, Mazatlán, Mexico City. Never the same room too many nights: they talk to each other.'],
+    [null, 'Your office is open: casinos, your crew, the boss\'s businesses, and everything you learn about Walt.', 'office']
   ], null, 'Six weeks later', 'The test', () => {
-    refund(); S.bank = FUND; S.debt = FUND; S.paid = 0; save(); render(); openMap();
+    learn('rosa'); refund(); S.bank = FUND; S.debt = FUND; S.paid = 0; save(); render(); openMap('casinos');
   });
 }
 function checkEnding() {
   if (STOPS.some((x, k) => !S.prog[k].done) || S.ended) return;
-  if (S.debt) { storySeq([[BOSS, 'Every casino in the city. Now pay me what you owe, and you are free.']], BOSS, 'The city is yours', CITY); return; }
+  if (S.debt) { storySeq([[BOSS, 'Every casino on the list. Now pay me what you owe, and I keep my promise.', 'office']], BOSS, 'All casinos cleared', 'Don Severo'); return; }
   S.ended = true; save();
   confetti(200);
+  learn('severo');
   storySeq([
-    [BOSS, 'Every casino in Puerto Ámbar. Every peso paid back.'],
-    [BOSS, 'You came here a hostage. You leave a partner, if you want it.'],
-    [VERA, 'It was never gambling. It was the book.'],
+    [BOSS, 'Every casino. Every peso paid back.', 'office'],
+    [BOSS, 'Now, the promise. In 1971 an American named Walt beat my father\'s club in one night. My father never forgot him.'],
+    [BOSS, 'He kept the man\'s notebook. Every hand, every count, in tiny handwriting. On the cover, one word.'],
+    [null, 'He slides a small black book across the desk. On the cover, in your grandfather\'s handwriting: BOOKJACK.'],
+    [BOSS, 'You came here a hostage. You leave a partner, if you want it.', 'dawn'],
+    [VERA, 'It was never gambling, Jack. It was the book.'],
     [null, 'Book Jack. The end, for now. The tables are still open.']
-  ], null, 'Ending', CITY);
+  ], null, 'Ending', 'Book Jack');
 }
 function meetRecruits() {
   if (!S || dlgOpen() || !$('#modal').hidden) return;
@@ -1243,10 +1292,10 @@ function meetRecruits() {
   S.recruits.push(r.id); save();
   if (r.id === 'profe') seatProfe();
   const lines = {
-    valeria: [[BOSS, 'The pit bosses are starting to know your face. Meet Valeria.'], [r, 'Pit bosses are lonely men, cariño. I talk, they forget to watch you.']],
-    profe: [[null, 'An old man at the next table has the same bet ramp as you. Exactly the same.'], [r, 'Forty years counting. Nobody ever caught me, because nobody looks at old men.'], [r, 'Your grandfather taught you well. Let me take a table.']],
-    cuervos: [[BOSS, 'Casino security has been following my people to the parking lot. I am lending you Los Cuervos.'], [r, 'We watch the doors, the cars, the cameras. You just play.']],
-    silencio: [[BOSS, 'This is Silencio. He does not talk. He does not need to.'], [null, 'Silencio nods once. He will stand near your table every night from now on.']]
+    valeria: [[BOSS, 'The pit bosses are starting to know your face. Meet Valeria.', 'office'], [r, 'Pit bosses are lonely men, cariño. I talk, they forget to watch you.']],
+    profe: [[null, 'An old man at the next table has the same bet ramp as you. Exactly the same.', 'cantina'], [r, 'Forty years counting. Nobody ever caught me, because nobody looks at old men.'], [r, 'I learned that ramp from an American, a long time ago. Walt. You have his hands.'], [r, 'Let me take a table. For him.']],
+    cuervos: [[BOSS, 'Casino security has been following my people to the parking lot. I am lending you Los Cuervos.', 'street'], [r, 'We watch the doors, the cars, the cameras. You just play.']],
+    silencio: [[BOSS, 'This is Silencio. He does not talk. He does not need to.', 'office'], [null, 'Silencio nods once. He will stand near your table every night from now on.']]
   }[r.id];
   storySeq([...lines, [null, `${r.n} joins the crew. ${r.job}`]], r, `Rank ${r.rank} · new crew`, r.n, () => { Snd.level(); render(); setTimeout(meetRecruits, 400); });
 }
@@ -1265,7 +1314,7 @@ function checkMission() {
     if (i === 0) { timeSkip(); return; }
     const nx = STOPS.findIndex((x, k) => !S.prog[k].done);
     if (nx < 0) { checkEnding(); return; }
-    storySeq([[BOSS, `${STOPS[i].name} is done. ${fmt(Math.floor(S.prog[i].profit))} of their money, and they never saw it leave.`], [BOSS, `Next: ${STOPS[nx].name}. Don't go back to a room that knows your face.`]], BOSS, 'Casino cleared', STOPS[i].name, () => { save(); render(); openMap(); });
+    storySeq([[BOSS, `${STOPS[i].name} is done. ${fmt(Math.floor(S.prog[i].profit))} of their money, and they never saw it leave.`], [BOSS, `Next: ${STOPS[nx].name}, ${STOPS[nx].where}. Don't go back to a room that knows your face.`]], BOSS, 'Casino cleared', STOPS[i].name, () => { save(); render(); openMap('casinos'); });
   }
 }
 function skyline(i) {
@@ -1279,7 +1328,7 @@ function skyline(i) {
   }
   const moon = `<circle cx="${(60 + r() * 180).toFixed(0)}" cy="34" r="14" fill="${st.acc}" opacity=".85"/>`;
   const boat = '<rect x="0" y="126" width="300" height="24" fill="#000" opacity=".5"/><path d="M95 126h110l-14 14h-82z" fill="#000"/><rect x="115" y="104" width="70" height="22" fill="#000"/><rect x="128" y="84" width="8" height="20" fill="#000"/><rect x="160" y="84" width="8" height="20" fill="#000"/><circle cx="205" cy="116" r="14" fill="none" stroke="#000" stroke-width="4"/>' + [125, 140, 155, 170].map(x => `<rect x="${x}" y="110" width="5" height="5" fill="${st.acc}"/>`).join('');
-  return `<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${moon}${i === 1 ? boat : out}</svg>`;
+  return `<svg viewBox="0 0 300 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${moon}${i === 3 ? boat : out}</svg>`;
 }
 function renderRoute() {
   $('#route').innerHTML = STOPS.map((s, i) => {
@@ -1289,7 +1338,46 @@ function renderRoute() {
     return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">${i ? `Casino ${i}` : 'The test'}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · 4 decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${i && un ? `<span class="lbl locheat${h >= 60 ? ' hot' : h >= 30 ? ' warm' : ''}">Heat here: ${ht}</span>` : ''}${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
   }).join('');
 }
-function openMap() { renderRoute(); $('#map').hidden = false; $('#mapclose').focus(); }
+let menuTab = 'casinos';
+const MENU_T = { casinos: ['Casinos', 'Never the same room too long.'], crew: ['Crew', 'Everyone who works for you.'], biz: ['Business', 'You keep Don Severo\'s books. Put the money to work.'], walt: ['Grandpa Walt', 'What the old-timers remember.'], set: ['Settings', 'Play your way.'] };
+function openMap(tab) {
+  if (tab) menuTab = tab;
+  const open = !tut();
+  if (!open && menuTab !== 'casinos' && menuTab !== 'walt') menuTab = 'casinos';
+  $('#mtabs').innerHTML = Object.entries(MENU_T).map(([k, [n]]) => `<button class="mtab" data-tab="${k}" aria-pressed="${k === menuTab}"${!open && (k === 'crew' || k === 'biz') ? ' disabled title="After the test"' : ''}>${n}${k === 'biz' && open && BIZ.some(b => !S.biz.includes(b.id) && cleared() >= b.need && S.bank >= b.cost) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  $('#menukick').textContent = 'Jack\'s office'; $('#menutitle').textContent = MENU_T[menuTab][1];
+  $('#route').hidden = menuTab !== 'casinos'; $('#mpanel').hidden = menuTab === 'casinos';
+  if (menuTab === 'casinos') renderRoute();
+  else $('#mpanel').innerHTML = menuTab === 'crew' ? crewHTML() : menuTab === 'biz' ? bizHTML() : menuTab === 'set' ? setHTML() : waltHTML();
+  $('#map').hidden = false;
+  const on = $('#mtabs [aria-pressed=true]'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' });
+}
+function crewHTML() {
+  const card = (p, role, job, lock) => `<div class="mcard${lock ? ' lock' : ''}" style="--sc:${p.c}">${lock ? '<span class="av openav"></span>' : avatar(p)}<div><b>${esc(lock ? '???' : p.n)}</b><span class="kick">${esc(role)}</span><span class="lbl">${esc(job)}</span></div></div>`;
+  return `<div class="mgrid">${card(BOSS, 'The boss', `You owe him ${fmt(S.debt)}. You keep his books.`)}${CREW.map((c, i) => card(c, `Spotter · Table ${[2, 4, 6][i]}`, ['Bartender. Signals with drink orders.', 'Card dealer. Signals with poker talk.', 'Trivia queen. Signals with small talk.'][i])).join('')}${RECRUITS.map(r => has(r.id) ? card(r, `Crew · joined at rank ${r.rank}`, r.job) : card({ ...r, c: '#555' }, `Rank ${r.rank}`, 'Someone is watching your play. Rank up to meet them.', true)).join('')}</div>`;
+}
+function bizHTML() {
+  const inc = bizIncome();
+  return `<div class="bizhead"><div><span class="lbl">Income every night</span><b>${fmt(inc)}</b></div><div><span class="lbl">Bankroll</span><b>${fmt(S.bank)}</b></div><div><span class="lbl">Owed to Don Severo</span><b>${fmt(S.debt)}</b></div></div><div class="mgrid">${BIZ.map(b => {
+    const own = S.biz.includes(b.id), open = cleared() >= b.need, can = open && !own && S.bank >= b.cost && phase === 'bet' && !busy;
+    return `<div class="mcard biz${own ? ' own' : ''}${open ? '' : ' lock'}"><div><b>${esc(b.n)}</b><span class="kick">${esc(b.where)} · ${own ? 'Yours' : fmt(b.cost)}</span><span class="lbl">${esc(b.x)}</span><span class="pay">+${fmt(b.pay)} a night</span>${own ? '' : open ? `<button class="btn primary sm" data-buy="${b.id}"${can ? '' : ' disabled'}>${S.bank >= b.cost ? `Buy for ${fmt(b.cost)}` : `Need ${fmt(b.cost)}`}</button>` : `<span class="lbl">Clear ${b.need} casino${b.need > 1 ? 's' : ''} to unlock</span>`}</div></div>`;
+  }).join('')}</div>`;
+}
+function waltHTML() {
+  return `<div class="lore">${LORE.map((l, i) => S.lore.includes(l.id) ? `<article><span class="kick">${i + 1}</span><h4>${esc(l.t)}</h4><p>${esc(l.x)}</p></article>` : `<article class="lock"><span class="kick">${i + 1}</span><h4>???</h4><p>Someone in ${esc(['Puerto Ámbar', 'Puerto Ámbar', 'Tijuana', 'Monterrey', 'Mazatlán', 'Mexico City'][i])} remembers him.</p></article>`).join('')}</div>`;
+}
+function setHTML() {
+  const opt = (attr, v, cur, label, sub) => `<button class="setopt" ${attr}="${v}" aria-pressed="${v === cur}"><b>${label}</b><span class="lbl">${sub}</span></button>`;
+  return `<div class="sets"><h4>Help level</h4><div class="setrow">${opt('data-mode', 'coach', S.mode, 'Full assist', 'Book moves glow, exact odds, code words filled in.')}${opt('data-mode', 'practice', S.mode, 'Practice', 'Book move on request. You decode the signals.')}${opt('data-mode', 'pro', S.mode, 'Pro', 'No hints. Most XP.')}</div>
+  <h4>Deal speed</h4><div class="setrow">${[1, 2, 4].map(v => opt('data-speed', v, S.opts.speed, v + 'x', v === 1 ? 'Relaxed' : v === 2 ? 'Quick' : 'Fast')).join('')}</div>
+  <h4>Sound and music</h4><div class="setrow">${opt('data-snd', 'on', S.opts.sound ? 'on' : 'off', 'On', 'Chips, cards and the soundtrack.')}${opt('data-snd', 'off', S.opts.sound ? 'on' : 'off', 'Off', 'Silent.')}</div>
+  <h4>Save file</h4><div class="setrow"><button class="btn" data-a="menu">Save and go to the title screen</button></div></div>`;
+}
+function buyBiz(id) {
+  const b = BIZ.find(x => x.id === id); if (!b || S.biz.includes(id) || S.bank < b.cost || cleared() < b.need || phase !== 'bet' || busy) return;
+  S.bank -= b.cost; S.biz.push(id); Snd.stack(10); confetti(60); save(); render(); openMap('biz');
+  addChat(BOSS, `${b.n}. Good. Make it pay.`, 'crewmsg');
+}
 /* ---------- the end of the night: XP and money from the table, then the bonus ---------- */
 function nightBonus() {
   const nt = S.night, out = [];
@@ -1302,12 +1390,14 @@ function nightBonus() {
 function endNight(then) {
   if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
   if (!S.night.hands) { if (then) then(); else toast('No hands played tonight yet.'); return; }
-  const nt = S.night, bonus = nightBonus(), extra = bonus.reduce((a, b) => a + b[1], 0);
+  const nt = S.night, bonus = nightBonus(), extra = bonus.reduce((a, b) => a + b[1], 0), inc = tut() ? 0 : bizIncome();
+  if (inc) S.bank += inc;
   if (extra) addXp(extra, null, 'bonus');
   const row = (k, v, cls = '') => `<div class="nrow${cls}"><span>${k}</span><b>${v}</b></div>`;
   const html = `<div class="nsum">
     <div class="ngrid"><div><b>${nt.hands}</b><span>Hands</span></div><div><b>${nt.won}</b><span>Won</span></div><div><b>${nt.lost}</b><span>Lost</span></div><div><b>${nt.dec ? Math.round(100 * nt.ok / nt.dec) : 0}%</b><span>Book</span></div></div>
     ${row('Money won tonight', (nt.net >= 0 ? '+' : '') + fmt(nt.net), ' big')}
+    ${inc ? row('Business income', '+' + fmt(inc)) : ''}
     ${row('Bankroll now', fmt(S.bank))}
     <h4>XP</h4>
     ${row('Your winning hands', '+' + nt.xpYou)}
@@ -1334,7 +1424,7 @@ function moveTo(i) {
   S.stop = i; S.chip = STOPS[i].chips[1]; S.heat = prev === i ? S.heat : Math.round(S.loc[i] * 0.8); if (S.backed !== i) S.backed = -1; S.prevBet = STOPS[i].min; R = null; banner = ''; seen = new Set(); chat = [];
   initTables(); S.last = { main: STOPS[i].min, pp: 0, t3: 0 }; rebet(); S.since = 0;
   save(); render();
-  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); storySeq(STOPS[i].intro, VERA, `${CITY} · ${STOPS[i].where}`, STOPS[i].name); }
+  if (!S.prog[i].seen) { S.prog[i].seen = true; save(); storySeq(STOPS[i].intro, VERA, STOPS[i].where, STOPS[i].name, () => { if (STOPS[i].lore) learn(STOPS[i].lore); save(); }); }
   else toast(S.heat >= 50 ? `${STOPS[i].name} remembers you. Heat starts at ${S.heat}.` : `Back at ${STOPS[i].name}.`);
 }
 
@@ -1355,10 +1445,13 @@ document.addEventListener('click', e => {
   if (t.dataset.m) { act(t.dataset.m, t); return; }
   if (t.dataset.join !== undefined) { join(+t.dataset.join); return; }
   if (t.dataset.go !== undefined) { travel(+t.dataset.go); return; }
-  if (t.dataset.speed) { S.opts.speed = +t.dataset.speed; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); return; }
+  if (t.dataset.tab) { openMap(t.dataset.tab); return; }
+  if (t.dataset.buy) { buyBiz(t.dataset.buy); return; }
+  if (t.dataset.speed) { S.opts.speed = +t.dataset.speed; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); if (!$('#map').hidden) openMap(); return; }
+  if (t.dataset.snd) { S.opts.sound = t.dataset.snd === 'on'; Snd.init(); save(); renderTop(); openMap(); return; }
   if (t.dataset.mode) {
     if (phase !== 'bet' || busy) { toast('Switch between hands.'); return; }
-    S.mode = t.dataset.mode; S.since = 0; save(); render(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'book moves glow, real odds, code words filled in.' : S.mode === 'practice' ? 'book move on request, decode the code words.' : 'no hints, most XP.'}`); return;
+    S.mode = t.dataset.mode; S.since = 0; save(); render(); if (!$('#map').hidden) openMap(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'book moves glow, real odds, code words filled in.' : S.mode === 'practice' ? 'book move on request, decode the code words.' : 'no hints, most XP.'}`); return;
   }
   if (t.id === 'mute') { S.opts.sound = !S.opts.sound; Snd.init(); save(); renderTop(); return; }
   if (t.id === 'mapbtn') { openMap(); return; }
@@ -1372,7 +1465,7 @@ document.addEventListener('click', e => {
   if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }
   if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 25000))); if (!amt || phase !== 'bet' || tut()) return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); addChat(BOSS, S.debt ? `${fmt(amt)} received. You still owe me ${fmt(S.debt)}.` : 'Paid in full. You are a free man. A rich one, if you stay.', 'crewmsg'); if (!S.debt) checkEnding(); save(); render(); return; }
-  if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } refund(); endNight(() => { save(); showTitle(); }); return; }
+  if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } $('#map').hidden = true; refund(); endNight(() => { save(); showTitle(); }); return; }
   if (a === 'endnight') { if (tut()) { toast('Finish tonight first.'); return; } endNight(null); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
@@ -1409,6 +1502,8 @@ document.addEventListener('keydown', e => {
 function normalize(saved) {
   const n = Object.assign(structuredClone(DEF), saved || {});
   for (const k of ['opts', 'stats']) n[k] = { ...DEF[k], ...(saved && saved[k]) };
+  for (const k of ['recruits', 'lore', 'biz']) if (!Array.isArray(n[k])) n[k] = [];
+  n.name = 'Jack';
   n.night = { ...freshNight(), ...(saved && saved.night) };
   if (![1, 2, 4].includes(n.opts.speed)) n.opts.speed = 1;
   n.prog = DEF.prog.map((p, i) => ({ ...p, ...(saved && saved.prog && saved.prog[i]) }));
@@ -1425,7 +1520,7 @@ let delArm = -1;
 function showTitle() {
   const v = readSlots();
   $('#title').innerHTML = `<div class="tbox"><div class="tlogo"><img src="logo.svg" alt="" width="64" height="61"><h1>Book Jack</h1></div><p class="tag">Kidnapped on vacation. Count cards for your life.</p><div class="slots">${v.slots.map((x, i) => x ? `<div class="slot"><span class="kick">File ${i + 1}</span><b>${esc(x.name || 'Player')}</b><span class="lbl">${esc(STOPS[x.stop || 0].name)} · Rank ${levelOf(x.xp || 0)}</span><span class="lbl">Bankroll ${short(x.bank)}${x.debt ? ` · Owed ${short(x.debt)}` : ''}</span><button class="btn primary" data-slot="${i}">Continue</button><button class="link" data-del="${i}">${delArm === i ? 'Tap again to erase' : 'Erase file'}</button></div>`
-    : `<form class="slot empty" data-newform="${i}"><span class="kick">File ${i + 1}</span><b>New game</b><input type="text" maxlength="18" placeholder="Your name" aria-label="Your name" required><button class="btn primary">Start</button></form>`).join('')}</div><p class="lbl" style="text-align:center">Play money only. No real gambling.</p></div>`;
+    : `<form class="slot empty" data-newform="${i}"><span class="kick">File ${i + 1}</span><b>New game</b><span class="lbl">Jack's story, from the start.</span><button class="btn primary">Start</button></form>`).join('')}</div><p class="lbl" style="text-align:center">Play money only. No real gambling.</p></div>`;
   $('#title').hidden = false;
 }
 function launch(isNew) {
@@ -1440,19 +1535,26 @@ function launch(isNew) {
   if (isNew) {
     const nm = S.name || 'You';
     storySeq([
-      [null, `${CITY}, on the coast. Your first vacation in four years.`],
-      [null, 'A taxi takes a wrong turn. A van door slides open. Then a hood, and a long drive.'],
-      [null, 'Through the wall, a guard laughs: the boss lost another fortune at La Perla last night. Again.'],
-      [BOSS, 'Tourists who see my face do not go home. That is the rule.'],
-      [YOU, 'Wait. Your casinos. You keep losing to them. I can beat them for you.'],
+      [null, 'Puerto Ámbar, on the Pacific coast. Your first vacation in four years.', 'resort'],
+      [null, 'Your name is Jack. Your grandfather Walt named you after the game he loved. He was your godfather, too, and he taught you to count cards before you could ride a bike.'],
+      [null, 'He died last spring. In his things you found an old photo: Walt at a card table, right here in Puerto Ámbar, 1962. So you came to see it.'],
+      [CREW[0], 'Last night of your trip, Jack? This one\'s on the house.'],
+      [null, 'Maya pours the drinks at the resort bar. Theo deals cards at La Perla in town. Priya has won trivia night three nights running. In a week they\'ve become friends.'],
+      [CREW[1], 'You want to see La Perla before you fly home? Take a taxi. Tell them Theo sent you.'],
+      [null, 'Midnight. The taxi takes a wrong turn. Then another. A van pulls across the road.', 'street'],
+      [null, 'A hood over your head. A long drive in the dark.', 'road'],
+      [null, 'A concrete room. One bulb.', 'cell'],
+      [null, 'Through the door, two guards laugh: the boss lost another fortune at La Perla last night. Again.'],
+      [BOSS, 'Tourists who see my face do not go home. That is the rule.', 'office'],
+      [YOU, 'Wait. La Perla. You keep losing there. I can beat it for you.'],
       [BOSS, 'You? Beat a casino?'],
       [YOU, 'I count cards. I have a photographic memory: every card that leaves the shoe, I remember.'],
       [YOU, 'My grandfather taught me. He never called it blackjack. He called it bookjack: play it by the book, perfectly, and it isn\'t gambling. It\'s arithmetic.'],
-      [null, '"Bookjack." He almost smiles.'],
+      [null, '"Bookjack." Don Severo looks at you a long time, like he is trying to place your face.'],
       [BOSS, 'Twenty-five thousand of my money. Turn it into a quarter of a million and you live.'],
-      [null, `You get a phone and one night to start. You call three people you met at the resort: Maya the bartender, Theo the card dealer, and Priya, who never loses at trivia.`],
-      [null, 'You teach them the code: the running count hidden in small talk. They spread out across La Perla and wait for a shoe to turn.']
-    ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; save(); setTimeout(openerSignal, 200); });
+      [null, 'You call the only three people you know in this town. The boss pays them. You teach them a code: the running count, hidden in small talk.', 'perla'],
+      [null, 'La Perla. A casino since 1962. The same doors your grandfather walked through.']
+    ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; learn('photo'); save(); setTimeout(openerSignal, 200); });
   } else if (tut() && !curLesson().hands) setTimeout(checkMission, 400);
   else setTimeout(() => dealerSay('Place your bets.'), 700);
 }
@@ -1468,7 +1570,7 @@ $('#title').addEventListener('click', e => {
     const v = readSlots(); v.slots[i] = null; localStorage.setItem(SLOTS, JSON.stringify(v)); delArm = -1; showTitle();
   }
 });
-$('#title').addEventListener('submit', e => { e.preventDefault(); const f = e.target.closest('form'); if (!f) return; newGame(+f.dataset.newform, f.querySelector('input').value); });
+$('#title').addEventListener('submit', e => { e.preventDefault(); const f = e.target.closest('form'); if (!f) return; newGame(+f.dataset.newform, 'Jack'); });
 function start(data) {
   window.claude?.hot?.snapshot?.(() => S);
   Monetize.showSlots();
