@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book Jack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a heist run across five casinos, fast and rewarding, with a mentor who teaches every hand
+   IDEA a mobile game HUD over a real felt: rank ring, XP bar, heat meter, a route map of casinos as levels
+   PICTURE the live table, cards and chips on felt in the current casino's colour, with XP popping off every good play
+   COLOUR night plum ground; each casino owns one felt and one accent (clover green with lime, riverboat wine with coral...); ivory cards
+   TYPE Unbounded for HUD numbers and titles, Manrope for everything you read
+   LAYOUT laptop: HUD strip, table with mission and coach rail at right; phone: HUD, table, action pad, coach below */
+:root{color-scheme:dark;--bg:#0f0c13;--bg2:#17131c;--panel:#1c1823;--line:#2d2836;--ink:#f5f1f8;--mute:#a79fb4;--felt:#0f6b43;--acc:#b8f25c;--accink:#10200a;--card:#fcfaf6;--red:#d0142f;--ok:#6ee59a;--bad:#ff6b6b;--heat:#ff8a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 70% -10%,color-mix(in oklab,var(--felt),transparent 70%),transparent 70%),var(--bg);background-attachment:fixed;color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+h2,h3{font-family:Unbounded,system-ui,sans-serif;font-weight:700;line-height:1.08;margin:0 0 10px;letter-spacing:-.02em}
+h2{font-size:clamp(26px,3.6vw,38px)}
+h3{font-size:19px}
+p{margin:0 0 10px}
+.hud{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px max(3vw,16px);background:color-mix(in oklab,var(--bg),transparent 12%);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{font:800 20px/1 Unbounded,system-ui,sans-serif;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap;letter-spacing:-.03em}
+.logo svg{width:30px;height:30px;flex:none}
+.rank{display:flex;align-items:center;gap:10px;flex:1 1 200px;max-width:330px}
+.ring{--p:0;flex:none;width:46px;height:46px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),#ffffff1a 0);display:grid;place-items:center}
+.ring b{width:36px;height:36px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;font:700 15px/1 Unbounded,sans-serif}
+.xp{flex:1;display:grid;gap:4px;font-size:13px;color:var(--mute)}
+.bar2{height:8px;border-radius:6px;background:#ffffff14;overflow:hidden}
+.bar2 i{display:block;height:100%;width:0;background:var(--acc);border-radius:6px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.stat{display:grid;line-height:1.1}
+.stat span{font-size:12px;color:var(--mute);font-weight:600}
+.stat b{font:700 20px/1.15 Unbounded,sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.heat{width:130px;gap:5px}
+.heat[hidden]{display:none}
+.heat .bar2 i{background:linear-gradient(90deg,#ffc34d,var(--heat),#ff3b3b)}
+.streak{display:flex;align-items:center;gap:6px;font:700 15px/1 Unbounded,sans-serif;background:#ffffff10;border-radius:999px;padding:8px 12px;white-space:nowrap}
+.streak svg{width:16px;height:16px}
+.streak.hot{background:linear-gradient(90deg,#ff7a2f,#ff3d6e);color:#fff}
+.iconbtn{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+.hud .right{display:flex;gap:10px;align-items:center;margin-left:auto}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:8px 12px;border-radius:11px;min-height:38px;color:var(--mute);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accink)}
+.tabs{display:flex;gap:6px;padding:12px max(3vw,16px) 0;overflow-x:auto;max-width:1300px;margin:0 auto}
+.tabs button{border:1px solid var(--line);background:var(--panel);padding:10px 16px;min-height:44px;border-radius:12px;color:var(--mute);font-weight:700;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--heat);margin-left:6px;vertical-align:middle}
+.tabs .dot[hidden]{display:none}
+main{max-width:1300px;margin:0 auto;padding:14px max(3vw,16px) 40px}
+.play{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px;align-items:start}
+@media(max-width:1000px){.play{grid-template-columns:minmax(0,1fr)}}
+.tablewrap{position:relative;border-radius:30px;padding:10px;background:linear-gradient(160deg,#3a2a22,#1a120e);box-shadow:0 30px 60px #000a,inset 0 1px 0 #ffffff22}
+.felt{position:relative;overflow:hidden;border-radius:22px 22px 46% 46%/22px 22px 14% 14%;background:radial-gradient(110% 80% at 50% 25%,color-mix(in oklab,var(--felt),white 16%),var(--felt) 55%,color-mix(in oklab,var(--felt),black 45%));padding:12px clamp(10px,3vw,26px) clamp(44px,7vw,66px);display:grid;gap:10px;--cw:clamp(52px,8.6vw,84px)}
+.felt.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.frow{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.mission{background:#00000045;border:1px solid #ffffff22;border-radius:14px;padding:8px 12px;font-size:13px;color:#fff;display:grid;gap:5px;min-width:200px;max-width:340px}
+.mission b{font:700 13px/1.2 Unbounded,sans-serif}
+.mission .bar2{background:#ffffff22}
+.shoe{display:grid;gap:4px;justify-items:end;font-size:13px;color:#fffd}
+.meter{width:120px;height:8px;border-radius:4px;background:#0006;position:relative;overflow:hidden}
+.meter i{position:absolute;inset:0 auto 0 0;background:#fffd}
+.meter u{position:absolute;top:0;bottom:0;width:2px;background:var(--heat)}
+.pill{background:#000a;border-radius:999px;padding:4px 10px;font-weight:800;white-space:nowrap;color:#fff;font-size:13px}
+.zone{display:grid;justify-items:center;gap:6px}
+.cards{display:flex;justify-content:center;min-height:calc(var(--cw)*1.4)}
+.card{width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.1);background:var(--card);color:#16121a;position:relative;box-shadow:0 1px 0 #0002,0 8px 16px #0007;flex:none}
+.card+.card{margin-left:calc(var(--cw)*-.5)}
+.card.red{color:var(--red)}
+.card .ix{position:absolute;left:8%;top:5%;line-height:.95;text-align:center;font:800 calc(var(--cw)*.27)/1 Manrope,sans-serif;letter-spacing:-.04em}
+.card .ix b{display:block;font:400 calc(var(--cw)*.23)/1.1 system-ui,sans-serif}
+.card .pip{position:absolute;right:9%;bottom:6%;font:400 calc(var(--cw)*.5)/1 system-ui,sans-serif}
+.card.back{background:radial-gradient(circle at 50% 50%,#ffffff30 0 18%,#0000 19%),repeating-linear-gradient(45deg,#0000 0 6px,#ffffff22 6px 8px),linear-gradient(135deg,var(--acc),color-mix(in oklab,var(--felt),black 30%));border:calc(var(--cw)*.06) solid var(--card)}
+.card.fresh{animation:deal .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes deal{from{transform:translate(30vw,-28vh) rotate(-28deg);opacity:0}}
+.tot{font-weight:800;background:#000b;border-radius:999px;padding:3px 11px;font-size:14px;white-space:nowrap;color:#fff}
+.arc{width:min(100%,470px);justify-self:center;display:block;fill:#ffffffb0}
+.arc .sm{fill:#ffffff80}
+.banner{justify-self:center;text-align:center;font-weight:800;min-height:26px;color:#fff;max-width:540px}
+.hands{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px;align-items:flex-end;min-height:calc(var(--cw)*1.4 + 40px)}
+.hand{display:grid;justify-items:center;gap:6px;padding:8px;border-radius:16px;border:2px solid transparent}
+.hand.on{border-color:var(--acc);background:#0003}
+.hmeta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tag{font-size:13px;font-weight:800;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.tag.win{background:var(--ok);color:#052012}
+.tag.lose{background:#000b;color:#fff}
+.tag.push{background:#fff;color:#111}
+.spots{display:flex;justify-content:center;align-items:center;gap:clamp(10px,4vw,40px);padding-bottom:22px}
+.spot{width:clamp(72px,13vw,100px);aspect-ratio:1;border-radius:50%;border:2px dashed #ffffffa0;background:#00000020;display:grid;place-items:center;align-content:center;gap:2px;position:relative;color:#fff;text-align:center;padding:4px;transition:transform .12s,border-color .2s}
+.spot:hover:not(:disabled){transform:scale(1.05);border-color:var(--acc)}
+.spot.main{width:clamp(92px,17vw,126px);border-style:solid;border-width:3px}
+.spot:disabled{cursor:default}
+.spot .nm{font:700 11px/1.15 Unbounded,sans-serif}
+.spot .amt{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;display:grid;justify-items:center;gap:2px}
+.spot .res{position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;font-weight:800}
+.chip{--c:#c8102e;--t:#fff;width:58px;height:58px;border-radius:50%;border:0;padding:0;background:radial-gradient(circle,var(--c) 0 55%,#0000 56%),repeating-conic-gradient(var(--c) 0 20deg,#f4efe4 20deg 40deg);color:var(--t);font-weight:800;font-size:14px;box-shadow:0 3px 0 #0008,inset 0 0 0 3px var(--c);display:grid;place-items:center;transition:transform .12s;flex:none}
+.chip span{width:62%;aspect-ratio:1;border-radius:50%;border:2px dashed color-mix(in oklab,var(--t),transparent 40%);display:grid;place-items:center}
+.chip:hover{transform:translateY(-3px)}
+.chip[aria-pressed=true]{transform:translateY(-7px);box-shadow:0 0 0 3px var(--acc),0 10px 0 #0008}
+.mini.chip{width:30px;height:30px;font-size:0;box-shadow:0 2px 0 #0008}
+.dock{margin-top:14px;display:grid;gap:12px;justify-items:center}
+.rack{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:10px 14px;background:var(--panel);border:1px solid var(--line);border-radius:20px}
+.rack[hidden]{display:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;width:100%}
+.btn{min-height:50px;padding:10px 18px;border-radius:14px;border:1px solid var(--line);background:var(--panel);font-weight:800;display:inline-flex;align-items:center;gap:8px;transition:transform .1s,background .15s}
+.btn:hover:not(:disabled){background:#2a2433}
+.btn:active:not(:disabled){transform:scale(.96)}
+.btn.primary{background:var(--acc);color:var(--accink);border-color:transparent}
+.btn.primary:hover:not(:disabled){background:color-mix(in oklab,var(--acc),white 15%)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.book{box-shadow:0 0 0 3px var(--acc);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px color-mix(in oklab,var(--acc),transparent 60%)}}
+.btn kbd{font:700 11px/1 Manrope;opacity:.6;border:1px solid currentColor;border-radius:4px;padding:2px 4px}
+.act{min-width:100px;justify-content:center;font-size:16px}
+.rail{display:grid;gap:14px}
+.card2{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:16px;display:grid;gap:10px}
+.lbl{font-size:13px;color:var(--mute);font-weight:600}
+.move{font:800 28px/1.05 Unbounded,sans-serif;color:var(--acc)}
+.fb{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;font-size:15px}
+.fb .ic{font-weight:800}
+.fb .ok{color:var(--ok)}
+.fb .no{color:var(--bad)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.trio b{display:block;font:700 20px/1.2 Unbounded,sans-serif;font-variant-numeric:tabular-nums}
+.trio span{font-size:12px;color:var(--mute);font-weight:600}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.tog input{width:20px;height:20px;accent-color:var(--acc)}
+.link{background:none;border:0;color:var(--acc);font-weight:800;padding:6px 0;text-decoration:underline;min-height:36px;text-align:left}
+.vera{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;font-size:15px}
+.vera svg{width:46px;height:46px}
+.ad{border:1px dashed var(--line);border-radius:14px;min-height:90px;display:grid;place-items:center;color:var(--mute);font-size:13px;margin-top:18px}
+.ad[hidden]{display:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:clamp(16px,3vw,26px)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:18px;align-items:start}
+.scroll{overflow-x:auto}
+.chart{border-collapse:collapse;font-size:14px;font-weight:800;text-align:center;width:100%;min-width:420px}
+.chart th{padding:6px 4px;color:var(--mute);font-weight:700;white-space:nowrap}
+.chart td{padding:7px 2px;border:2px solid var(--panel);color:#15101a;white-space:nowrap}
+.c-H{background:#ece7f2}.c-S{background:#ffd25c}.c-D,.c-Dh{background:#6ee59a}.c-Ds{background:#b4f0a0}.c-P{background:#7fb0ff}.c-R{background:#ff8f87}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px;margin:10px 0 16px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:18px;border-radius:5px;display:inline-block}
+.rules li{margin-bottom:6px}
+.pay{width:100%;border-collapse:collapse;font-size:15px}
+.pay td{padding:6px 0;border-bottom:1px solid var(--line)}
+.pay td:last-child{text-align:right;font-weight:800;white-space:nowrap}
+.route{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 16px}
+.stop{scroll-snap-align:start;flex:0 0 min(80vw,272px);border-radius:22px;overflow:hidden;background:var(--panel);border:1px solid var(--line);display:grid;grid-template-rows:auto 1fr}
+.stop.cur{border-color:var(--sa);box-shadow:0 0 0 2px var(--sa)}
+.stop .sky{height:150px;position:relative;background:linear-gradient(180deg,color-mix(in oklab,var(--sf),black 65%),color-mix(in oklab,var(--sf),black 10%))}
+.stop .sky svg{position:absolute;inset:0;width:100%;height:100%}
+.stop .num{position:absolute;left:12px;top:12px;font:800 12px/1 Unbounded,sans-serif;background:#000a;color:#fff;border-radius:999px;padding:6px 10px}
+.stop .bd{padding:14px 16px 16px;display:grid;gap:9px;align-content:start}
+.stop h3{margin:0}
+.stop.lock .sky{filter:grayscale(1) brightness(.45)}
+.stop.lock .bd{opacity:.7}
+.goal{display:grid;gap:4px;font-size:14px}
+.goal .row2{display:flex;justify-content:space-between;gap:8px}
+.goal .row2 b{white-space:nowrap}
+.skills{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:16px}
+.skill{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:grid;gap:10px;align-content:start}
+.skill .ico{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:color-mix(in oklab,var(--acc),transparent 82%);color:var(--acc)}
+.skill .ico svg{width:28px;height:28px}
+.pips{display:flex;gap:5px}
+.pips i{width:22px;height:8px;border-radius:4px;background:#ffffff1e}
+.pips i.on{background:var(--acc)}
+.hilo{display:flex;flex-wrap:wrap;gap:14px;margin:8px 0 14px}
+.hilo div{display:grid;justify-items:center;gap:6px;font-weight:800}
+.hilo .cards{--cw:52px;min-height:auto}
+.drill{display:grid;gap:12px;justify-items:center;text-align:center;padding:18px;color:#fff;background:radial-gradient(100% 100% at 50% 0%,color-mix(in oklab,var(--felt),white 10%),color-mix(in oklab,var(--felt),black 30%));border-radius:18px;--cw:clamp(80px,18vw,110px)}
+.drill .lbl{color:#fff}
+.drill .cards{min-height:calc(var(--cw)*1.4)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.row[hidden]{display:none}
+select,input[type=number]{min-height:44px;font-size:16px;background:var(--bg2);border:1px solid #ffffff30;border-radius:12px;padding:6px 10px}
+input[type=number]{width:110px;text-align:center}
+.big{font:800 clamp(24px,4.6vw,38px)/1.1 Unbounded,sans-serif}
+.modal{position:fixed;inset:0;background:#000c;display:grid;place-items:center;padding:16px;z-index:30;backdrop-filter:blur(6px)}
+.modal[hidden]{display:none}
+.modal .panel{max-width:470px;width:100%;display:grid;gap:12px;animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes rise{from{transform:translateY(24px) scale(.96);opacity:0}}
+.modal .kicker{font:700 13px/1 Unbounded,sans-serif;color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:800;z-index:40;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px #0009}
+.toast[hidden]{display:none}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:35;overflow:hidden}
+.pop{position:fixed;font:800 18px/1 Unbounded,sans-serif;color:var(--acc);text-shadow:0 2px 8px #000c;animation:pop 1.1s ease-out forwards;white-space:nowrap;transform:translate(-50%,-50%)}
+.pop.money{color:#ffe066}
+.pop.bad{color:var(--bad)}
+.pop.heat{color:var(--heat)}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-20%) scale(.6)}15%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-260%) scale(1)}}
+.fly{position:fixed;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#ffe066 0 45%,#c99a1a 46% 60%,#ffe066 61%);box-shadow:0 2px 4px #0008;transition:transform .7s cubic-bezier(.5,-.3,.6,1),opacity .7s}
+.conf{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;animation:fall var(--d) linear forwards}
+@keyframes fall{to{transform:translate(var(--x),105vh) rotate(var(--r))}}
+footer{max-width:1300px;margin:0 auto;padding:0 max(3vw,16px) 30px;font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.card.fresh,.felt.shake,.btn.book,.modal .panel{animation:none}}
+@media(max-width:640px){.felt{--cw:clamp(46px,14vw,62px)}.arc .sm{display:none}.chip{width:50px;height:50px}.btn{padding:10px 13px}.btn kbd{display:none}.act{min-width:0;flex:1 1 28%}.heat{width:100px}.hud .right{margin-left:0}.mission{max-width:100%;min-width:0}.logo{font-size:17px}}
+</style>
+</head>
+<body>
+<header class="hud">
+  <h1 class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(-18 11 21)"/><rect x="22" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(18 28 21)"/><rect x="8" y="3" width="24" height="5" rx="2" fill="var(--acc)"/></svg>Book Jack</h1>
+  <div class="rank"><div class="ring" id="ring"><b id="lvl">1</b></div><div class="xp"><span id="xptxt"></span><div class="bar2"><i id="xpbar"></i></div></div></div>
+  <div class="stat"><span>Bankroll</span><b id="bank">$0</b></div>
+  <div class="stat heat" id="heatbox"><span id="heattxt">Heat</span><div class="bar2"><i id="heatbar"></i></div></div>
+  <div class="streak" id="streak" title="Book-move streak"></div>
+  <div class="right">
+    <div class="seg" role="group" aria-label="Mode">
+      <button data-mode="coach" aria-pressed="true">Coach</button>
+      <button data-mode="practice" aria-pressed="false">Practice</button>
+      <button data-mode="pro" aria-pressed="false">Pro</button>
+    </div>
+    <button class="iconbtn" id="mute" aria-label="Sound" title="Sound"></button>
+  </div>
+</header>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="table" aria-selected="true">Table</button>
+  <button role="tab" data-tab="route" aria-selected="false">The route</button>
+  <button role="tab" data-tab="crew" aria-selected="false">Crew<span class="dot" id="spdot" hidden></span></button>
+  <button role="tab" data-tab="book" aria-selected="false">The book</button>
+  <button role="tab" data-tab="count" aria-selected="false">Count school</button>
+</nav>
+
+<main>
+<section class="view" id="v-table">
+  <div class="play">
+    <div>
+      <div class="tablewrap"><div class="felt" id="felt">
+        <div class="frow"><div class="mission" id="mission"></div><div class="shoe"><span id="cpill"></span><span>Shoe</span><div class="meter"><i id="shoem"></i><u id="cutm"></u></div></div></div>
+        <div class="zone"><div class="cards" id="dealer"></div><span class="tot" id="dtot" hidden></span></div>
+        <svg class="arc" viewBox="0 0 640 100" aria-hidden="true"><path id="a1" d="M60 8 Q320 92 580 8" fill="none"/><path id="a2" d="M40 40 Q320 128 600 40" fill="none"/><text font-family="Unbounded, sans-serif" font-weight="700" font-size="28" text-anchor="middle"><textPath href="#a1" startOffset="50%">Blackjack pays 3 to 2</textPath></text><text class="sm" font-family="Manrope, sans-serif" font-weight="700" font-size="17" text-anchor="middle"><textPath href="#a2" startOffset="50%" id="arc2">Dealer must stand on all 17s · Insurance pays 2 to 1</textPath></text></svg>
+        <div class="banner" id="banner" aria-live="polite"></div>
+        <div class="hands" id="hands"></div>
+        <div class="spots">
+          <button class="spot" data-spot="pp" aria-label="Perfect Pairs bet"><span class="nm">Perfect<br>Pairs</span><span class="amt"></span><span class="res"></span></button>
+          <button class="spot main" data-spot="main" aria-label="Main bet"><span class="nm">Bet</span><span class="amt"></span><span class="res"></span></button>
+          <button class="spot" data-spot="t3" aria-label="21+3 bet"><span class="nm">21+3</span><span class="amt"></span><span class="res"></span></button>
+        </div>
+      </div></div>
+      <div class="dock">
+        <div class="rack" id="rack" role="group" aria-label="Chips"></div>
+        <div class="bar" id="bar"></div>
+      </div>
+      <div class="ad" data-ad-slot="below-table" hidden>Ad space</div>
+    </div>
+    <aside class="rail" id="coach" aria-live="polite"></aside>
+  </div>
+</section>
+
+<section class="view" id="v-route" hidden>
+  <h2>The route</h2>
+  <p>Five casinos, one bankroll. Clear each stop's mission to unlock the next one.</p>
+  <div class="route" id="route"></div>
+  <div class="grid2" style="margin-top:8px">
+    <div class="panel" id="crewincome"></div>
+    <div class="panel" id="lifetime"></div>
+  </div>
+</section>
+
+<section class="view" id="v-crew" hidden>
+  <h2>Your crew</h2>
+  <p id="sptxt"></p>
+  <div class="skills" id="skills"></div>
+</section>
+
+<section class="view" id="v-book" hidden>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Basic strategy</h2>
+      <p id="bookrules"></p>
+      <div class="legend"><span><i class="c-H"></i>Hit</span><span><i class="c-S"></i>Stand</span><span><i class="c-D"></i>Double, else hit</span><span><i class="c-Ds"></i>Double, else stand</span><span><i class="c-P"></i>Split</span><span><i class="c-R"></i>Surrender</span></div>
+      <h3>Hard totals</h3><div class="scroll" id="ch-hard"></div>
+      <h3 style="margin-top:18px">Soft totals</h3><div class="scroll" id="ch-soft"></div>
+      <h3 style="margin-top:18px">Pairs</h3><div class="scroll" id="ch-pair"></div>
+    </div>
+    <div class="panel">
+      <h2>How blackjack works</h2>
+      <ul class="rules">
+        <li>Beat the dealer's total without going over 21. Going over is a bust, and you lose even if the dealer busts later.</li>
+        <li>Cards 2 to 10 count their number. J, Q and K count 10. An Ace counts 11, or 1 if 11 would bust you. A hand with an Ace counted as 11 is <b>soft</b>.</li>
+        <li>An Ace plus a 10-value card as your first two cards is a <b>blackjack</b> and pays 3 to 2. Ordinary wins pay 1 to 1, ties push.</li>
+        <li>The dealer has no choices: draw to 16, stand on 17. At "hits soft 17" tables the dealer also draws to a soft 17, which shifts a few plays.</li>
+        <li><b>Hit</b> takes a card. <b>Stand</b> ends your hand. <b>Double</b> doubles your bet for exactly one more card. <b>Split</b> turns a pair into two hands. <b>Surrender</b>, where offered, gives up the hand on your first two cards for half your bet back.</li>
+        <li><b>Insurance</b> is a side bet that the dealer's Ace hides a blackjack. Without counting, never take it.</li>
+        <li>Played perfectly, a 6-deck game leaves the house an edge of about half a percent. Counting is how you flip it.</li>
+      </ul>
+      <h3 style="margin-top:20px">Side bets</h3>
+      <p>Settled the moment the cards are dealt. Fun, but they carry a much bigger house edge than the main game.</p>
+      <table class="pay"><tbody>
+        <tr><td colspan="2"><b>21+3</b>: your two cards plus the dealer's up card as a poker hand</td></tr>
+        <tr><td>Suited trips</td><td>100 to 1</td></tr><tr><td>Straight flush</td><td>40 to 1</td></tr><tr><td>Three of a kind</td><td>30 to 1</td></tr><tr><td>Straight</td><td>10 to 1</td></tr><tr><td>Flush</td><td>5 to 1</td></tr>
+        <tr><td colspan="2" style="padding-top:14px"><b>Perfect Pairs</b>: your first two cards</td></tr>
+        <tr><td>Perfect pair (same suit)</td><td>25 to 1</td></tr><tr><td>Coloured pair (same colour)</td><td>12 to 1</td></tr><tr><td>Mixed pair</td><td>6 to 1</td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-count" hidden>
+  <div class="grid2">
+    <div class="panel">
+      <h2>Counting with Hi-Lo</h2>
+      <p>Small cards help the dealer, tens and Aces help you. Counting tracks which are left so you bet big when the shoe is rich in tens and Aces.</p>
+      <div class="hilo" id="hilo"></div>
+      <ol class="rules">
+        <li><b>Running count.</b> Start at 0 after every shuffle. Add each card's value as it turns face up, including the dealer's hole card.</li>
+        <li><b>True count.</b> Divide by the decks left in the shoe (the meter on the table) and round toward zero. +9 with 3 decks left is +3.</li>
+        <li><b>Bet with the count.</b> True count +1 or less: table minimum. +2: two units. +3: four units. +4 and up: eight units.</li>
+        <li><b>Insurance.</b> Take it at a true count of +3 or higher. The coach grades it that way.</li>
+        <li><b>Mind the heat.</b> Jumping your bet fast draws the pit boss's eye. Ramp up a step at a time, and walk away before you're backed off.</li>
+      </ol>
+    </div>
+    <div style="display:grid;gap:18px">
+      <div class="panel">
+        <h3>Speed drill</h3>
+        <p>Cards flash one at a time. Keep the running count, then type it in.</p>
+        <div class="drill">
+          <div class="cards" id="flash"></div>
+          <div class="lbl" id="flashinfo">Pick a speed and press Start.</div>
+          <div class="row">
+            <label class="lbl" for="spd">Speed</label><select id="spd"><option value="1200">Slow</option><option value="750" selected>Medium</option><option value="420">Fast</option></select>
+            <label class="lbl" for="len">Cards</label><select id="len"><option>10</option><option selected>20</option><option>40</option></select>
+            <button class="btn primary" id="fstart">Start</button>
+          </div>
+          <form class="row" id="fform" hidden><label for="fans" class="lbl">Running count</label><input type="number" id="fans" inputmode="numeric" step="1"><button class="btn primary">Check</button></form>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>True count drill</h3>
+        <div class="drill">
+          <div class="big" id="tcq"></div>
+          <div class="lbl" id="tcinfo"></div>
+          <form class="row" id="tform"><label for="tans" class="lbl">True count</label><input type="number" id="tans" inputmode="numeric" step="1"><button class="btn primary">Check</button><button type="button" class="btn" id="tnext">Next</button></form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main>
+<footer>Play money only. Chips have no cash value and can't be bought or cashed out.</footer>
+
+<div class="modal" id="modal" hidden><form class="panel" id="mform"><span class="kicker" id="mkick"></span><h3 id="mtitle"></h3><p id="mtext"></p><div class="row" id="mrow"><input type="number" id="mans" inputmode="numeric" step="1" aria-label="Your answer"><button class="btn primary">Check</button></div><button type="button" class="btn" id="mskip">Skip</button></form></div>
+<div class="toast" id="toast" hidden></div>
+<div class="fx" id="fx" aria-hidden="true"></div>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
