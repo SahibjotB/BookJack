@@ -8,11 +8,13 @@ Walt died last spring. In his things Jack found an old photo of Walt at a card t
 **You play the first four hands yourself.** Jack has watched this shoe since the shuffle and remembers every card. The count is off the chart: running count +24 with about two decks left, a true count of +12. The rail shows his whole memory: how many of each rank are left, and the exact chance of winning if you stand, hit or double, worked out from the real cards still in the shoe. The bet it tells you to make is the Kelly bet for that edge.
 
 ## The kidnapping
-A pit boss: "The owner would like a word." A hood, a long drive, a concrete room. The owner is **Don Severo Lugo**, and La Perla is one of his casinos.
+"Leave the chips, please. The owner would like to buy you a drink." A service corridor, a hood, a concrete room. Then an office that smells of cigars and lime, where **Don Severo Lugo** is eating dinner alone.
 
-Severo looks at Jack, at the way he taps the felt twice before he stands, and recognises him: Walt's grandson. Walt was Severo's partner. Walt ran the casinos and Severo ran everything else, for twenty years, until one night Walt walked away with a little black book he called *bookjack*.
+Severo asks Jack to show him what he did with his hand before he stood up. Jack taps the desk twice, the way Walt taught him, and Severo slides an old photograph across the desk: two young men at a card table, one of them Walt. They were partners for twenty years, until Walt walked out one night with a little black book he called *bookjack*. Severo has wondered ever since what was in it.
 
-Jack stole from Severo, so he should disappear. Instead Severo makes him an offer: do what your grandfather did. Lead the crew. Be the heist man for every casino in Mexico that has robbed the Lugo family. He keeps Jack's winnings and hands him $25,000 of his own to train his people at La Perla and turn it into $250,000.
+Jack took money from his house, so he should disappear. Instead Severo makes him the lead man on his casino heists: beat every casino that fed on the Lugo family after Walt left. He keeps Jack's winnings and gives him $25,000 to train his people at La Perla.
+
+Maya pours the drinks and sees every table. Theo dealt at La Perla for eleven years. Priya studied math until her brother borrowed money from the wrong man. Jack's one rule for them is Walt's: nobody gets caught if nobody gets greedy.
 
 ## The first night with the crew
 Maya, Theo and Priya are Severo's people. Jack teaches them a code that hides the running count in small talk. Maya complains that her drink is "way too sweet": Sweet means a running count of +16. This time Jack never saw those cards, only the count. Grandpa's rules guide the rest of the night.
@@ -29,7 +31,7 @@ At every casino, someone old recognises Walt in Jack's face, his habits and the 
 | Casino Frontera | Tijuana | Don Chema, an old bartender | 1963: Walt arrived with a cardboard suitcase and nursed one beer all night |
 | Hotel Imperial | Monterrey | Doña Lupe, a retired pit boss | 1966: she backed Walt off. He came back dressed as a priest and left with Elena, a croupier, who became Jack's grandmother |
 | El Faro Grand | Mazatlán | Capitán Ruiz, a fisherman | 1969: Walt drank, broke his own rules, lost everything, and slept on Ruiz's boat. After that he wrote every hand down in a black book |
-| Club Zafiro | Mexico City | Arturo Castañeda, the third partner | Why Walt walked away from Severo, and where the black book ended up |
+| Club Zafiro | Mexico City | Don Severo | Arturo Castañeda was the third partner. He took the Zafiro by force, and the next morning Walt was gone. Severo always believed Walt sold him out |
 
 Each casino keeps its own heat. Go back too soon and you start the night already being watched.
 
@@ -66,7 +68,10 @@ You don't have to sit through cold shoes. The **Skip** button in the crew strip 
 - **Settings:** help level, deal speed, sound, and saving.
 
 ## Ending
-Every casino has been beaten and the $100,000 paid back. In the Zafiro's safe Jack finds Walt's black book, BOOKJACK on the cover, with a letter to him on the last page. Severo reads it and lets him go free, or stay as a partner. "It was never gambling, Jack. It was the book."
+Every casino has been beaten and the $100,000 paid back. Lucía gets the code to the Zafiro's safe, and under Arturo's ledgers is Walt's black book. There are no secrets in it, only every hand he ever played. The last page is a letter to Jack: Walt left because Arturo hurt a man that night, and he took nothing but his cards. Severo, after fifty years of suspicion, lets Jack go free, or stay as his partner. "It was never gambling, Jackie. It was the book."
+
+## Walking away
+When the count at your table is gone, Jack colors up and the game takes you to the casino floor, so you can pick the next hot table.
 
 ## Real odds
 No blackjack in the game is simulated. Every table deals from a real 4-deck shoe. The odds panel uses Jack's memory: the exact cards he has seen from that shoe, plus the count for cards dealt before he sat down. It never looks at the real order of the shoe. In the opening hands, and at tables where Lucía or your taught crew are working, Jack knows every card, so the odds are exact.
