@@ -5,7 +5,7 @@
 ## Prologue: the win at La Perla
 Walt died last spring. In his things Jack found an old photo of Walt at a card table in Puerto Ámbar, a resort town on Mexico's Pacific coast. So Jack goes there on vacation, and at midnight he sits down at La Perla, the old casino in town.
 
-**You play the first four hands yourself.** Jack has watched this shoe since the shuffle and remembers every card. The count is off the chart: running count +24 with about two decks left, a true count of +12. The rail shows his whole memory: how many of each rank are left, and the exact chance of winning if you stand, hit or double, worked out from the real cards still in the shoe. The bet it tells you to make is the Kelly bet for that edge.
+**You play the first four hands yourself.** Jack starts with $50,000 and has watched this shoe since the shuffle. The count is off the chart: running count +24 with about two decks left, a true count of +12. These four hands are stacked so Jack wins big (two blackjacks, a 20 that beats a dealer bust, and a double down to 21), which is why Severo notices him. The shoe is only reordered, so the memory panel and the exact odds stay true. A guided tour dims the screen and lights up each control in turn: bankroll, count, memory, bet, chips, Deal, the move odds and the action buttons.
 
 ## The kidnapping
 "Leave the chips, please. The owner would like to buy you a drink." A service corridor, a hood, a concrete room. Then an office that smells of cigars and lime, where **Don Severo Lugo** is eating dinner alone.
@@ -16,8 +16,12 @@ Jack took money from his house, so he should disappear. Instead Severo makes him
 
 Maya pours the drinks and sees every table. Theo dealt at La Perla for eleven years. Priya studied math until her brother borrowed money from the wrong man. Jack's one rule for them is Walt's: nobody gets caught if nobody gets greedy.
 
-## The first night with the crew
-Maya, Theo and Priya are Severo's people. Jack teaches them a code that hides the running count in small talk. Maya complains that her drink is "way too sweet": Sweet means a running count of +16. This time Jack never saw those cards, only the count. Grandpa's rules guide the rest of the night.
+## The first night with the crew (training)
+The first mission is short and teaches the game's controls, not counting theory:
+1. **Answer the call.** Maya says her drink is "too sweet" (a running count of +16). The tour lights up her call; tap Switch, bet the number, and play two hands by the book.
+2. **Walk, then skip.** Grandpa tells Jack to get up. The floor view opens, the tour shows every table at once, then lights up **Skip to a signal**. Tap it, answer the next call, and play two hands.
+
+Then the time skip, and a last tour of the top bar: the office menu, what you owe, heat, help level, deal speed and sound.
 
 ## Six weeks later
 Rosa, La Perla's oldest dealer, stops Jack on his way out: he taps the felt just like an American named Walt did sixty years ago. Then the story skips six weeks. The $25,000 is now $250,000. Severo makes Jack his accountant, because "my accountants steal from me", and gives him $100,000 to run the heists.
