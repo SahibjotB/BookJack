@@ -5,6 +5,9 @@ A free blackjack game about counting cards as a team. Play money only.
 - Tables with a dealer, two or three other players with their own faces and personalities, and table talk
 - Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk. Any table running above the count you're sitting at gets called in, and you can switch tables at any time from the table view
 - XP comes from winning hands, yours and your crew's (a spotter's win at their own table). At the end of the night (End the night on the floor, travelling, or the save menu) you get a summary of XP and money won, plus bonus XP
+- The story opens with a signal: Maya says her drink is "too sweet" (Sweet is the code for a running count of +16), and you walk over to her table
+- A bankroll bar along the bottom flashes +$ or −$ after every hand and side bet, with tonight's total beside it
+- Music made live in the browser: a laid-back hip hop beat on the casino floor, a softer score for story scenes, a tense track when heat is high, and faster, louder tracks on a hot table or a win streak (true count +2 or three straight wins) and a blazing count (+5 or five straight wins)
 - Chips stack up with a clack for each chip when you win or a side bet hits; a bust plays a falling loss sound
 - Every table runs a real 4-deck shoe, cut at 75%, with a 10 second shuffle
 - Full assist (exact count on every table, real odds from the cards left, book moves), Practice and Pro modes. Level 1 and the first casino have no tests

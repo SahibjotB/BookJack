@@ -155,6 +155,16 @@ main{flex:1;min-height:0;padding:10px max(2.4vw,14px) 12px;max-width:1400px;widt
 .rack{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:6px 12px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .rack[hidden]{display:none}
 .bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}
+/* the money at the bottom: bankroll, what the last hand made or cost, and tonight's total */
+.ticker{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;width:100%;min-height:36px;font-variant-numeric:tabular-nums}
+.ticker .tk-lbl{font:700 11px/1 Unbounded,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.ticker #tkbank{font:800 18px/1 Unbounded,sans-serif}
+.tk-d{font:800 24px/1 Unbounded,sans-serif;min-width:5ch;text-align:center;color:var(--mute)}
+.tk-d.win{color:#7dffa6;text-shadow:0 0 18px #2bff7a88}
+.tk-d.loss{color:#ff7a7a;text-shadow:0 0 18px #ff2e2e88}
+.tk-d.tkhit{animation:tkpop .9s cubic-bezier(.2,.9,.2,1)}
+@keyframes tkpop{0%{transform:scale(.45);opacity:0}25%{transform:scale(1.22);opacity:1}55%{transform:scale(1)}100%{transform:scale(1);opacity:.9}}
+.tk-n{font:700 12px/1 Unbounded,sans-serif;color:var(--mute)}
 .btn{min-height:46px;padding:9px 16px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .1s,background .15s}
 .btn:hover:not(:disabled){background:#2a2433}
 .btn:active:not(:disabled){transform:scale(.96)}
@@ -443,6 +453,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
       </div>
     </div></div>
     <div class="dock">
+      <div class="ticker" aria-live="off"><span class="tk-lbl">Bankroll</span><b id="tkbank"></b><span class="tk-d" id="tkd"></span><span class="tk-n" id="tkn"></span></div>
       <div class="rack" id="rack" role="group" aria-label="Chips"></div>
       <div class="bar" id="bar"></div>
     </div>

@@ -214,6 +214,82 @@ const Snd = {
   // a loss: a low thud and a falling buzz
   bust() { this.tone(120, 0.3, { v: 0.12, to: 50 }); this.tone(260, 0.34, { type: 'triangle', v: 0.05, at: 0.03, to: 110 }); this.hiss(0.12, 0.04, 300, 1500, 0, 0.004); }
 };
+/* ---------- music: a procedural hip-hop casino beat, with hype layers for hot tables and streaks ----------
+   Nothing is sampled: each kick, snare, chord and bass note is synthesized as it is scheduled. */
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+const PROG = [[60, 63, 67, 70], [65, 68, 72, 75], [56, 60, 63, 67], [55, 59, 62, 65]]; // Cm7, Fm7, AbMaj7, G7: one chord per bar
+const BASS = [36, 41, 32, 31];
+const TRACKS = {
+  menu:   { bpm: 76,  pad: 1, lead: 0.25 },
+  story:  { bpm: 70,  pad: 1, lead: 0.4 },
+  casino: { bpm: 90,  kick: [0, 10], snare: 1, hat: 1, bass: 1, pad: 0.6 },
+  watch:  { bpm: 96,  kick: [0, 10], hat: 1, bass: 0.5, pad: 0.4 },
+  hot:    { bpm: 110, kick: [0, 7, 10, 13], snare: 1, hat: 2, bass: 1, pad: 0.7, lead: 0.8, brass: 1 },
+  blaze:  { bpm: 126, kick: [0, 6, 10, 13], snare: 1, hat: 2, bass: 1, pad: 0.8, lead: 1, brass: 1 }
+};
+const Music = {
+  bus: null, want: 'menu', cur: TRACKS.menu, step: 0, nextT: 0,
+  osc(type, f, t, d, v, to, dst) {
+    const c = Snd.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(dst); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(t, d, v, f, q) {
+    const c = Snd.ctx, s = c.createBufferSource(), flt = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = Snd.nbuf; flt.type = 'bandpass'; flt.frequency.value = f; flt.Q.value = q;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    s.connect(flt).connect(g).connect(this.bus); s.start(t, Math.random() * 0.3); s.stop(t + d + 0.02);
+  },
+  brass(f, t, d, v) {
+    const c = Snd.ctx, o = c.createOscillator(), lp = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(350, t); lp.frequency.exponentialRampToValueAtTime(2200, t + 0.06); lp.frequency.exponentialRampToValueAtTime(700, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + d + 0.05);
+  },
+  // one sixteenth note of the current track
+  play(s, t) {
+    const T = this.cur, st = s % 16, bar = (s >> 4) & 3, ch = PROG[bar], D = this.bus;
+    if (T.kick && T.kick.includes(st)) this.osc('sine', 140, t, 0.32, 0.5, 45, D);
+    if (T.snare && (st === 4 || st === 12)) { this.noise(t, 0.16, 0.2, 1500, 0.8); this.osc('triangle', 190, t, 0.1, 0.08, 120, D); }
+    if (T.hat && (T.hat > 1 || st % 2 === 0)) this.noise(t, 0.04, st % 4 === 2 ? 0.05 : 0.03, 9000, 0.6);
+    if (T.bass && (st === 0 || st === 3 || st === 8 || st === 11)) this.osc('triangle', mf(BASS[bar]), t, st === 0 ? 0.4 : 0.22, 0.2 * T.bass, null, D);
+    if (T.pad && (st === 0 || (st === 10 && T.pad > 0.5))) for (const m of ch) this.osc('sine', mf(m), t, 1.8, 0.03 * T.pad, null, D);
+    if (T.brass && st === 0 && bar % 2 === 0) for (const m of ch.slice(0, 3)) this.brass(mf(m + 12), t, 0.4, 0.035);
+    if (T.lead && [2, 6, 11, 14].includes(st) && Math.random() < 0.5 * T.lead) {
+      const n = ch[Math.floor(Math.random() * 4)] + 12 + (Math.random() < 0.3 ? 12 : 0);
+      this.osc('triangle', mf(n), t, 0.6, 0.05 * T.lead, null, D);
+    }
+  },
+  // called every 25 ms: schedules about a quarter second ahead, so the beat never stutters
+  tick() {
+    const c = Snd.ctx;
+    if (!c || !S || c.state !== 'running') return;
+    if (!S.opts.sound) { this.nextT = c.currentTime; return; }
+    if (!this.bus) { this.bus = c.createGain(); this.bus.gain.value = 0.32; this.bus.connect(Snd.bus); }
+    if (this.nextT < c.currentTime) this.nextT = c.currentTime + 0.05; // after a pause, start again without a burst
+    while (this.nextT < c.currentTime + 0.25) {
+      if (this.step % 16 === 0) { this.want = wantMusic(); this.cur = TRACKS[this.want] || TRACKS.casino; } // changes only on a bar line
+      this.play(this.step, this.nextT);
+      this.nextT += 60 / this.cur.bpm / 4;
+      this.step = (this.step + 1) % 64;
+    }
+  },
+  update() { this.want = wantMusic(); }
+};
+setInterval(() => Music.tick(), 25);
+// which music fits what is happening now
+function wantMusic() {
+  if (!S || !$('#title').hidden || !tables.length) return 'menu';
+  if (dlgOpen() || !$('#modal').hidden) return 'story';
+  if (S.heat >= 70) return 'watch';
+  const t = tc();
+  if (t >= 5 || S.wstreak >= 5) return 'blaze';
+  if (t >= HOT || S.wstreak >= 3) return 'hot';
+  return 'casino';
+}
+
 /* ---------- effects ---------- */
 const fx = $('#fx');
 function pop(el, text, cls = '') {
@@ -279,7 +355,7 @@ const DEF = {
   opts: { countChecks: true, sound: true, speed: 1 },
   stats: { dec: 0, ok: 0, hands: 0, won: 0, bigWin: 0, checks: 0 },
   prog: STOPS.map(() => ({ profit: 0, book: 0, checks: 0, done: false, seen: false })),
-  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, tut: 0, tutHands: 0, night: freshNight()
+  heat: 0, backed: -1, since: 0, fresh: true, lastSeen: 0, tut: 0, tutHands: 0, night: freshNight(), wstreak: 0, opener: false
 };
 let S;
 const stop = () => STOPS[S.stop];
@@ -375,13 +451,40 @@ function bestTable() {
   for (const t of tables) { if (t === T() || shuffling(t)) continue; const v = tcOf(t); if (v >= HOT && (!best || v > tcOf(best))) best = t; }
   return best;
 }
-function signal(t) {
-  t.sig = { rc: t.rc, age: 0 };
+function signal(t, custom) {
+  t.sig = { rc: t.rc, age: 0, line: custom || '' };
   if (t.host) {
-    addChat(t.host, lineFor(t.rc).replace(/\{(.+?)\}/, '$1'), 'crewmsg', t.name);
+    addChat(t.host, custom || lineFor(t.rc).replace(/\{(.+?)\}/, '$1'), 'crewmsg', t.name);
     if (assist() || tut()) veraSay(`${t.host.short} says ${codeWord(t.rc)}: running count ${sgn(t.rc)} at ${t.name}. Bet ${fmt(kellyBet(tcOf(t)))} there.`);
   } else veraSay(`${t.name} is at ${codeWord(t.rc)} (${sgn(t.rc)}), true ${sgn(tcOf(t))}. Bet ${fmt(kellyBet(tcOf(t)))} there.`);
   Snd.signal(); renderCrew(); renderRail(); renderDock(); renderFloor();
+}
+/* The story's first beat: Maya's drink is "too sweet", the crew's code for a running count of +16 at her table.
+   Her count holds at 16 until you sit down, because a table with a live signal is not dealt in the background. */
+function openerSignal() {
+  const t = tables[1]; if (!t || !t.host) return;
+  t.rc = 16;
+  S.opener = true;
+  signal(t, 'Ugh, this drink\'s way too sweet. Somebody send it back.');
+  setTimeout(() => dialog([
+    { who: VERA, kick: `${t.name} · ${t.host.short}`, text: 'Listen to her. "Too sweet" is the code for Sweet: a running count of +16. Sixteen more low cards than high ones since the shuffle.' },
+    { who: VERA, kick: `${t.name} · ${t.host.short}`, text: 'Walk over and sit in. Keep your bets small for now. I\'ll tell you when to go big.', btn: 'Walk over' }
+  ], () => setTimeout(showLesson, 200)), 700);
+}
+
+/* the money at the bottom: what a hand made or cost, big and bright */
+function tally(n, label) {
+  const el = $('#tkd'); if (!el || !n) return;
+  el.textContent = (n > 0 ? '+' : '') + fmt(n);
+  el.title = label;
+  el.className = 'tk-d ' + (n > 0 ? 'win' : 'loss');
+  void el.offsetWidth; el.classList.add('tkhit');
+}
+function renderTicker() {
+  if (!S) return;
+  $('#tkbank').textContent = fmt(S.bank);
+  const n = S.night.net;
+  $('#tkn').textContent = `Tonight ${n > 0 ? '+' : ''}${fmt(n)}`;
 }
 setInterval(() => { if (S && tables.length && !document.hidden) tickTables(); }, 400);
 
@@ -627,7 +730,7 @@ function renderRail() {
   const sg = tables.findIndex((t, i) => t.sig && i !== at);
   if (sg >= 0) {
     const t = tables[sg], src = t.host || VERA;
-    const q = t.host ? sayLine(t.sig.rc, assist()) : `${codeWord(t.sig.rc)} (${sgn(t.sig.rc)}). Bet ${fmt(kellyBet(tcOf(t)))} there.`;
+    const q = t.host ? (t.sig.line ? t.sig.line.replace(/sweet/i, m => assist() ? `<mark>${m}</mark>` : m) : sayLine(t.sig.rc, assist())) : `${codeWord(t.sig.rc)} (${sgn(t.sig.rc)}). Bet ${fmt(kellyBet(tcOf(t)))} there.`;
     html += `<div class="card2 signal" style="--sc:${src.c}"><div class="sh">${avatar(src)}<div><span class="lbl">${esc(src.short)} · ${esc(t.name)}</span><q>${q}</q></div></div><button class="btn primary book" data-join="${sg}"${phase === 'bet' && !busy ? '' : ' disabled'}>Switch to ${esc(t.name)}</button></div>`;
   }
   if (cv) {
@@ -670,7 +773,7 @@ function renderDock() {
     const broke = S.bank + S.bets.main < c.min;
     // a table above your count is running hot: one tap to move there
     const sgI = tables.findIndex((x, i) => x.sig && i !== at), sgBtn = sgI >= 0 ? `<button class="btn primary book" data-join="${sgI}">Switch to ${esc(tables[sgI].name)} · true ${sgn(tcOf(tables[sgI]))}</button>` : '';
-    if (!broke && mustBet()) { bar.innerHTML = `<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Mercer says</button>`; return; }
+    if (!broke && mustBet()) { bar.innerHTML = `${sgBtn}<button class="btn primary act" data-a="setbet">Bet ${fmt(betTarget())} like Mercer says</button>`; return; }
     bar.innerHTML = `${sgBtn}<button class="btn" data-a="clear"${S.bets.main + S.bets.pp + S.bets.t3 ? '' : ' disabled'}>Clear</button>${assist() && !tut() ? `<button class="btn" data-a="setbet">Bet ${fmt(betTarget())}</button>` : `<button class="btn" data-a="x2">×2</button>`}${broke ? `<button class="btn primary" data-a="stake">Ask Mercer for a stake</button>` : `<button class="btn primary act" data-a="deal"${busy ? ' disabled' : ''}>Deal <kbd>Enter</kbd></button>`}${atCrew() && !tut() ? `<button class="btn${cold() ? ' book' : ''}" data-a="walk">Walk</button>` : ''}`;
   } else if (phase === 'ins') {
     const hint = S.mode === 'coach' || tut();
@@ -682,7 +785,7 @@ function renderDock() {
   } else bar.innerHTML = `<button class="btn act" disabled>${phase === 'others' ? 'Other players…' : 'Dealing…'}</button>`;
 }
 let view = 'table';
-function render() { theme(); renderTop(); renderCrew(); const fl = view === 'floor'; $('.tablewrap').hidden = fl; $('#floor').hidden = !fl; renderFloor(); renderFeltTop(); renderTable(); renderDock(); renderRail(); announce(); }
+function render() { theme(); renderTop(); renderCrew(); const fl = view === 'floor'; $('.tablewrap').hidden = fl; $('#floor').hidden = !fl; renderFloor(); renderFeltTop(); renderTable(); renderDock(); renderRail(); announce(); Music.update(); renderTicker(); }
 
 /* ---------- your hand ---------- */
 function mkHand(bet) { return { cards: [], bet, done: false, res: '', pay: 0 }; }
@@ -774,7 +877,7 @@ function sideBets() {
   const p = R.hands[0].cards, u = R.dealer[0];
   if (R.pp) { const r = E.perfectPairs(p[0], p[1]); R.side.pp = r ? { txt: `${r.name} ${r.pay}:1`, win: R.pp * (r.pay + 1) } : { txt: 'No pair', win: 0 }; S.bank += R.side.pp.win; }
   if (R.t3) { const r = E.twentyOnePlus3(p[0], p[1], u); R.side.t3 = r ? { txt: `${r.name} ${r.pay}:1`, win: R.t3 * (r.pay + 1) } : { txt: 'No hand', win: 0 }; S.bank += R.side.t3.win; }
-  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); Snd.win(); setTimeout(() => coins(el, 10), 260); }
+  for (const k of ['pp', 't3']) if (R.side[k] && R.side[k].win) { const el = $(`.spot[data-spot=${k}]`); pop(el, `+${fmt(R.side[k].win - R[k])}`, 'money'); Snd.win(); tally(R.side[k].win - R[k], 'Side bet'); setTimeout(() => coins(el, 10), 260); }
 }
 // A book move is scored and feeds the streak, but earns no XP: XP comes from hands won. A bust always plays the loss sound.
 function record(ok, you, book, why, el, bust = false) {
@@ -920,6 +1023,8 @@ function finish(msg) {
   const wins = R.hands.reduce((a, h) => a + (h.res === 'bj' ? 2 : h.res === 'win' ? 1 : 0), 0), gained = wins * MODES[S.mode].win;
   if (gained) addXp(gained, $('#bar'));
   const nt = S.night; nt.hands++; nt.net += R.net; if (R.net > 0) nt.won++; else if (R.net < 0) nt.lost++;
+  S.wstreak = R.net > 0 ? S.wstreak + 1 : R.net < 0 ? 0 : S.wstreak; // winning hands in a row: the music turns up
+  tally(R.net, 'This hand');
   const n = R.dec.length, ok = R.dec.filter(x => x.ok).length;
   banner = [msg, n ? `${ok} of ${n} book move${n > 1 ? 's' : ''}${gained ? `, +${gained} XP` : ''}.` : gained ? `+${gained} XP.` : ''].filter(Boolean).join(' ');
   npcTalk();
@@ -937,7 +1042,8 @@ function finish(msg) {
 function join(k) {
   const t = tables[k];
   if (phase !== 'bet' || busy || !t || t === T() || !$('#modal').hidden || dlgOpen()) return;
-  if (tut() && S.tut < 4 && k) { toast('Mercer: learn the count at your own table first.'); return; }
+  if (tut() && S.tut < 4 && k && !(S.opener && t.sig)) { toast('Mercer: learn the count at your own table first.'); return; }
+  S.opener = false;
   view = 'table';
   refund();
   T().watched = false;
@@ -1297,12 +1403,12 @@ function launch(isNew) {
       [VERA, 'I run a small team on weekends. We count cards. It\'s legal, it\'s quiet, and it pays.'],
       [VERA, `I'll stake you ${fmt(S.bank)} from the team bank. Win, and those loans are gone before graduation.`],
       [VERA, 'Tonight: the Clover Room. I\'ll be in your ear the whole time. Just do what I say.']
-    ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; save(); setTimeout(showLesson, 200); });
+    ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; save(); setTimeout(openerSignal, 200); });
   } else if (tut() && !curLesson().hands) setTimeout(proof, 400);
   else setTimeout(() => dealerSay('Place your bets.'), 700);
 }
-function loadSlot(i) { const v = readSlots(); if (!v.slots[i]) return; slot = i; S = normalize(v.slots[i]); launch(false); }
-function newGame(i, name) { slot = i; S = normalize({ name: name.trim().slice(0, 18) || 'Player' }); S.bets = { main: 0, pp: 0, t3: 0 }; save(); launch(true); }
+function loadSlot(i) { const v = readSlots(); if (!v.slots[i]) return; slot = i; S = normalize(v.slots[i]); try { Snd.init(); } catch (e) {} launch(false); }
+function newGame(i, name) { slot = i; S = normalize({ name: name.trim().slice(0, 18) || 'Player' }); S.bets = { main: 0, pp: 0, t3: 0 }; save(); try { Snd.init(); } catch (e) {} launch(true); }
 $('#title').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   Snd.init();
