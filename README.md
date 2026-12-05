@@ -1,6 +1,8 @@
 # Book Jack
 
-A free blackjack game about counting cards as a team. Play money only.
+A free blackjack game about counting cards as a team. Play money only. Live at bookjack.ca.
+
+The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting on a deck of cards.
 
 - Tables with a dealer, two or three other players with their own faces and personalities, and table talk
 - Your crew: three spotters count their own live tables and signal you with the running count hidden in small talk. Any table running above the count you're sitting at gets called in, and you can switch tables at any time from the table view

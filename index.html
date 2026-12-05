@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Book Jack</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -23,7 +25,7 @@ p{margin:0}
 /* HUD */
 .hud{flex:none;display:flex;align-items:center;gap:10px 16px;padding:10px max(2.4vw,14px);border-bottom:1px solid var(--line);background:linear-gradient(180deg,#ffffff06,#0000)}
 .logo{font:800 18px/1 Unbounded,system-ui,sans-serif;margin:0;display:flex;align-items:center;gap:8px;white-space:nowrap;letter-spacing:-.03em}
-.logo svg{width:28px;height:28px;flex:none}
+.logo svg,.logo img{width:30px;height:auto;flex:none}
 .casino{display:grid;text-align:left;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:6px 12px;min-height:44px;line-height:1.15}
 .casino b{font:700 13px/1.2 Unbounded,sans-serif;white-space:nowrap}
 .casino span{font-size:12px;color:var(--mute);font-weight:700}
@@ -345,7 +347,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 .title[hidden]{display:none}
 .tbox{width:min(100%,880px);display:grid;gap:18px;justify-items:center}
 .tlogo{display:flex;align-items:center;gap:14px}
-.tlogo svg{width:64px;height:64px}
+.tlogo svg,.tlogo img{width:76px;height:auto}
 .tlogo h1{margin:0;font:800 clamp(38px,8vw,68px)/1 Unbounded,sans-serif;letter-spacing:-.04em}
 .tag{color:var(--mute);font-weight:700;font-size:16px;text-align:center}
 .slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;width:100%}
@@ -412,7 +414,7 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 <body>
 <header class="hud">
   <button class="iconbtn" data-a="menu" aria-label="Save and go to the title screen" title="Save files"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
-  <h1 class="logo"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(-18 11 21)"/><rect x="22" y="9" width="13" height="25" rx="2.5" fill="#fcfaf6" transform="rotate(18 28 21)"/><rect x="8" y="3" width="24" height="5" rx="2" fill="var(--acc)"/></svg><span>Book Jack</span></h1>
+  <h1 class="logo"><img src="logo.svg" alt="" width="64" height="61"><span>Book Jack</span></h1>
   <button class="casino" id="mapbtn" aria-label="Open the casino map"><svg class="mapic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><b id="cname"></b><span>Casino map</span></button>
   <div class="rank"><div class="ring" id="ring"><b id="lvl">1</b></div><div class="xp"><span id="xptxt"></span><div class="bar2"><i id="xpbar"></i></div></div></div>
   <div class="stat"><span>Bankroll</span><b id="bank">$0</b></div>
