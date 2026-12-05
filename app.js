@@ -102,20 +102,20 @@ const SAY = {
 const STOPS = [
   { name: 'The Clover Room', where: 'Downtown card room', decks: 4, h17: false, surrender: false, min: 10, max: 1000, side: 100, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 10, 25, 100, 500], heat: 0, goal: { lessons: 7 },
     dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#2a1a12', shirt: '#111', vest: 1, build: 0.95 } },
-    intro: ['The Clover Room. Small, friendly, four decks.', 'I\'ll be in your ear the whole night. Just do what I say.'],
+    intro: ['The Clover Room. Small, friendly, four decks.', 'Rosa knows every regular by name. Keep your bets small and your count quiet.', 'I\'ll be in your ear the whole night. Just do what I say.'],
     outro: 'Mercer grins. "You just watched arithmetic beat a casino. Pack a bag. The riverboat is next."' },
   { name: 'Riverboat Royale', where: 'Mississippi River', decks: 4, h17: true, surrender: false, min: 10, max: 1000, side: 200, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [5, 25, 100, 500, 1000], heat: 0.6, goal: { profit: 400, book: 30 },
     dealer: { n: 'Jules', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
-    intro: ['The dealer hits soft 17 here. Costs us 0.2%.', 'Wait for the signal. Don\'t ramp at a cold table, the pit is watching.'], outro: 'Mercer taps the shoe. "Out west, the real money."' },
+    intro: ['Riverboat Royale. Jules deals, and the dealer hits soft 17 here. That costs us 0.2%.', 'Birdie wants to learn the count. Not yet. Wait for the signal, and don\'t ramp at a cold table: the pit is watching.'], outro: 'Mercer taps the shoe. "Out west, the real money."' },
   { name: 'Desert Mirage', where: 'Reno, Nevada', decks: 4, h17: false, surrender: true, min: 25, max: 2500, side: 500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [5, 25, 100, 500, 1000], heat: 1, goal: { profit: 1000, hands: 60 },
     dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
-    intro: ['Late surrender, and a sharper pit.', 'Trust the spotters. Bet the count, then walk.'], outro: 'Two more casinos. Next stop: the Strip.' },
+    intro: ['Reno. Late surrender, and a sharper pit. Marisol deals.', 'Hank counted here once, before he quit. He\'s at the next table. Trust the spotters, bet the count, then walk.'], outro: 'Two more casinos. Next stop: the Strip.' },
   { name: 'Neon Strip', where: 'Las Vegas', decks: 4, h17: true, surrender: true, min: 100, max: 10000, side: 1000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 4000, hands: 80 },
     dealer: { n: 'Victor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
-    intro: ['$100 minimums and a camera over every felt.', 'Take $4,000 without getting backed off.'], outro: 'An invitation arrives from a private salon on the Riviera.' },
+    intro: ['The Strip. $100 minimums, and a camera over every felt. Victor deals, and he has seen this count before.', 'The Kestrel team is in town too. They want your spotters. Take $4,000 without getting backed off.'], outro: 'An invitation arrives from a private salon on the Riviera.' },
   { name: 'Monte Royale Salon', where: 'The Riviera', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 2500, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 20000, hands: 100 },
     dealer: { n: 'Élodie', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
-    intro: ['$500 minimum. One last job.', 'Take $20,000 and the crew retires as legends.'], outro: 'You beat the house with nothing but arithmetic.' }
+    intro: ['An invitation to the Riviera salon. $500 minimum, Élodie runs the room.', 'The Kestrel team is here too. Fold, or merge. Take $20,000 and decide what the crew becomes.'], outro: 'You beat the house with nothing but arithmetic.' }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -344,7 +344,7 @@ function tickTables() {
     r.seen.forEach(c => { t.rc += E.hilo(c.r); });
     t.last = r.seen.slice(-5); changed = true;
     if (t.shoe.length < cutOf(t)) { t.shufUntil = now + SHUFFLE_MS; continue; }
-    if (t.host && signalsOn() && tcOf(t) >= HOT && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
+    if (t.host && signalsOn() && tcOf(t) >= HOT && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
   }
   // Full assist: when your table cools below the +2 threshold, move to the highest-count table that has reached it
   if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT) {
