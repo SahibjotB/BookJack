@@ -79,3 +79,9 @@ When the count at your table is gone, Jack colors up and the game takes you to t
 
 ## Real odds
 No blackjack in the game is simulated. Every table deals from a real 4-deck shoe. The odds panel uses Jack's memory: the exact cards he has seen from that shoe, plus the count for cards dealt before he sat down. It never looks at the real order of the shoe. In the opening hands, and at tables where Lucía or your taught crew are working, Jack knows every card, so the odds are exact.
+
+## The rest of the casino (after training)
+The **More** button next to Floor and Skip opens three other rooms. Winnings and losses in every room go to the same bankroll and count toward the casino's goal.
+- **Crew run.** Jack watches from the bar while the spotters count real shoes. Nico Lugo, Severo's nephew and the crew's big player, walks to whichever table a spotter calls, bets the count with Jack's money, changes tables when another one runs hotter, and walks off when the count dies. Big bets build heat. Speed 1x, 2x, 4x.
+- **Poker room.** No-limit Texas Hold'em with three regulars, blinds at twice the casino's table minimum. Jack's read shows his exact chance to win and the pot odds. His memory records every showdown, so for each player it shows how often a raise has meant a real hand.
+- **Bóveda de Oro slots.** 5 reels, 20 lines, about a 95% return. Walt's book is wild and doubles a win. Three safes give free spins, and every win in free spins raises the multiplier, up to ×10. Keys on reels 1, 3 and 5 open the vault bonus: pick boxes for multiples of your bet until you hit one of two alarms. One box doubles the vault.

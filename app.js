@@ -475,6 +475,7 @@ function churn(t) {
 
 /* Background tables: a real round every few seconds (slower at 1x), a real shuffle at the cut card. */
 function tickTables() {
+  if (window.crewRunOn && crewRunOn()) return; // the crew run deals every table itself
   const now = Date.now();
   let changed = false;
   for (const t of tables) {
@@ -753,7 +754,8 @@ function renderCrew() {
   const anySig = tables.some(t => t.sig);
   const ff = signalsOn() ? `<button class="tm ffbtn" data-a="ff"${idle && !anySig ? '' : ' disabled'} aria-label="Fast-forward until a table signals"><span class="av ficon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></span><span class="nm">Skip</span><span class="st">${anySig ? 'a call is waiting' : 'to a signal'}</span></button>` : '';
   $('#crew').hidden = S.stage === 'opener'; // Jack doesn't know the crew yet
-  $('#crew').innerHTML = floorBtn + ff + tables.map(t => {
+  const games = S.stage !== 'opener' ? `<button class="tm gamesbtn" data-a="games"${idle ? '' : ' disabled'} aria-label="Crew run, poker and slots"><span class="av ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span><span class="nm">More</span><span class="st">${S.prog[0].done ? 'crew · poker · slots' : 'after training'}</span></button>` : '';
+  $('#crew').innerHTML = floorBtn + ff + games + tables.map(t => {
     const here = t === T(), lock = S.stage === 'opener', h = t.host;
     const pic = h ? avatar(h) : '<span class="av openav"></span>';
     return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${h ? h.c : 'var(--acc)'}" data-join="${t.k}"${here || !idle || lock ? ' disabled' : ''} aria-label="${esc(t.name)}${h ? ', ' + esc(h.short) : ', open seat'}">${pic}<span class="nm">${h ? esc(h.short) + ' ' : ''}T${t.k + 1}${here ? ' · you' : ''}</span><span class="st">${tableStatus(t)}</span></button>`;
@@ -1500,6 +1502,7 @@ function timeSkip() {
   ], null, 'Six weeks later', 'The test', () => {
     learn('rosa'); refund(); S.bank = FUND; S.debt = FUND; S.paid = 0; save(); render();
     tour('hud', [
+      { sel: '.gamesbtn', t: 'More rooms', x: 'You don\'t have to sit at every table yourself. Send the crew out and watch from the bar, sit down at poker, or spin the slots.' },
       { sel: '#mapbtn', t: 'Jack\'s office', x: 'Casinos, crew, skills, businesses and Walt\'s story. Everything after La Perla starts here.' },
       { sel: '.stat.debt', t: 'What you owe', x: 'Don Severo\'s money. Pay it back from the casinos.' },
       { sel: '.stat.heat', t: 'Heat', x: 'Big bet jumps make the pit boss look. Fill this bar and you get backed off. It cools while you play somewhere else.' },
@@ -1723,6 +1726,7 @@ document.addEventListener('click', e => {
   if (t.dataset.learn) { learnSkill(t.dataset.learn); return; }
   if (a === 'rail') { $('#rail').classList.toggle('open'); renderRail(); return; }
   if (a === 'walk') { walkOut(); return; }
+  if (a === 'games') { R = null; openRoom('pick'); return; }
   if (a === 'map') { openMap(); return; }
   if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }

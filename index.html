@@ -475,10 +475,10 @@ input[type=number]{width:120px;min-height:46px;border-radius:12px;border:1px sol
 }
 @media(max-width:700px) and (orientation:portrait) and (max-height:760px){.npc .bet{display:none}.felt .npc{gap:1px}}
 /* phones: the strip is just two buttons, the floor and the skip. Every table's count lives on the floor view. */
-@media(orientation:landscape) and (max-height:520px){.crew>.tm:not(.floorbtn):not(.ffbtn){display:none}}
+@media(orientation:landscape) and (max-height:520px){.crew>.tm:not(.floorbtn):not(.ffbtn):not(.gamesbtn){display:none}}
 @media(max-width:700px){
-  .crew>.tm:not(.floorbtn):not(.ffbtn){display:none}
-  .crew{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:row;overflow:visible}
+  .crew>.tm:not(.floorbtn):not(.ffbtn):not(.gamesbtn){display:none}
+  .crew{display:grid;grid-template-columns:1fr 1fr 1fr;grid-auto-flow:row;overflow:visible}
   .crew>.tm{grid-template-columns:auto minmax(0,1fr);justify-items:start;text-align:left;padding:6px 10px 6px 6px;min-height:46px}
   .crew>.tm .av{display:grid;width:32px;height:32px;grid-row:span 2}
   .crew>.tm .st{display:block}
@@ -556,6 +556,7 @@ button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 #tour .trow .lbl{color:var(--acc);font-weight:800}
 @media(prefers-reduced-motion:reduce){.card.fresh,.felt.shake,.btn.book,.modal .panel,.tm.sig,.bubble,.dlgbox,#dlg.talking .dlgpor .av,#dlg[data-full] .dlgnext{animation:none}}
 </style>
+<link rel="stylesheet" href="games.css">
 </head>
 <body>
 <header class="hud">
@@ -639,5 +640,6 @@ button,a,input{touch-action:manipulation;-webkit-tap-highlight-color:transparent
 <script src="engine.js"></script>
 <script src="scenes.js"></script>
 <script src="app.js"></script>
+<script src="games.js"></script>
 </body>
 </html>

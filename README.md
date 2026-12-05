@@ -20,6 +20,7 @@ The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting
 - Casino floor: a 2D map of six tables with the exact count, live hands and the best bet at each; click a table to sit
 - The first night follows Grandpa's six rules: the book, card values, running and true count, the crew, and betting the count. Then the story skips six weeks to the $250,000 and Don Severo's $100,000 for your own team
 - Photographic memory: the odds panel uses every card you have seen from the shoe, plus the count for cards dealt before you sat. It never peeks at the real shoe
+- More rooms after training: a crew run you watch from the bar, a Texas Hold'em poker room, and the Bóveda de Oro slot machine with free spins and a vault bonus (`games.js`, `games.css`)
 - Skip to a signal: deal real rounds at the other tables, fast, until a spotter signals
 - Skills: one point per rank, for things like teaching the crew your memory, insurance sense and sharper signals
 - New crew as you rank up: Valeria (heat builds slower), Lucía (a croupier with a memory like yours), El Profe (spots a fourth table), Los Cuervos (casinos forget you faster), El Silencio (back-offs end quietly)
