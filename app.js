@@ -535,7 +535,7 @@ function tickTables() {
     if (t.host && hk >= 0 && r.nets[hk] > 0) addXp(CREW_XP, $(`#crew [data-join="${t.k}"]`), 'crew');
     if (t.shoe.length < cutOf(t)) { t.shufUntil = now + SHUFFLE_MS; continue; }
     // any table running above the count you're sitting at gets called in. In the tutorial only the crew's tables do.
-    if ((t.host || !tut()) && signalsOn() && !tourQ && tcOf(t) >= hotLine() && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
+    if ((t.host || !tut()) && !t.benched && signalsOn() && !tourQ && tcOf(t) >= hotLine() && tcOf(t) > tc() && !tables.some(x => x.sig) && !(tut() && curLesson().hot && at > 0)) signal(t);
   }
   // Full assist: when your table cools below the +2 threshold, move to the highest-count table that has reached it
   if (assist() && !tut() && phase === 'bet' && !busy && !shuffling(T()) && tc() < HOT && !dlgOpen() && $('#map').hidden && $('#modal').hidden && view !== 'floor') {
@@ -564,7 +564,7 @@ function fastForward() {
       r.seen.forEach(c => { t.rc += E.hilo(c.r); });
       t.last = r.seen.slice(-5);
       if (t.shoe.length < cutOf(t)) { t.shufUntil = 1; continue; }
-      if ((t.host || !tut()) && tcOf(t) >= hotLine()) { signal(t); break; }
+      if ((t.host || !tut()) && !t.benched && tcOf(t) >= hotLine()) { signal(t); break; }
     }
   }
   tables.forEach(t => { if (t.shufUntil === 1) t.shufUntil = Date.now() + 1500; t.nextAt = Date.now() + 2000; });
@@ -574,7 +574,7 @@ function fastForward() {
 }
 function bestTable() {
   let best = null;
-  for (const t of tables) { if (t === T() || shuffling(t)) continue; const v = tcOf(t); if (v >= hotLine() && (!best || v > tcOf(best))) best = t; }
+  for (const t of tables) { if (t === T() || shuffling(t) || t.benched) continue; const v = tcOf(t); if (v >= hotLine() && (!best || v > tcOf(best))) best = t; }
   return best;
 }
 function signal(t, custom) {
@@ -795,6 +795,7 @@ const betLine = t => `Bet ${fmt(kellyBet(tcOf(t)))}`;
 function tableStatus(t) {
   const left = Math.ceil((t.shufUntil - Date.now()) / 1000);
   if (t.shufUntil && left > 0) return `<span class="shuf">Shuffling · ${left}s</span>`;
+  if (t.benched) return `<span class="cold">${t.host ? esc(t.host.short) + ' is' : ''} benched tonight</span>`;
   const v = tcOf(t);
   return `<span class="${v >= HOT ? 'hot' : v < 0 ? 'cold' : ''}">${countLine(t)} · ${betLine(t)}</span>`;
 }
@@ -1329,7 +1330,126 @@ function finish(msg) {
   if (T().shoe.length < cutOf(T())) setTimeout(() => { if (phase === 'bet' && !busy && !shuffling(T())) startShuffle(); }, 900);
   rebet(); save(); render();
   if (S.stage !== 'opener' && cold()) setTimeout(() => { if (cold()) walkOut(true); }, 1600);
+  else maybeEvent();
 }
+
+/* ---------- events between hands: casino security closing in, and the story going on around you ----------
+   Every 5 to 9 hands, once the crew is working real casinos, something happens and you pick what Jack does.
+   Security events come more often as your heat climbs. Nothing here takes your bankroll: the worst is heat. */
+const WHALE = { n: 'Don Ricardo', short: 'Ricardo', c: '#f2c35b', look: { skin: 1, hair: 'short', hc: '#cfcfcf', shirt: '#f5f5f4', tie: '#b45309', build: 1.4, mood: 'flat' } };
+const WAITER = { n: 'Inés', short: 'Inés', c: '#ff9ed1', look: { skin: 3, hair: 'long', hc: '#1b1210', shirt: '#0f172a', build: 0.9, ear: 1 } };
+const SUIT = { n: 'The man in grey', short: 'Grey suit', c: '#a5b4c3', look: { skin: 0, hair: 'buzz', hc: '#777', shirt: '#475569', tie: '#1e293b', build: 1.2, mood: 'flat', shades: 1 } };
+const RIVAL = { n: 'The rival team', short: 'Rivals', c: '#9ae6b4', look: { skin: 1, hair: 'curly', hc: '#3b2414', shirt: '#14532d', build: 1.05 } };
+let evtLive = null;
+const coolBy = n => { S.heat = Math.max(0, S.heat - n); };
+const warmBy = n => { const g = Math.round(n * Math.max(0.6, stop().heat || 1)); S.heat = Math.min(100, S.heat + g); return g; };
+const odds = p => Math.random() < p;
+// a table across the room gets a real run of small cards: they come out of the shoe, so the count is true
+function heatUp(t, want) {
+  const floor = cutOf(t) + 60;
+  for (let i = t.shoe.length - 1; i >= 0 && tcOf(t) < want && t.shoe.length > floor; i--) {
+    const v = E.val(t.shoe[i].r); if (v < 2 || v > 6) continue;
+    t.shoe.splice(i, 1); t.rc += 1; t.mem[v]++;
+  }
+  return tcOf(t) >= hotLine();
+}
+const tipTable = () => tables.filter(t => t !== T() && !shuffling(t) && !t.benched).sort((a, b) => (b.host ? 1 : 0) - (a.host ? 1 : 0) || tcOf(b) - tcOf(a))[0];
+const EVENTS = [
+  { id: 'eye', sec: 1, who: () => PIT, kick: 'Security', title: 'Eye in the sky',
+    text: () => `The black dome above your table turns and stops on you. The pit boss picks up the phone, listens, and looks your way.`,
+    opts: () => [
+      { l: 'Lay low', c: 'Heat −15. The dealer shuffles and you lose the count.', go: () => { coolBy(15); setTimeout(startShuffle, 300); return `You stretch, yawn, and flat-bet the minimum. Upstairs they get bored. The dealer shuffles early anyway.`; } },
+      { l: 'Play the drunk tourist', c: 'Coin flip: heat −25, or +15.', go: () => odds(0.55) ? (coolBy(25), `You knock over a stack of chips and laugh too loud. The camera moves on. Nobody counts cards that badly.`) : `You overdo it. The pit boss writes something down. Heat +${warmBy(15)}.` },
+      { l: 'Keep counting', c: 'Half the time nothing happens. Otherwise heat +20.', go: () => odds(0.5) ? `The dome turns away. Whoever was watching found someone more interesting.` : `The phone rings at the podium again. Heat +${warmBy(20)}.` }
+    ] },
+  { id: 'id', sec: 1, who: () => PIT, kick: 'Security', title: 'A word, sir',
+    text: () => `The pit boss leans on the table. "Big night. Could I see your player's card? Some ID?"`,
+    opts: () => [
+      has('valeria') && { l: 'Send Valeria over', c: 'Heat −35. She has never failed.', go: () => { coolBy(35); return `Valeria spills her drink on his shoes and apologizes for five minutes. He forgets your name before he ever learns it.`; }, who: RC.valeria },
+      { l: `Show the fake ID (${fmt(stop().min * 4)})`, c: 'Heat −25. Costs a small bribe to the man who makes them.', ok: () => S.bank >= stop().min * 4, go: () => { S.bank -= stop().min * 4; coolBy(25); return `"Mr. Alan Brightwater, dentist. Welcome." He hands it back. Money well spent.`; } },
+      { l: 'Play the tourist', c: 'Good odds: heat −15. Bad odds: heat +15.', go: () => odds(0.6) ? (coolBy(15), `You ask him where the buffet is and whether blackjack is the one with the wheel. He walks away smiling.`) : `He doesn't buy it. "Enjoy your night, sir." Heat +${warmBy(15)}.` },
+      { l: 'Color up and walk', c: 'Heat −20. You leave the table for the floor.', go: () => { coolBy(20); evtLive.after = () => walkOut(); return `"Actually, I was just leaving." You color up and drift toward the slots.`; } }
+    ].filter(Boolean) },
+  { id: 'tail', sec: 1, who: () => SUIT, kick: 'Security', title: 'You\'re being followed',
+    text: () => { evtLive.safe = pick([0, 1, 2]); const c = pick(CREW); evtLive.tipper = c; evtLive.right = odds(0.75) ? evtLive.safe : pick([0, 1, 2]); return `On your way to the cage a guard falls in ten steps behind you. Your earpiece clicks. ${c.short}: "${['The bar', 'The slots', 'The restrooms'][evtLive.right]} looks clear from here." Pick a way out.`; },
+    opts: () => ['Through the bar', 'Through the slots', 'Into the restrooms'].map((l, i) => ({ l, c: i === evtLive.right ? `${evtLive.tipper.short} says this way.` : 'Your call.', go: () => i === evtLive.safe ? (coolBy(40), `You cut through, swap jackets on the way, and come out the other side a different man. The guard is still looking. Heat −40.`) : `Dead end. The guard nods at you, then says something into his radio. Heat +${warmBy(20)}.` })) },
+  { id: 'book', sec: 1, who: () => SUIT, kick: 'Security', title: 'The photo book',
+    text: () => `A man in a grey suit stands at the podium flipping through a binder of photos. Faces of counters. He stops on a page and looks around the room.`,
+    opts: () => [
+      { l: 'Swap jackets with Theo', c: 'Heat −20.', go: () => { coolBy(20); return `Theo walks past, takes your jacket and leaves his. You're a blond man in a blue blazer now. The suit looks right through you.`; }, who: CREW[1] },
+      { l: 'Duck out for a while', c: 'Heat −30. You go walk the floor.', go: () => { coolBy(30); evtLive.after = () => walkOut(); return `You find a slot machine with a good view of the podium and wait for him to leave.`; } },
+      { l: 'Stay put and smile', c: 'Half the time he skips you. Otherwise heat +25.', go: () => odds(0.5) ? `He turns the page. Not you. Not tonight.` : `He looks at the page, then at you, then at the page. Heat +${warmBy(25)}.` }
+    ] },
+  { id: 'tip', sec: 0, who: () => ({ n: 'Old dealer', short: 'Dealer', c: '#e5e2dc', look: { skin: 1, hair: 'bald', hc: '#ddd', shirt: '#7f1d1d', tie: '#111', build: 1.1, glasses: 1 } }), kick: 'On her break', title: 'A dealer\'s tip',
+    ok: () => !!tipTable(),
+    text: () => `An old dealer on her smoke break stops beside you. "My friend at ${tipTable().name} just ran out a stack of little cards. I didn't tell you." She holds out her palm.`,
+    opts: () => [
+      { l: `Tip her ${fmt(stop().min * 2)}`, c: 'That table runs hot, for real, and your crew calls it.', ok: () => S.bank >= stop().min * 2, go: () => { S.bank -= stop().min * 2; const t = tipTable(); heatUp(t, hotLine() + 2); setTimeout(() => signal(t, `${t.host ? '' : 'Dealer\'s tip: '}small cards all night here.`), 400); return `She pockets it and walks off. ${t.name} is running true ${sgn(tcOf(t))} right now. Go.`; } },
+      { l: 'Thank her and stay', c: 'Nothing happens.', go: () => `She shrugs. "Your loss, cariño."` }
+    ] },
+  { id: 'whale', sec: 0, who: () => WHALE, kick: 'High roller', title: 'Don Ricardo sits down',
+    text: () => `A man in a white suit takes the seat next to you with a stack of black chips. "You win a lot, my friend. Mind if I bet the way you bet?"`,
+    opts: () => [
+      { l: 'Let him follow you', c: `He tips you ${fmt(stop().min * 20)}. A whale betting big draws heat: +10.`, go: () => { S.bank += stop().min * 20; const g = warmBy(10); coins($('#bar'), 10); return `Three hands later he stands up ${fmt(stop().min * 60)} richer and drops a chip in front of you. "For the lesson." Heat +${g}.`; } },
+      { l: 'Decline politely', c: 'Nothing happens.', go: () => `"A man who works alone. I respect it." He moves to the craps table.` }
+    ] },
+  { id: 'rival', sec: 0, who: () => RIVAL, kick: 'Another team', title: 'Amateurs at the next table',
+    text: () => `Two kids at the next table are counting with their lips moving and jumping from the minimum to the maximum. The pit boss has noticed. So have you.`,
+    opts: () => [
+      { l: 'Point the pit at them', c: 'Heat −30 while security is busy with them.', go: () => { coolBy(30); return `A word at the cage, a nod at their table. Four guards walk them out. Nobody looks at you for a long time.`; } },
+      { l: 'Warn them', c: '+40 XP. They owe the crew one.', go: () => { addXp(40, $('#bar'), 'bonus'); return `You drop a note on their table: "Bet smaller. They know." They leave quietly. One of them winks.`; } },
+      { l: 'Stay out of it', c: 'Nothing happens.', go: () => `Not your fight. They're backed off ten minutes later.` }
+    ] },
+  { id: 'theo', sec: 0, who: () => CREW[1], kick: 'Crew trouble', title: 'Theo\'s been made',
+    ok: () => tables.some(t => t.host === CREW[1] && t !== T() && !t.benched),
+    text: () => `Theo, in your earpiece: "The floorman here used to work Tijuana. He's looked at me twice."`,
+    opts: () => [
+      { l: 'Bench him tonight', c: 'No calls from Theo\'s table until the night ends.', go: () => { const t = tables.find(x => x.host === CREW[1]); t.benched = true; t.sig = null; return `"Copy. Going to the bar to look sad." Theo's table goes quiet.`; } },
+      { l: 'Keep him working', c: 'Half the time fine. Otherwise heat +25.', go: () => odds(0.5) ? `Theo grows a sudden interest in keno. The floorman loses interest.` : `The floorman asks Theo where he's from. Then he looks at you. Heat +${warmBy(25)}.` }
+    ] },
+  { id: 'drink', sec: 0, who: () => WAITER, kick: 'Compliments of the house', title: 'Inés brings drinks',
+    text: () => `The cocktail waitress sets down a glass you didn't order. "From the pit boss. He likes players who stay."`,
+    opts: () => [
+      { l: 'Drink it, play loose', c: 'Heat −10. A drinking man isn\'t counting.', go: () => { coolBy(10); return `You raise the glass to the pit boss. He raises his coffee back.`; } },
+      { l: `Tip her ${fmt(stop().min * 2)} and ask`, c: 'Heat −20. She tells you when the pit changes shift.', ok: () => S.bank >= stop().min * 2, go: () => { S.bank -= stop().min * 2; coolBy(20); return `"Shift change in ten minutes," she whispers. "The new one never looks up."`; } },
+      { l: 'Water, thanks', c: 'Nothing happens.', go: () => `She takes the glass back. The pit boss notices you didn't drink.` }
+    ] }
+];
+const evtOK = () => S && !tut() && S.stage !== 'opener' && S.backed !== S.stop && view === 'table' && phase === 'bet' && !busy && !tourQ && !dlgOpen() && $('#modal').hidden && $('#map').hidden && $('#title').hidden;
+function maybeEvent() {
+  if (tut() || S.stage === 'opener') return;
+  if (typeof S.evtIn !== 'number') S.evtIn = 3 + Math.floor(Math.random() * 3);
+  if (--S.evtIn > 0) return;
+  S.evtIn = 5 + Math.floor(Math.random() * 5);
+  setTimeout(() => { if (evtOK()) openEvent(); else S.evtIn = 1; }, 1500);
+}
+function openEvent(id) {
+  const secW = stop().heat ? 0.8 + S.heat / 22 : 0;
+  const pool = EVENTS.filter(e => (id ? e.id === id : e.id !== S.evtLast && (!e.sec || secW)) && (!e.ok || e.ok()));
+  if (!pool.length) return;
+  let r = Math.random() * pool.reduce((a, e) => a + (e.sec ? secW : 1), 0), ev = pool[0];
+  for (const e of pool) { r -= e.sec ? secW : 1; if (r <= 0) { ev = e; break; } }
+  S.evtLast = ev.id; evtLive = { ev };
+  const who = ev.who(), text = ev.text(), opts = ev.opts();
+  evtLive.opts = opts;
+  if (ev.sec) Snd.alarm ? Snd.alarm() : Snd.signal(); else Snd.signal();
+  const html = `<div class="evopts">${opts.map((o, i) => `<button type="button" class="evopt" data-evt="${i}"${o.ok && !o.ok() ? ' disabled' : ''}${o.who ? ` style="--sc:${o.who.c}"` : ''}><b>${esc(o.l)}</b><small>${esc(o.c)}</small></button>`).join('')}</div>`;
+  openModal(ev.kick + (ev.sec ? ` · heat ${S.heat}` : ''), ev.title, text, { who, html, button: 'Back to the table', cb: () => { const after = evtLive && evtLive.after; evtLive = null; $('#mform').classList.remove('evt'); $('#mskip').hidden = false; if (S.heat >= 100) backedOff(); else if (after) after(); } });
+  $('#mform').classList.add('evt'); $('#mskip').hidden = true;
+  const b = $('.evopt:not(:disabled)'); if (b) b.focus();
+}
+function pickEvent(i) {
+  if (!evtLive || evtLive.done) return;
+  const o = evtLive.opts[i]; if (!o || (o.ok && !o.ok())) return;
+  evtLive.done = true;
+  const before = S.heat, out = o.go(), d = S.heat - before;
+  $('#mtext').textContent = out;
+  $('#mextra').innerHTML = `<div class="evres ${d > 0 ? 'bad' : d < 0 ? 'good' : ''}">${d ? `Heat ${d > 0 ? '+' : '−'}${Math.abs(d)} → ${S.heat}` : `Heat ${S.heat}`}${S.heat >= 100 ? ' · they\'re coming over' : ''}</div>`;
+  if (d) pop($('#heatbox'), `${d > 0 ? '+' : '−'}${Math.abs(d)} heat`, d > 0 ? 'heat' : 'money');
+  $('#mskip').hidden = false; $('#mskip').focus();
+  save(); render();
+}
+window.EVT_TEST = { openEvent, pickEvent, EVENTS, heatUp };
 
 /* ---------- the controls tour: everything dims except the thing being explained ---------- */
 let tourQ = null, tourTimer = 0;
@@ -1755,7 +1875,7 @@ function endNight(then) {
     ${bonus.map(([k, v]) => row(`Bonus · ${k}`, '+' + v)).join('')}
     ${row('Total XP tonight', '+' + (nt.xpYou + nt.xpCrew + nt.xpBonus), ' total')}
   </div>`;
-  openModal('End of the night', stop().name, '', { who: VERA, html, button: then ? 'Keep going' : 'Done', cb: () => { S.night = freshNight(); save(); render(); if (then) then(); } });
+  openModal('End of the night', stop().name, '', { who: VERA, html, button: then ? 'Keep going' : 'Done', cb: () => { S.night = freshNight(); tables.forEach(t => { t.benched = false; }); save(); render(); if (then) then(); } });
 }
 function travel(i) {
   if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
@@ -1790,6 +1910,7 @@ setInterval(() => { if (S) save(); }, 15000);
 document.addEventListener('click', e => {
   Snd.init();
   const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.evt !== undefined) { pickEvent(+t.dataset.evt); return; }
   if (t.dataset.chip) { S.chip = +t.dataset.chip; Snd.chip(); save(); renderDock(); return; }
   if (t.dataset.spot) { addBet(t.dataset.spot); return; }
   if (t.dataset.m) { act(t.dataset.m, t); return; }
@@ -1838,7 +1959,7 @@ document.addEventListener('click', e => {
     S.bank -= fee; S.backed = -1; S.heat = 0; S.prevBet = stop().min; rebet(); save(); render(); veraSay('New jacket, new glasses. Keep your bets quieter.');
   }
 });
-$('#mform').addEventListener('submit', e => { e.preventDefault(); if (!modalInput) { closeModal(); return; } const v = parseInt($('#mans').value, 10); if (Number.isNaN(v)) return; closeModal(v); });
+$('#mform').addEventListener('submit', e => { e.preventDefault(); if (evtLive && !evtLive.done) return; if (!modalInput) { closeModal(); return; } const v = parseInt($('#mans').value, 10); if (Number.isNaN(v)) return; closeModal(v); });
 $('#mskip').addEventListener('click', () => closeModal(modalInput ? null : undefined));
 $('#map').addEventListener('click', e => { if (e.target.id === 'map') $('#map').hidden = true; });
 document.addEventListener('keydown', e => {

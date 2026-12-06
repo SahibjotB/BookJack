@@ -30,6 +30,7 @@ The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting
 - Jack's office menu after the first night: casinos, crew, skills, businesses that pay out every night, Grandpa Walt's story, and settings
 - Built for phones: small and large screens, portrait and landscape, with large tap targets
 - Five casinos across Mexico (Puerto Ámbar, Tijuana, Monterrey, Mazatlán, Mexico City). Each one keeps its own heat, which cools while you play elsewhere. Getting backed off, and side bets (21+3, Perfect Pairs)
+- Things happen between hands every few hands, and you choose what Jack does: security closing in (the eye in the sky, a pit boss asking for ID, a guard tailing you to the cage, a man with a book of counters' photos) shows up more the hotter you are, and the story keeps moving (a dealer's tip that turns a table hot for real, a high roller who wants to copy your bets, a sloppy rival team, Theo getting recognized, comp drinks). Choices cost heat, small tips or a crew member for the night, never your bankroll
 
 Engine (`engine.js`): basic strategy, multi-seat rounds, Hi-Lo, odds. Measured house edge with perfect play: 0.40% (4 decks, S17, DAS) over 8 million hands.
 

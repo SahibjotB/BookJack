@@ -256,6 +256,18 @@ mark{background:var(--acc);color:var(--accink);border-radius:5px;padding:0 4px}
 .modal[hidden]{display:none}
 .modal .panel{background:var(--panel);border:1px solid var(--line);border-radius:24px;padding:22px;max-width:480px;width:100%;display:grid;gap:12px;animation:rise .3s cubic-bezier(.2,.8,.2,1);max-height:calc(100dvh - 32px);overflow-y:auto}
 .modal .panel.wide{max-width:600px}
+.evopts{display:grid;gap:8px}
+.evopt{display:grid;gap:3px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-left:4px solid var(--sc,var(--acc));background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer;transition:transform .12s,background .12s}
+.evopt b{font:700 15px/1.2 inherit}
+.evopt small{color:var(--mute);font-size:12.5px;line-height:1.35}
+.evopt:hover:not(:disabled),.evopt:focus-visible{background:color-mix(in oklab,var(--panel2),white 7%);transform:translateX(2px);outline:none}
+.evopt:disabled{opacity:.45;cursor:not-allowed}
+.evres{font:800 13px/1 Unbounded,sans-serif;padding:10px 12px;border-radius:12px;background:var(--panel2);color:var(--mute)}
+.evres.bad{color:var(--heat);background:color-mix(in oklab,var(--heat),transparent 88%)}
+.evres.good{color:var(--ok);background:color-mix(in oklab,var(--ok),transparent 88%)}
+#mform.evt #mkick{color:var(--heat)}
+#mskip[hidden]{display:none}
+body:has(#modal:not([hidden])) .bubble{display:none}
 /* end-of-night summary */
 .nsum{display:grid;gap:4px}
 .ngrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;margin-bottom:8px}
