@@ -177,8 +177,10 @@ const STOPS = [
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
-// XP is earned only by winning hands: a hand you win pays MODES[mode].win (a blackjack pays double), and each crew win at their own table pays CREW_XP.
-const MODES = { coach: { win: 6, name: 'Full assist' }, practice: { win: 10, name: 'Practice' }, pro: { win: 16, name: 'Pro' } };
+// XP rewards playing like a pro, not luck. Each hand: betting what the count says is worth the most, every book move
+// is worth something win or lose, and winning adds only a little. Then the whole thing is multiplied by the help level.
+const XP = { bet: 2, move: 0.5, allBook: 1, win: 0.5, bj: 1 };
+const MODES = { coach: { mult: 1, name: 'Full assist' }, practice: { mult: 1.5, name: 'Practice' }, pro: { mult: 2, name: 'Pro' } };
 const CREW_XP = 3;
 const NAMES = { H: 'Hit', S: 'Stand', D: 'Double', P: 'Split', R: 'Surrender' };
 
@@ -600,14 +602,22 @@ function startOpener() {
   dialog([
     { who: YOU, name: 'Jack', kick: 'La Perla · 1:12 AM', text: `Plus ${tables[0].rc}, about ${E.decksLeft(tables[0].shoe.length)} decks left: a true count of plus ${tc()}. I've never seen a shoe this rich.` },
     { who: VERA, name: VERA.n, kick: 'A memory', text: '“When the shoe turns, Jackie, you bet the number.”', btn: 'Bet the number' }
-  ], () => { rebet(); render(); setTimeout(() => tour('bet', [
+  ], () => countHelp(() => { rebet(); render(); setTimeout(() => tour('bet', [
     { sel: '.stat:not(.debt):not(.heat), .ticker', t: 'Your bankroll', x: 'Every chip you win or lose lands here. Severo will be watching this number too.' },
-    { sel: '.prime', t: 'The count', x: 'Plus 24 means 24 more small cards than big ones have left the shoe. Your edge, and the exact bet for it, are right here.' },
+    { sel: '.prime', t: 'The count', x: 'Higher is better for you. This card turns the count into one number to bet. Tap How it works any time.' },
     { sel: '.memory', t: 'Your memory', x: 'Every card still in the shoe, by rank. Green means more than a fresh shoe would have. Tens and aces are what you want.' },
     { sel: '.spot.main', t: 'Your bet', x: 'Grandpa\'s number is already down. Tap a chip below, then tap here to add it. Clear takes it back.' },
     { sel: '#rack', t: 'Chips', x: 'Pick a chip size. The ×2 button doubles your bet in one tap.' },
     { sel: '[data-a=deal]', t: 'Deal', x: 'Tap Deal.', wait: () => phase !== 'bet' }
-  ]), 300); });
+  ]), 300); }));
+}
+/* Counting, in three plain steps. Shown once before the first bet, and any time from the count card. */
+function countHelp(after) {
+  dialog([
+    { who: VERA, name: VERA.n, kick: 'Counting · 1 of 3', text: 'Watch each card that comes out.\nSmall card, 2 to 6: add 1.\nBig card, 10, face or ace: take 1 away.\n7, 8, 9: do nothing.\nThe total is the count.' },
+    { who: VERA, name: VERA.n, kick: 'Counting · 2 of 3', text: 'A high count means the small cards are gone and the big ones are still waiting. Big cards give you blackjacks and make the dealer bust.\nCount up: bet more. Count down or zero: bet the minimum.' },
+    { who: VERA, name: VERA.n, kick: 'Counting · 3 of 3', text: 'More decks left waters it down, so split the count across them: count ÷ decks left = true count.\nPlus 12 with 4 decks left is true plus 3.\nYou never have to do the math on Full assist: the bet is shown for you.', btn: 'Got it' }
+  ], after || null);
 }
 function openerTick() {
   S.openN++; save();
@@ -968,7 +978,7 @@ function maybePlayTour() {
 }
 function renderRail() {
   const cv = countVisible(), t0 = tc(), ed = edgeAt(t0), open = $('#rail').classList.contains('open');
-  const more = `<button class="link morebtn" data-a="rail">${open ? 'Close' : 'Odds & talk'}</button>`;
+  const more = `<button class="link howbtn" data-a="howcount">How it works</button><button class="link morebtn" data-a="rail">${open ? 'Close' : 'Odds & talk'}</button>`;
   let html = '';
   const sg = tables.findIndex((t, i) => t.sig && i !== at);
   if (sg >= 0) {
@@ -1097,7 +1107,8 @@ async function deal() {
   if (ratio >= 2) addHeat(10 * Math.log2(ratio), 'Pit boss: "Somebody\'s feeling lucky tonight."');
   if (S.bets.main >= 8 * c.min && S.bets.main > S.prevBet) { const n = t.seats.map((s, i) => s && !s.crew ? i : -1).filter(i => i >= 0); if (n.length) setTimeout(() => say(pick(n), pick(SAY.bigbet)), 400); }
   S.prevBet = S.bets.main;
-  R = { dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3, npc: {}, turn: -1 };
+  const tgt = betTarget(), betOK = Math.abs(S.bets.main - tgt) <= Math.max(stop().min, tgt * 0.1);
+  R = { betOK, dealer: [], hands: [mkHand(S.bets.main)], active: 0, pp: S.bets.pp, t3: S.bets.t3, side: {}, dec: [], ins: 0, start: S.bank + S.bets.main + S.bets.pp + S.bets.t3, npc: {}, turn: -1 };
   t.seats.forEach((s, i) => { if (s && i !== 3) R.npc[i] = { hands: [mkHand(s.bet)] }; });
   S.last = { ...S.bets }; S.bets = { main: 0, pp: 0, t3: 0 };
   phase = 'deal'; banner = '';
@@ -1267,14 +1278,18 @@ function finish(msg) {
   if (best === 'bj') confetti(30); else if (best === 'win') Snd.win(); else if (best === 'push') Snd.push(); else if (!R.hands.some(h => h.res === 'bust')) Snd.lose();
   if (R.net > 0) { pop(main, `+${fmt(R.net)}`, 'money'); { const n = R.net; setTimeout(() => coins(main, Math.min(12, 4 + Math.round(n / c.min))), 260); }; }
   else if (R.net < 0) pop(main, fmt(R.net), 'bad');
-  // XP: the hands you won (a blackjack counts double). Then the night's tally.
-  const wins = R.hands.reduce((a, h) => a + (h.res === 'bj' ? 2 : h.res === 'win' ? 1 : 0), 0), gained = wins * MODES[S.mode].win;
+  // XP: the right bet for the count is worth the most, book moves count win or lose, and winning adds a little. × the help level.
+  const nd = R.dec.length, okd = R.dec.filter(x => x.ok).length;
+  const xpBet = R.betOK ? XP.bet : 0, xpBook = okd * XP.move + (nd && okd === nd ? XP.allBook : 0);
+  const xpWin = R.hands.reduce((a, h) => a + (h.res === 'bj' ? XP.bj : h.res === 'win' ? XP.win : 0), 0);
+  const gained = Math.round((xpBet + xpBook + xpWin) * MODES[S.mode].mult);
   if (gained) addXp(gained, $('#bar'));
   const nt = S.night; nt.hands++; nt.net += R.net; if (R.net > 0) nt.won++; else if (R.net < 0) nt.lost++;
   S.wstreak = R.net > 0 ? S.wstreak + 1 : R.net < 0 ? 0 : S.wstreak; // winning hands in a row: the music turns up
   tally(R.net, 'This hand');
   const n = R.dec.length, ok = R.dec.filter(x => x.ok).length;
-  banner = [msg, n ? `${ok} of ${n} book move${n > 1 ? 's' : ''}${gained ? `, +${gained} XP` : ''}.` : gained ? `+${gained} XP.` : ''].filter(Boolean).join(' ');
+  const why = [xpBet && 'right bet', xpBook && `${ok}/${n} book`, xpWin && 'win'].filter(Boolean).join(' · ');
+  banner = [msg, gained ? `+${gained} XP (${why}${MODES[S.mode].mult > 1 ? ` · ×${MODES[S.mode].mult} ${MODES[S.mode].name}` : ''}).` : n ? `${ok} of ${n} book moves.` : ''].filter(Boolean).join(' ');
   npcTalk();
   if (R.net >= 10 * c.min) addHeat(6, 'Pit boss: "Nice run you\'re on."');
   if (S.heat >= 100) { backedOff(); return; }
@@ -1524,7 +1539,7 @@ function timeSkip() {
       { sel: '#mapbtn', t: 'Jack\'s office', x: 'Casinos, crew, skills, businesses and Walt\'s story. Everything after La Perla starts here.' },
       { sel: '.stat.debt', t: 'What you owe', x: 'Don Severo\'s money. Pay it back from the casinos.' },
       { sel: '.stat.heat', t: 'Heat', x: 'Big bet jumps make the pit boss look. Fill this bar and you get backed off. It cools while you play somewhere else.' },
-      { sel: '.hud .seg:not(.speedseg)', t: 'Help level', x: 'Full assist shows everything. Practice hides the count. Pro hides it all and pays the most XP.' },
+      { sel: '.hud .seg:not(.speedseg)', t: 'Help level', x: 'Full assist shows everything. Practice hides the count: ×1.5 XP. Pro hides it all: ×2 XP. XP comes mostly from betting what the count says and playing the book move, win or lose.' },
       { sel: '.speedseg, #spdbtn', t: 'Deal speed', x: 'Deal faster once you know what you\'re doing.' },
       { sel: '#mute', t: 'Sound', x: 'Music and table sounds.' }
     ], () => openMap('casinos'));
@@ -1738,13 +1753,14 @@ document.addEventListener('click', e => {
     if (seg) seg.classList.remove('open');
     if (t.dataset.mode === S.mode) return;
     if (phase !== 'bet' || busy) { toast('Switch between hands.'); return; }
-    S.mode = t.dataset.mode; S.since = 0; save(); render(); if (!$('#map').hidden) openMap(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'book moves glow, real odds, code words filled in.' : S.mode === 'practice' ? 'book move on request, decode the code words.' : 'no hints, most XP.'}`); return;
+    S.mode = t.dataset.mode; S.since = 0; save(); render(); if (!$('#map').hidden) openMap(); toast(`${MODES[S.mode].name}: ${S.mode === 'coach' ? 'book moves glow, real odds, code words filled in.' : S.mode === 'practice' ? 'book move on request, decode the code words, ×1.5 XP.' : 'no hints, ×2 XP.'}`); return;
   }
   if (t.id === 'mute') { S.opts.sound = !S.opts.sound; Snd.init(); save(); renderTop(); return; }
   if (t.id === 'mapbtn') { openMap(); return; }
   if (t.id === 'spdbtn') { S.opts.speed = S.opts.speed === 1 ? 2 : S.opts.speed === 2 ? 4 : 1; save(); renderTop(); toast(`Deal speed ${S.opts.speed}x`); return; }
   if (t.id === 'mapclose') { $('#map').hidden = true; return; }
   const a = t.dataset.a;
+  if (a === 'howcount') { countHelp(); return; }
   if (a === 'setbet') { setBet(betTarget()); return; }
   if (a === 'ff') { fastForward(); return; }
   if (t.dataset.learn) { learnSkill(t.dataset.learn); return; }
