@@ -186,7 +186,7 @@
 .fjack span{font:800 10px/1 Unbounded,sans-serif;background:#fff;color:#111;border-radius:999px;padding:3px 7px;margin-top:2px}
 .fjack.walking .av{animation:bob .3s ease-in-out infinite alternate}
 .fwalk{position:absolute;inset:0;pointer-events:none;z-index:2}
-.fguest{position:absolute;left:0;top:0;transition:transform 2.4s ease-in-out;opacity:.85}.fguest .av{width:clamp(20px,2.2vw,30px);height:clamp(20px,2.2vw,30px)}
+.fguest{position:absolute;left:0;top:0;transition:transform 6s cubic-bezier(.45,.05,.55,.95);opacity:.75;pointer-events:none}.fguest .av{width:clamp(20px,2.2vw,30px);height:clamp(20px,2.2vw,30px)}
 /* ---------- slots: machine picker, themes, new bonuses ---------- */
 .smach{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
 .chipt{border:2px solid var(--c);background:color-mix(in oklab,var(--c),#000 78%);color:#fff;border-radius:999px;padding:6px 12px;font:800 12px/1 Unbounded,sans-serif;cursor:pointer;opacity:.75}

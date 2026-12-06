@@ -91,16 +91,17 @@ function go(b, then) {
 }
 // a few other guests drift between the games so the room feels alive
 function wander() {
-  const box = $('#fwalkers'); if (!box) return;
-  if (!box.children.length) box.innerHTML = NPCS.slice(0, 4).map((p, i) => `<span class="fguest" data-i="${i}">${avatar(p)}</span>`).join('');
-  const spots = $$('#floor .fp');
-  const m = $('#floor .cmap').getBoundingClientRect();
-  [...box.children].forEach(g => {
-    if (Math.random() < 0.45) return;
-    const s = pick(spots), r = s.getBoundingClientRect();
-    const x = r.left - m.left + r.width * (0.2 + Math.random() * 0.6), y = r.top - m.top + r.height * (0.95 + Math.random() * 0.15);
-    g.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
-  });
+  const box = $('#fwalkers'), map = $('#floor .cmap'); if (!box || !map) return;
+  const spots = $$('#floor .fp:not(.door)'), m = map.getBoundingClientRect();
+  const spotXY = () => { const r = pick(spots).getBoundingClientRect(); return [r.left - m.left + r.width * (0.3 + Math.random() * 0.4), r.top - m.top + r.height * 1.02]; };
+  const place = (g, instant) => { const [x, y] = spotXY(); g.style.transition = instant ? 'none' : ''; g.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`; };
+  if (!box.children.length) {
+    box.innerHTML = NPCS.slice(0, 3).map((p, i) => `<span class="fguest" data-i="${i}">${avatar(p)}</span>`).join('');
+    [...box.children].forEach(g => place(g, true));
+    return;
+  }
+  // one guest at a time strolls slowly to another game; the rest stay put
+  if (Math.random() < 0.5) place(pick([...box.children]));
 }
 const FS = { 0: [92, 30], 1: [80, 62], 2: [64, 84], 3: [50, 92], 4: [36, 84], 5: [20, 62], 6: [8, 30] };
 function update(el) {
@@ -134,7 +135,7 @@ renderFloor = function () {
   if (built !== layout() || !el.querySelector('.cmap')) build(el);
   update(el);
   if (!jackAt) requestAnimationFrame(() => moveJack(`.fp.bj[data-k="${at}"]`, true));
-  if (!wanderT) wanderT = setInterval(() => { if (view === 'floor' && !document.hidden) wander(); else { clearInterval(wanderT); wanderT = 0; } }, 2600);
+  if (!wanderT) wanderT = setInterval(() => { if (view === 'floor' && !document.hidden) wander(); else { clearInterval(wanderT); wanderT = 0; } }, 5000);
   if (!el.dataset.w) { el.dataset.w = 1; setTimeout(wander, 300); }
 };
 addEventListener('resize', () => { if (view === 'floor') { built = ''; renderFloor(); } });

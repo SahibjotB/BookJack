@@ -164,16 +164,16 @@ const STOPS = [
     intro: [[VERA, `“Four decks, cut at three quarters. Count every card, bet the count, play the book. That's all it ever was.”`, 'perla']] },
   { name: 'Casino Frontera', where: 'Tijuana', scene: 'tijuana', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
     dealer: { n: 'Julio', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
-    intro: [[BOSS, `Tijuana. The Frontera. When Walt left, they bought my dealers out from under me one by one. My brother lost a million at those tables in a year.`, 'tijuana'], [BOSS, `I want $5,000 back. Not because it's a lot. Because they'll feel it.`], [null, `Across the street from the Frontera is a cantina that hasn't changed its jukebox since the sixties. The old bartender stops polishing a glass when Jack walks in.`, 'cantina'], [OLD.chema, `Sit, sit. Forgive me, I'm staring. Sixty years ago a gringo sat right there. Same face. Folded his hands like that too, like he was praying for the dealer.`], [YOU, `What did he drink?`], [OLD.chema, `One beer, all night, never finished. Then at midnight he went across the street and the Frontera had to send out for more chips.`], [YOU, `His name was Walt. He was my grandfather.`], [OLD.chema, `Then this one is on the house. He still owes me for his, but I won't hold it against you.`], [VERA, `“Dealer hits soft seventeen over there. That costs you two tenths of a percent. Bet small until a friend calls you over.”`, 'tijuana']], lore: 'chema' },
+    intro: [[BOSS, `Tijuana. The Frontera bought my dealers out from under me when Walt left. Take $5,000 off them.`, 'tijuana'], [null, `Across the street, an old bartender stops polishing a glass.`, 'cantina'], [OLD.chema, `Sixty years ago a gringo sat right there. Same face. One beer all night, then he cleaned out the Frontera.`], [YOU, `Walt. My grandfather.`], [VERA, `“They hit soft seventeen here. Bet small until a friend calls.”`, 'tijuana']], lore: 'chema' },
   { name: 'Hotel Imperial', where: 'Monterrey', scene: 'monterrey', decks: 4, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
     dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
-    intro: [[BOSS, `Monterrey. Old money, cameras older than you, and a pit that has backed off better players than you. $10,000.`, 'monterrey'], [null, `In the bar of the Hotel Imperial, an old woman in a pit boss's blazer from another decade is doing the crossword in pen. She doesn't look up.`, 'cantina'], [OLD.lupe, `You bet like a ghost I used to know. Sit down before you make me nervous.`], [OLD.lupe, `1966. I ran this pit. An American named Walt went up eight thousand in a night, and I told him his blackjack was finished here. He bowed to me. Bowed!`], [OLD.lupe, `The next night a priest sat at the same table. Collar, little book, very humble. Won nine thousand. When he left town, our best croupier went with him.`], [YOU, `Elena.`], [OLD.lupe, `Elena. So you know. She was my friend. She wrote to me for forty years and never once said where they lived.`], [OLD.lupe, `Be careful here, mijo. The pit boss now is my nephew, and he's better than I was.`], [VERA, `“Late surrender here. Use it. And never the same room three nights running.”`, 'monterrey']], lore: 'lupe' },
+    intro: [[BOSS, `Monterrey. Old money, old cameras, a sharp pit. $10,000.`, 'monterrey'], [OLD.lupe, `You bet like a ghost I backed off in 1966. Next night he came back dressed as a priest and won nine thousand.`, 'cantina'], [OLD.lupe, `When he left, our best croupier went with him. Elena.`], [YOU, `My grandmother.`], [VERA, `“Late surrender here. Use it. Never the same room three nights running.”`, 'monterrey']], lore: 'lupe' },
   { name: 'El Faro Grand', where: 'Mazatlán', scene: 'mazatlan', decks: 4, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
     dealer: { n: 'Víctor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
-    intro: [[BOSS, `Mazatlán. El Faro is the biggest room on the coast, with a camera over every felt. $20,000, and don't let them film your face twice.`, 'mazatlan'], [null, `On the Malecón at sunset, an old fisherman is mending a net. He watches Jack walk past, then calls after him.`], [OLD.ruiz, `Hey! Walt's boy! No, too young. Grandson? You walk like him. Like you're late for something you don't want to go to.`], [OLD.ruiz, `1969. He came here with a fat roll of money, fought with your grandmother on the phone every night, and drank. For the first time in his life, he played by feel.`], [OLD.ruiz, `Lost every peso in one weekend. Slept on my boat for a month, sick as a dog, talking about a woman in Monterrey.`], [YOU, `He never told me any of this.`], [OLD.ruiz, `Of course not. After that he wrote every hand in a little black book. “The book never gets drunk, Ruiz.” Then he went home to her.`], [YOU, `“The book never gets drunk.” He said it every Sunday when I was a kid. I thought it was a joke.`, 'mazatlan']], lore: 'ruiz' },
+    intro: [[BOSS, `Mazatlán. El Faro: a camera over every felt. $20,000, and don't let them film your face twice.`, 'mazatlan'], [OLD.ruiz, `Walt's grandson! 1969 he played by feel, drunk, and lost every peso. Slept on my boat a month.`], [OLD.ruiz, `After that he wrote every hand in a black book. “The book never gets drunk, Ruiz.”`], [YOU, `He said that every Sunday. I thought it was a joke.`, 'mazatlan']], lore: 'ruiz' },
   { name: 'Club Zafiro', where: 'Mexico City', scene: 'cdmx', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
     dealer: { n: 'Inés', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
-    intro: [[BOSS, `Mexico City. The Zafiro. It belongs to Arturo Castañeda.`, 'cdmx'], [YOU, `Who is he?`], [BOSS, `The third of us. Walt, me, Arturo. Arturo wanted the Zafiro, and its owner didn't want to sell. So one night Arturo stopped asking.`], [BOSS, `Your grandfather was there. The next morning he was gone, and so was his book. I always believed he gave it to Arturo to buy his way out.`], [YOU, `You think he sold you out.`], [BOSS, `I think I've wondered for fifty years. $500 minimum. Take $40,000 off Arturo, and if that book is in his building, bring it to me.`]] }
+    intro: [[BOSS, `Mexico City. The Zafiro, Arturo Castañeda's casino. He was the third partner.`, 'cdmx'], [BOSS, `One night Arturo took the Zafiro by force. Walt saw it, and was gone by morning, with his book. I always thought he sold me out.`], [BOSS, `Take $40,000 off Arturo. And if that book is in his building, bring it to me.`]] }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -598,9 +598,8 @@ function startOpener() {
   S.stage = 'opener'; S.openN = 0; S.openStart = S.bank;
   rigOpener(tables[0]); at = 0; refund(); rebet(); save(); render();
   dialog([
-    { who: YOU, name: 'Jack', kick: 'La Perla · 1:12 AM', text: `Plus ${tables[0].rc}. About ${E.decksLeft(tables[0].shoe.length)} decks left. That's a true count of plus ${tc()}. I've never seen a shoe this rich. I don't think anyone has.` },
-    { who: YOU, name: 'Jack', kick: 'La Perla · 1:12 AM', text: 'I know every card still in there. My memory is on the panel: what\'s left of each rank, and the exact odds of every move I can make.' },
-    { who: VERA, name: VERA.n, kick: 'A memory', text: '“When the shoe turns, Jackie, you don\'t get excited and you don\'t get scared. You bet the number.”', btn: 'Bet the number' }
+    { who: YOU, name: 'Jack', kick: 'La Perla · 1:12 AM', text: `Plus ${tables[0].rc}, about ${E.decksLeft(tables[0].shoe.length)} decks left: a true count of plus ${tc()}. I've never seen a shoe this rich.` },
+    { who: VERA, name: VERA.n, kick: 'A memory', text: '“When the shoe turns, Jackie, you bet the number.”', btn: 'Bet the number' }
   ], () => { rebet(); render(); setTimeout(() => tour('bet', [
     { sel: '.stat:not(.debt):not(.heat), .ticker', t: 'Your bankroll', x: 'Every chip you win or lose lands here. Severo will be watching this number too.' },
     { sel: '.prime', t: 'The count', x: 'Plus 24 means 24 more small cards than big ones have left the shoe. Your edge, and the exact bet for it, are right here.' },
@@ -619,52 +618,44 @@ function kidnap() {
   const won = S.bank + S.bets.main + S.bets.pp + S.bets.t3 - S.openStart;
   refund();
   storySeq([
-    [PIT, `Señor. Leave the chips, please. The owner would like to buy you a drink.`],
-    [YOU, `I'm fine here, thanks.`],
-    [PIT, `It wasn't a question.`],
-    [null, won > 0 ? `Up ${fmt(won)} in four hands, at a quiet table, betting like he knew what was coming. He did. At La Perla, that gets noticed.` : `His bets jumped from ${fmt(stop().min)} to hundreds the second the shoe turned. Win or lose, that's what a pit boss watches for.`],
-    [null, `A service corridor. A van with the engine running. Someone pulls a hood over his head, and the world becomes the sound of tires on gravel.`, 'road'],
-    [null, `When the hood comes off: a concrete room, one bulb, a folding chair. Nobody tells him anything for a long time.`, 'cell'],
-    [null, `Then a hallway, and an office that smells of cigars and lime. A heavy man in a white shirt is eating dinner alone. He doesn't get up.`, 'office'],
-    [BOSS, `Sit. Every week someone tries to cheat my tables. A mirror in a cigarette pack. A dealer's cousin. I find them. I don't eat dinner with them.`],
-    [YOU, `I didn't cheat. I counted.`],
-    [BOSS, `I know. That's why you're eating with me. Show me what you did before you stood up. With your hand.`],
-    [null, `Jack doesn't understand. Then he does. He taps the desk twice with two fingers, the way he always has. The way he was taught.`],
-    [null, `Severo puts down his fork. He opens a drawer and slides a photograph across the desk: two young men at a card table, arms around each other. One of them is Walt.`],
-    [BOSS, `Tap, tap, and then he stood up with my money. Walt. You have his face. You have his stupid hands.`],
+    [PIT, `Señor. Leave the chips. The owner would like to buy you a drink.`],
+    [null, won > 0 ? `Up ${fmt(won)} in four hands. At La Perla, that gets noticed.` : `His bet jumped the second the shoe turned. That gets noticed.`],
+    [null, `A van. A hood over his head. Then an office that smells of cigars, and a heavy man eating dinner alone.`, 'office'],
+    [BOSS, `People who beat my tables, I find. I don't eat with them. Show me what you did before you stood up.`],
+    [null, `Jack taps the desk twice with two fingers, the way he always has. Severo slides over a photo: two young men at a card table. One of them is Walt.`],
+    [BOSS, `Tap, tap, and he walked out with my money. Twenty years we were partners. Then he left, and took a little black book with him.`],
     [YOU, `He was my grandfather. He died in April.`],
-    [BOSS, `In his bed? Good. Not everybody from his old business gets that.`],
-    [BOSS, `Twenty years we were partners. He ran the tables, I ran everything the tables paid for. Then one night he walked out without a word, and he took a little black book with him.`],
-    [YOU, `What was in it?`],
-    [BOSS, `If I knew, I wouldn't still be wondering. He called it bookjack. He called everything bookjack.`],
-    [BOSS, `So. Your problem: you took money from my house, and people who do that disappear. My problem: there are casinos all over Mexico that ate my family alive after he left, and nobody I own can beat them.`],
-    [YOU, `You want me to rob casinos.`],
-    [BOSS, `I want you to play cards in them. Very well, with my people and my money. You lead the crew. My nephew calls it the heist man. He watches too many movies.`],
+    [BOSS, `Then you owe me what he owes me. Casinos all over Mexico ate my family alive after he left. You'll take it back for me, at their tables, with my crew.`],
     [YOU, `And if I say no?`],
-    [BOSS, `Then you came to Mexico on vacation, and the sea was rough that week.`],
-    [BOSS, `Your winnings stay with the house, because they're mine. Here's $25,000, also mine. Turn it into a quarter of a million at La Perla, and then we talk about the real work.`],
-    [null, `Before dawn they drive him back. Three people are waiting at the bar, under the only light still on.`, 'perla'],
-    [CREW[0], `Maya. I pour the drinks, so I see every table. Don Severo says you can teach us something.`],
-    [CREW[1], `Theo. I dealt here eleven years, until he decided I was more useful on the other side of the felt.`],
-    [CREW[2], `Priya. Two years of math at university, then my brother borrowed money from the wrong man. So here I am.`],
-    [YOU, `Okay. You each sit at a table and keep the count. No hand signals, ever. You talk. A drink that's too sweet means plus sixteen. I'll teach you the rest.`],
-    [CREW[0], `And if they catch us?`],
-    [YOU, `Nobody gets caught if nobody gets greedy. That was my grandfather's rule.`]
+    [BOSS, `Then the sea was rough the week you visited. Here's $25,000. Make it a quarter of a million at La Perla.`],
+    [null, `Before dawn, three people wait at the bar.`, 'perla'],
+    [CREW[0], `Maya. I pour the drinks.`], [CREW[1], `Theo. Eleven years a dealer.`], [CREW[2], `Priya. Math degree. Bad brother.`],
+    [YOU, `Sit at a table each and keep the count. No hand signals: you talk. I'll teach you the words.`]
   ], null, 'The owner', 'La Perla', () => {
     S.stage = 'train'; S.bank = 25000; S.night = freshNight(); learn('partner'); R = null; banner = '';
     freshShoe(tables[0]); seatPlayers(tables[0], [...NPCS].sort(() => Math.random() - 0.5));
     rebet(); save(); render(); setTimeout(openerSignal, 300);
   });
 }
+// The first real call: Maya's shoe is dealt deep and the small cards are gone. The cards are real, so every
+// odd on the panel is the true chance from what is left in that shoe.
+function rigHot(t) {
+  freshShoe(t);
+  const left = { lo: 6, mid: 24, hi: 36 }, have = { lo: 0, mid: 0, hi: 0 }, keep = [], gone = [];
+  const band = c => { const v = E.val(c.r); return v <= 6 ? 'lo' : v <= 9 ? 'mid' : 'hi'; };
+  for (const c of t.shoe.sort(() => Math.random() - 0.5)) { const b = band(c); if (have[b] < left[b]) { have[b]++; keep.push(c); } else gone.push(c); }
+  t.shoe = keep; gone.forEach(c => { t.rc += E.hilo(c.r); t.mem[E.val(c.r)]++; });
+  t.watched = true; t.due = 0;
+  t.seats = t.seats.map((x, i) => x && x.crew ? x : null); // just Maya: more hands for you before the cut card
+}
 function openerSignal() {
   const t = tables[1]; if (!t || !t.host) return;
-  t.rc = 16;
+  rigHot(t);
   S.opener = true;
-  signal(t, 'Ugh, this drink\'s way too sweet. Somebody send it back.');
+  signal(t, `This place is off the chart tonight.`);
   setTimeout(() => dialog([
-    { who: YOU, name: 'Jack', kick: `${t.name} · ${t.host.short}`, text: 'Maya, at Table 2, sending back a drink she hasn\'t touched. Too sweet. Plus sixteen: our first call.' },
-    { who: YOU, name: 'Jack', kick: `${t.name} · ${t.host.short}`, text: 'This time I didn\'t see those cards leave. All I have is her number. From the moment I sit down, I remember every card that comes out.' },
-    { who: VERA, name: VERA.n, kick: 'A memory', text: '“Good shoe, you sit down. Bad shoe, you get up. Never fall in love with a chair, Jackie.”', btn: 'Walk over' }
+    { who: YOU, name: 'Jack', kick: `${t.name} · ${t.host.short}`, text: `Maya: “off the chart”. Plus ${t.rc}, ${E.decksLeft(t.shoe.length)} decks left: true plus ${tcOf(t)}. She's been feeding me every card, so I know exactly what's left.` },
+    { who: VERA, name: VERA.n, kick: 'A memory', text: '“Good shoe, you sit down. Bad shoe, you get up.”', btn: 'Walk over' }
   ], () => setTimeout(() => { showLesson(() => tour('call', [
     { sel: '.card2.signal .btn', t: 'A call', x: 'Maya\'s call shows here. Tap Switch to sit at her table.', wait: () => at !== 0 }
   ])); }, 200)), 700);
@@ -780,13 +771,12 @@ function tableStatus(t) {
 
 function renderCrew() {
   const idle = phase === 'bet' && !busy, fl = view === 'floor', sig = tables.some(t => t.sig && t !== T());
-  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Table' : 'Floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : '6 tables'}</span></button>`;
+  const floorBtn = `<button class="tm floorbtn${sig && !fl ? ' sig' : ''}" data-a="${fl ? 'table' : 'floor'}"><span class="av ficon">${fl ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="8" height="7" rx="3"/><rect x="13" y="4" width="8" height="7" rx="3"/><rect x="3" y="14" width="8" height="7" rx="3"/><rect x="13" y="14" width="8" height="7" rx="3"/></svg>'}</span><span class="nm">${fl ? 'Table' : 'Floor'}</span><span class="st">${fl ? esc(T().name) : sig ? 'Signal!' : S.prog[0].done ? 'tables · slots · more' : '6 tables'}</span></button>`;
   // every table, so you can switch from the table view in one tap
   const anySig = tables.some(t => t.sig);
   const ff = signalsOn() ? `<button class="tm ffbtn" data-a="ff"${idle && !anySig ? '' : ' disabled'} aria-label="Fast-forward until a table signals"><span class="av ficon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5l9 7-9 7zM12 5l9 7-9 7z"/></svg></span><span class="nm">Skip</span><span class="st">${anySig ? 'a call is waiting' : 'to a signal'}</span></button>` : '';
   $('#crew').hidden = S.stage === 'opener'; // Jack doesn't know the crew yet
-  const games = S.stage !== 'opener' ? `<button class="tm gamesbtn" data-a="games"${idle ? '' : ' disabled'} aria-label="Crew run, poker and slots"><span class="av ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.4" fill="currentColor"/><circle cx="16" cy="16" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg></span><span class="nm">More</span><span class="st">${S.prog[0].done ? 'crew · poker · slots' : 'after training'}</span></button>` : '';
-  $('#crew').innerHTML = floorBtn + ff + games + tables.map(t => {
+  $('#crew').innerHTML = floorBtn + ff + tables.map(t => {
     const here = t === T(), lock = S.stage === 'opener', h = t.host;
     const pic = h ? avatar(h) : '<span class="av openav"></span>';
     return `<button class="tm${here ? ' here' : ''}${t.sig && !here ? ' sig' : ''}" style="--sc:${h ? h.c : 'var(--acc)'}" data-join="${t.k}"${here || !idle || lock ? ' disabled' : ''} aria-label="${esc(t.name)}${h ? ', ' + esc(h.short) : ', open seat'}">${pic}<span class="nm">${h ? esc(h.short) + ' ' : ''}T${t.k + 1}${here ? ' · you' : ''}</span><span class="st">${tableStatus(t)}</span></button>`;
@@ -1055,7 +1045,6 @@ const advice = () => { const h = curHand(); return h ? E.advise(h.cards, R.deale
 /* ---------- betting ---------- */
 function addBet(k) {
   if (phase !== 'bet' || busy || S.backed === S.stop) return;
-  if (tut() && k !== 'main') { toast('Grandpa: side bets after tonight.'); return; }
   const c = stop(), v = S.chip, cap = k === 'main' ? c.max : c.side;
   if (S.bank < v) { toast('Not enough chips for that one.'); return; }
   if (S.bets[k] + v > cap) { toast(`The limit on that circle is ${fmt(cap)}.`); return; }
@@ -1073,7 +1062,7 @@ function doubleBets() {
   S.bank -= sum; Snd.chip(); save(); render();
 }
 function rebet() {
-  if (tut() && !exam()) S.last = { main: betTarget(), pp: 0, t3: 0 };
+  if (tut() && !exam()) S.last = { main: betTarget(), pp: S.last.pp || 0, t3: S.last.t3 || 0 };
   const c = stop(), l = S.last, sum = l.main + l.pp + l.t3;
   if (S.bets.main + S.bets.pp + S.bets.t3 > 0) return;
   if (l.main < c.min || l.main > c.max || S.backed === S.stop) return;
@@ -1382,7 +1371,7 @@ function join(k) {
   S.prevBet = said !== null ? betTarget() : stop().min; // the big player walks up already betting big: no ramp for the pit to see
   // the main bet follows the count you walked in on; the side bets come with you unchanged
   const c0 = stop(), want = said !== null ? Math.max(c0.min, Math.min(c0.max, betTarget())) : c0.min;
-  S.last = { main: want, pp: tut() ? 0 : Math.min(c0.side, keepSide.pp), t3: tut() ? 0 : Math.min(c0.side, keepSide.t3) };
+  S.last = { main: want, pp: Math.min(c0.side, keepSide.pp), t3: Math.min(c0.side, keepSide.t3) };
   addChat(null, `You take the open seat at ${t.name}${t.host ? `, next to ${t.host.short}` : ''}.`);
   if (Math.random() < 0.6) setTimeout(() => dealerSay(k ? pick(['Welcome. Good luck.', 'Evening. Chips play.', 'Have a seat.']) : 'Welcome back.'), 300);
   rebet();
@@ -1522,26 +1511,16 @@ const TEST_GOAL = 250000, FUND = 100000;
 // The first night is played for real. The next six weeks of the same system are told, not dealt.
 function timeSkip() {
   storySeq([
-    [VERA, `“One good night is luck, Jackie. A hundred good nights is a system.”`],
-    [OLD.rosa, `Señor. A moment, before you go.`, 'perla'],
-    [OLD.rosa, `Sixty-one years I have dealt in this room. I have seen one other man tap the felt like that before he stood up.`],
-    [OLD.rosa, `An American. Polite, handsome, a terrible tipper. In a whole summer he never once played a hand by feel.`],
-    [YOU, `Walt. He was my grandfather.`],
-    [OLD.rosa, `I know, mijo. I knew when you sat down. He always said he'd come back one day. I suppose this counts.`],
-    [null, `Six weeks.`, 'ledger'],
-    [null, `Every night the same. Maya, Theo and Priya on three tables. Small talk. A call. Jack walks over, bets the number, and leaves before anyone wonders why. La Perla, the card clubs in the hills, a yacht party once. Never the same table twice in a row.`],
-    [null, `He keeps the numbers in a school notebook, the way Walt did. ${fmt(25000)} becomes ${fmt(TEST_GOAL)}.`],
-    [BOSS, `A quarter of a million. You know what my accountants made me this year? Excuses.`, 'office'],
-    [BOSS, `So you keep my books now. All of them. The restaurants, the clubs, what comes in and what goes out.`],
-    [YOU, `You trust me with that?`],
-    [BOSS, `No. But you're the first man in twenty years who counts better than he lies. That will do.`],
-    [BOSS, `And now the real work. ${fmt(FUND)} of my money. Build your crew. Tijuana, Monterrey, Mazatlán, Mexico City: every casino that fed on my family after your grandfather left.`],
-    [BOSS, `They talk to each other, these places. Sit in the same room too many nights and they all know your face. Keep moving.`],
-    [null, `An office upstairs with nobody's name on the door. Casinos, crew, the boss's businesses, and everything you find out about Walt: it's all in the menu now.`, 'office']
+    [OLD.rosa, `Señor. Sixty years I've dealt here. One other man tapped the felt like you. Walt.`, 'perla'],
+    [YOU, `My grandfather.`],
+    [OLD.rosa, `I knew when you sat down. He said he'd come back one day. I suppose this counts.`],
+    [null, `Six weeks of calls, walks and quiet wins. ${fmt(25000)} becomes ${fmt(TEST_GOAL)}.`, 'ledger'],
+    [BOSS, `A quarter of a million. Now the real work: ${fmt(FUND)} of my money, a crew, and every casino that fed on my family. Tijuana, Monterrey, Mazatlán, Mexico City.`, 'office'],
+    [BOSS, `Keep moving. Stay too long anywhere and they learn your face.`]
   ], null, 'Six weeks later', 'The test', () => {
     learn('rosa'); refund(); S.bank = FUND; S.debt = FUND; S.paid = 0; save(); render();
     tour('hud', [
-      { sel: '.gamesbtn', t: 'More rooms', x: 'You don\'t have to sit at every table yourself. Send the crew out and watch from the bar, sit down at poker, or spin the slots.' },
+      { sel: '.floorbtn', t: 'The casino floor', x: 'Every game in the building is out there: blackjack, poker, roulette, the slots, and the bar where you watch your crew work. Walk to one and tap it.' },
       { sel: '#mapbtn', t: 'Jack\'s office', x: 'Casinos, crew, skills, businesses and Walt\'s story. Everything after La Perla starts here.' },
       { sel: '.stat.debt', t: 'What you owe', x: 'Don Severo\'s money. Pay it back from the casinos.' },
       { sel: '.stat.heat', t: 'Heat', x: 'Big bet jumps make the pit boss look. Fill this bar and you get backed off. It cools while you play somewhere else.' },
@@ -1847,12 +1826,10 @@ function launch(isNew) {
   if (isNew) {
     const nm = S.name || 'You';
     storySeq([
-      [null, `Puerto Ámbar, on the Pacific coast. Off-season. The wind smells of salt and diesel, and half the bars on the beach are closed.`, 'resort'],
-      [YOU, `One photo. That's the only thing he left me that I didn't understand. Grandpa at a card table, 1962. On the back, in his handwriting: “La Perla. Where it started.”`],
-      [null, `Walt named him after the game. He was his godfather too. Every Sunday he took twenty cards out of a deck and made Jack name what was left. He never said blackjack. He said bookjack: play every hand by the book, and it stops being gambling.`],
-      [null, `La Perla. Chandeliers from another century, a carpet that has swallowed a million cigarettes. Jack takes the empty seat at Table 1 just as the dealer finishes her shuffle.`, 'perla'],
-      [null, `Two hours. Players come and go. Jack never bets more than the minimum. He just watches, and remembers every card that leaves the shoe.`],
-      [null, `Then the fives and sixes run out. The little cards are gone. What's left in that shoe is tens and aces, and Jack is the only person in the room who knows it.`]
+      [null, `Puerto Ámbar, Mexico. Off-season. Half the beach bars are shut.`, 'resort'],
+      [YOU, `Grandpa left me one photo I never understood. Him at a card table, 1962. On the back: “La Perla. Where it started.”`],
+      [null, `Walt taught Jack one game: name every card left in the deck. He called it bookjack. Play by the book, and it stops being gambling.`, 'perla'],
+      [null, `Two hours at Table 1, betting the minimum, remembering every card. Then the small cards run out. The shoe is all tens and aces, and only Jack knows it.`]
     ], null, 'Prologue', 'Book Jack', () => { S.prog[0].seen = true; learn('photo'); save(); setTimeout(startOpener, 200); });
   } else if (tut() && !curLesson().hands) setTimeout(checkMission, 400);
   else setTimeout(() => dealerSay('Place your bets.'), 700);
