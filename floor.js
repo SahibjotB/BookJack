@@ -38,7 +38,7 @@ function build(el) {
   const at = (p, cls, inner, attrs = '') => `<button class="fp ${cls}" style="left:${p[0]}%;top:${p[1]}%" ${attrs}>${inner}</button>`;
   let html = `<div class="cmap ${lay}" style="aspect-ratio:${L.ar}"><div class="carpet"></div>`;
   html += at(L.door, 'door', `${doorSVG()}<span class="flab">Severo's office</span>`, 'data-fp="office" aria-label="Don Severo\'s office: the menu"');
-  html += L.bj.map((p, k) => at(p, 'bj', `<span class="fdeal"></span>${tableSVG()}<span class="fseats"></span><span class="flab"><b>Blackjack ${k + 1}</b><i class="fcnt"></i></span><span class="fsig"></span>`, `data-fp="bj" data-k="${k}" aria-label="Blackjack table ${k + 1}"`)).join('');
+  html += L.bj.map((p, k) => at(p, 'bj', `<span class="fdeal"></span>${tableSVG()}<span class="fseats"></span><span class="flab"><b>Blackjack ${k + 1} <small class="fdk"></small></b><i class="fcnt"></i></span><span class="fsig"></span>`, `data-fp="bj" data-k="${k}" aria-label="Blackjack table ${k + 1}"`)).join('');
   html += at(L.poker, 'poker', `${pokerSVG()}<span class="fseats p"></span><span class="flab"><b>Poker</b><i>Hold'em · blinds ${fmt(Math.max(10, stop().min * 2))}</i></span>`, 'data-fp="poker" aria-label="Poker table"');
   html += at(L.roul, 'roul', `${roulSVG()}<span class="flab"><b>Roulette</b><i>single zero</i></span>`, 'data-fp="roulette" aria-label="Roulette table"');
   html += L.slots.map((p, i) => at(p, 'slot', `${slotSVG(MACHINES[i])}<span class="sscr">${MACHINES[i].icons.join('')}</span><span class="flab"><b>${MACHINES[i].n}</b></span>`, `data-fp="slots" data-m="${MACHINES[i].id}" data-room="${MACHINES[i].room}" aria-label="${MACHINES[i].n} slot machine"`)).join('');
@@ -121,6 +121,7 @@ function update(el) {
       if (i === 3) return here ? `<span class="fsit you" style="left:${x}%;top:${y}%">${avatar(YOU)}</span>` : '';
       return s ? `<span class="fsit${s.crew ? ' crew' : ''}" style="left:${x}%;top:${y}%;--sc:${s.p.c}">${avatar(s.p)}</span>` : '';
     }).join('');
+    b.querySelector('.fdk').textContent = t.decks === 2 ? '· double deck' : `· ${t.decks || stop().decks} decks`;
     b.querySelector('.fcnt').innerHTML = shuf ? 'shuffling' : show ? `${sgn(t.rc)} · TC <b>${sgn(v)}</b>${v >= 1 ? ` · bet ${short(kellyBet(v))}` : ''}` : (t.host ? esc(t.host.short) + ' is counting' : 'open seat');
     b.querySelector('.fsig').innerHTML = t.sig && !here ? `<q>${esc(t.host ? t.host.short + ': ' : '')}${esc(codeWord(t.sig.rc))}!</q>` : '';
   });

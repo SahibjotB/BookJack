@@ -303,3 +303,4 @@
 .twin.tcount{transform:scale(1.06)}.twin{transition:transform .2s}
 .tmult{font-size:clamp(20px,4vw,30px)}
 .tmult.bump{animation:bigwin .35s ease-out}
+.fp .flab small{font-size:.75em;opacity:.75;font-weight:700}

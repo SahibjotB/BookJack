@@ -34,3 +34,5 @@ The logo (`logo.svg`) is an open book whose pages are an ace and a jack, sitting
 Engine (`engine.js`): basic strategy, multi-seat rounds, Hi-Lo, odds. Measured house edge with perfect play: 0.40% (4 decks, S17, DAS) over 8 million hands.
 
 Static site, no build step. Open `index.html`.
+- Real shoes: each table deals a double deck, a 6-deck or an 8-deck shoe with its own cut card (about 65%, 75% or 78% dealt). Fewer decks make the true count move faster.
+- Epilogue: after Mexico City, the crew follows Arturo's money to the Silver Mesa in Las Vegas ($100,000 goal).

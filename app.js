@@ -159,21 +159,24 @@ const SAY = {
 /* ---------- the route ---------- */
 const CITY = 'Mexico';
 const STOPS = [
-  { name: 'La Perla', where: 'Puerto Ámbar', scene: 'perla', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 2, bank: 250000 },
+  { name: 'La Perla', shoes: [6, 6, 2, 6, 8, 6], where: 'Puerto Ámbar', scene: 'perla', decks: 6, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 2, bank: 250000 },
     dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#d4d4dc', shirt: '#111', vest: 1, build: 0.95, glasses: 1 } },
-    intro: [[VERA, `“Four decks, cut at three quarters. Count every card, bet the count, play the book. That's all it ever was.”`, 'perla']] },
-  { name: 'Casino Frontera', where: 'Tijuana', scene: 'tijuana', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
+    intro: [[VERA, `“Six-deck shoes, and one double-deck game by the bar. Fewer decks, the count moves faster. Count every card, bet the count, play the book.”`, 'perla']] },
+  { name: 'Casino Frontera', shoes: [8, 6, 6, 2, 8, 6], where: 'Tijuana', scene: 'tijuana', decks: 6, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
     dealer: { n: 'Julio', c: '#ff8a73', look: { skin: 4, hair: 'short', hc: '#111', shirt: '#7a1530', vest: 1, build: 1.05 } },
     intro: [[BOSS, `Tijuana. The Frontera bought my dealers out from under me when Walt left. Take $5,000 off them.`, 'tijuana'], [null, `Across the street, an old bartender stops polishing a glass.`, 'cantina'], [OLD.chema, `Sixty years ago a gringo sat right there. Same face. One beer all night, then he cleaned out the Frontera.`], [YOU, `Walt. My grandfather.`], [VERA, `“They hit soft seventeen here. Bet small until a friend calls.”`, 'tijuana']], lore: 'chema' },
-  { name: 'Hotel Imperial', where: 'Monterrey', scene: 'monterrey', decks: 4, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
+  { name: 'Hotel Imperial', shoes: [6, 2, 6, 6, 6, 8], where: 'Monterrey', scene: 'monterrey', decks: 6, h17: false, surrender: true, min: 25, max: 10000, side: 2500, felt: '#16508f', acc: '#5fd3ff', accink: '#04202c', chips: [25, 100, 500, 1000, 5000], heat: 1, goal: { profit: 10000 },
     dealer: { n: 'Marisol', c: '#5fd3ff', look: { skin: 3, hair: 'long', hc: '#1a0f0a', shirt: '#111', vest: 1, build: 0.92 } },
     intro: [[BOSS, `Monterrey. Old money, old cameras, a sharp pit. $10,000.`, 'monterrey'], [OLD.lupe, `You bet like a ghost I backed off in 1966. Next night he came back dressed as a priest and won nine thousand.`, 'cantina'], [OLD.lupe, `When he left, our best croupier went with him. Elena.`], [YOU, `My grandmother.`], [VERA, `“Late surrender here. Use it. Never the same room three nights running.”`, 'monterrey']], lore: 'lupe' },
-  { name: 'El Faro Grand', where: 'Mazatlán', scene: 'mazatlan', decks: 4, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
+  { name: 'El Faro Grand', shoes: [8, 8, 6, 2, 6, 8], where: 'Mazatlán', scene: 'mazatlan', decks: 6, h17: true, surrender: true, min: 100, max: 25000, side: 5000, felt: '#0b5e66', acc: '#ff6fb5', accink: '#2a0618', chips: [25, 100, 500, 1000, 5000], heat: 1.3, goal: { profit: 20000 },
     dealer: { n: 'Víctor', c: '#ff6fb5', look: { skin: 1, hair: 'short', hc: '#3b2416', shirt: '#111', tie: 1, build: 1.1, mood: 'flat' } },
     intro: [[BOSS, `Mazatlán. El Faro: a camera over every felt. $20,000, and don't let them film your face twice.`, 'mazatlan'], [OLD.ruiz, `Walt's grandson! 1969 he played by feel, drunk, and lost every peso. Slept on my boat a month.`], [OLD.ruiz, `After that he wrote every hand in a black book. “The book never gets drunk, Ruiz.”`], [YOU, `He said that every Sunday. I thought it was a joke.`, 'mazatlan']], lore: 'ruiz' },
-  { name: 'Club Zafiro', where: 'Mexico City', scene: 'cdmx', decks: 4, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
+  { name: 'Club Zafiro', shoes: [6, 6, 2, 8, 6, 6], where: 'Mexico City', scene: 'cdmx', decks: 6, h17: false, surrender: true, min: 500, max: 50000, side: 10000, felt: '#3d2a63', acc: '#ffd36b', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 1.6, goal: { profit: 40000 },
     dealer: { n: 'Inés', c: '#ffd36b', look: { skin: 0, hair: 'bob', hc: '#7c4a1e', shirt: '#111', vest: 1, build: 0.9 } },
-    intro: [[BOSS, `Mexico City. The Zafiro, Arturo Castañeda's casino. He was the third partner.`, 'cdmx'], [BOSS, `One night Arturo took the Zafiro by force. Walt saw it, and was gone by morning, with his book. I always thought he sold me out.`], [BOSS, `Take $40,000 off Arturo. And if that book is in his building, bring it to me.`]] }
+    intro: [[BOSS, `Mexico City. The Zafiro, Arturo Castañeda's casino. He was the third partner.`, 'cdmx'], [BOSS, `One night Arturo took the Zafiro by force. Walt saw it, and was gone by morning, with his book. I always thought he sold me out.`], [BOSS, `Take $40,000 off Arturo. And if that book is in his building, bring it to me.`]] },
+  { name: 'The Silver Mesa', shoes: [6, 2, 6, 8, 6, 2], where: 'Las Vegas', scene: 'vegas', epilogue: true, decks: 6, h17: true, surrender: true, min: 100, max: 50000, side: 10000, felt: '#1d2b4f', acc: '#f5c542', accink: '#2a1d02', chips: [100, 500, 1000, 5000, 25000], heat: 2, goal: { profit: 100000 },
+    dealer: { n: 'Dana', c: '#f5c542', look: { skin: 1, hair: 'bob', hc: '#c9a24a', shirt: '#111', vest: 1, build: 0.9 } },
+    intro: [[VERA, `“Vegas, Jackie. Bigger rooms, same cards.”`, 'vegas'], [CREW[2], `Three hotels, three names. Nobody checks in together, nobody leaves together.`], [YOU, `Spotters on the six- and eight-deck shoes. I take the double-deck games. Small bets until someone calls.`], [BOSS, `Here they don't back you off politely. Keep the heat down.`, 'vegas']] }
 ];
 const CHIP = { 1: ['#f2ede2', '#1b2a4a'], 5: ['#c8102e', '#fff'], 10: ['#2b6fd6', '#fff'], 25: ['#1f8a4c', '#fff'], 100: ['#1b1b1d', '#fff'], 500: ['#6b3fa0', '#fff'], 1000: ['#e2b320', '#2a1b08'], 5000: ['#e0661b', '#fff'], 25000: ['#9fd6e8', '#0d2a33'] };
 const chipLabel = v => v >= 1000 ? v / 1000 + 'K' : v;
@@ -446,7 +449,7 @@ const save = () => {
   S.lastSeen = Date.now();
   try { const v = readSlots(); v.slots[slot] = S; v.active = slot; localStorage.setItem(SLOTS, JSON.stringify(v)); } catch (e) {}
 };
-const unlocked = i => i === 0 || S.prog[i - 1].done;
+const unlocked = i => i === 0 || (STOPS[i].epilogue ? !!S.ended : S.prog[i - 1].done);
 const tut = () => S.stop === 0 && !S.prog[0].done;
 const exam = () => false;
 // Grandpa's two lessons: strict rules (bet his number, walk when it's cold). After them, La Perla is yours to play.
@@ -463,12 +466,16 @@ let R = null, phase = 'bet', busy = false, banner = '', seen = new Set(), chat =
 const T = () => tables[at];
 const tc = () => E.trueCount(T().rc, T().shoe.length);
 const tcOf = t => E.trueCount(t.rc, t.shoe.length);
-const cutOf = t => Math.round(t.size * 0.2); // the cut card: 80% of the shoe is dealt before the shuffle
+// Real shoes: a hand-held double deck, or a 6- or 8-deck shoe. Each has its own cut card, like a real pit:
+// about 65% of a double deck is dealt, 75% of a 6-deck shoe, 78% of an 8-deck shoe.
+const deckOf = t => (t && t.decks) || stop().decks;
+const PEN = { 1: 0.35, 2: 0.35, 4: 0.25, 6: 0.25, 8: 0.22 };
+const cutOf = t => Math.round(t.size * (PEN[deckOf(t)] || 0.25));
 // rounds until the cut card comes out: cards above the cut ÷ about 2.7 cards per hand, dealer included
 const roundsLeft = t => Math.max(0, Math.ceil((t.shoe.length - cutOf(t)) / (2.7 * (t.seats.filter(Boolean).length + (t === T() ? 0 : 0) + 2))));
 const shuffling = t => t.shufUntil > Date.now();
 const SHUFFLE_MS = 3500; // how long the dealer takes to shuffle; when to shuffle is set by the cut card only
-function freshShoe(t) { t.shoe = E.newShoe(stop().decks); t.size = t.shoe.length; t.rc = 0; t.mem = Array(12).fill(0); t.shufUntil = 0; t.last = []; t.watched = t === T(); }
+function freshShoe(t) { t.shoe = E.newShoe(deckOf(t)); t.size = t.shoe.length; t.rc = 0; t.mem = Array(12).fill(0); t.shufUntil = 0; t.last = []; t.watched = t === T(); }
 function seatPlayers(t, pool) {
   t.seats = Array(7).fill(null);
   if (t.host) t.seats[t.hostSeat] = { p: t.host, bet: stop().min, crew: true };
@@ -482,7 +489,7 @@ function seatPlayers(t, pool) {
 function initTables() {
   const pool = [...NPCS].sort(() => Math.random() - 0.5);
   tables = [null, CREW[0], has('lucia') ? RC.lucia : null, CREW[1], has('profe') ? RC.profe : null, CREW[2]].map((host, k) => {
-    const t = { k, host, name: `Table ${k + 1}`, hostSeat: pick([0, 1, 5, 6]), sig: null, nextAt: Date.now() + 1500 + k * 1700 };
+    const t = { k, host, decks: (stop().shoes || [])[k] || stop().decks, name: `Table ${k + 1}`, hostSeat: pick([0, 1, 5, 6]), sig: null, nextAt: Date.now() + 1500 + k * 1700 };
     freshShoe(t); seatPlayers(t, pool);
     if (host) for (let i = Math.floor(Math.random() * 50); i > 0; i--) t.rc += E.hilo(t.shoe.pop().r); // shoes already in progress
     return t;
@@ -832,7 +839,7 @@ function renderFloor() {
 function renderFeltTop() {
   const t = T(), left = Math.ceil((t.shufUntil - Date.now()) / 1000);
   $('#fl').innerHTML = `<span class="pill${t.host ? ' seat' : ''}"${t.host ? ` style="background:${t.host.c}"` : ''}>${esc(t.name)}${t.host ? ' · ' + esc(t.host.short) : ''}</span><span class="pill">${countLine(t)} · TC ${sgn(tc())}</span>`;
-  $('#shoetxt').innerHTML = t.shufUntil && left > 0 ? `<span class="shuf">Shuffling · ${left}s</span>` : `${E.decksLeft(t.shoe.length)} decks · ${roundsLeft(t)} round${roundsLeft(t) === 1 ? '' : 's'} to the shuffle`;
+  $('#shoetxt').innerHTML = t.shufUntil && left > 0 ? `<span class="shuf">Shuffling · ${left}s</span>` : `${deckOf(t) === 2 ? 'Double deck' : deckOf(t) + '-deck shoe'} · ${E.decksLeft(t.shoe.length)} left · ${roundsLeft(t)} round${roundsLeft(t) === 1 ? '' : 's'} to the shuffle`;
   $('#shoem').style.width = (100 * t.shoe.length / t.size) + '%';
   $('#cutm').style.left = (100 * cutOf(t) / t.size) + '%';
   $('#cpill').innerHTML = '';
@@ -908,7 +915,7 @@ function unseen() { const u = [...T().shoe]; if (R && R.dealer[1] && !R.dealer[1
    you never saw: you only know how many there were and, from the crew's signal, their running count. So the odds use
    your exact memory plus the most likely mix for the cards you missed, never the real order of the shoe. */
 function memComp() {
-  const t = T(), D = stop().decks;
+  const t = T(), D = deckOf(t);
   if (fullMemory(t)) { const u = unseen(), cm = E.comp(u); return { cm, seenN: t.size - u.length, missN: 0, full: true }; }
   const m = t.mem || Array(12).fill(0), grp = v => v <= 6 ? 'L' : v >= 10 ? 'H' : 'N';
   const avail = Array(12).fill(0);
@@ -925,7 +932,7 @@ function memComp() {
 }
 // what is left in the shoe, card by card, as Jack remembers it
 function memoryHTML() {
-  const M = memComp(), cm = M.cm, n = cm.reduce((a, b) => a + b, 0) || 1, D = stop().decks;
+  const M = memComp(), cm = M.cm, n = cm.reduce((a, b) => a + b, 0) || 1, D = deckOf(T());
   const cells = [11, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(v => { const left = cm[v], full = (v === 10 ? 16 : 4) * D, r = left / n / (full / (52 * D)); return `<div class="mc ${r > 1.15 ? 'rich' : r < 0.85 ? 'thin' : ''}"><b>${v === 11 ? 'A' : v === 10 ? '10' : v}</b><span>${M.full ? Math.round(left) : '~' + Math.round(left)}</span></div>`; }).join('');
   return `<div class="card2 memory"><span class="kick">Card memory · ${M.full ? 'every card' : 'what you saw'}</span><div class="mgrid2">${cells}</div><span class="lbl">Cards left of each rank. Green: more than a fresh shoe. Red: fewer.</span></div>`;
 }
@@ -956,7 +963,7 @@ function oddsHTML() {
     rows += row(`Dealer busts with ${R.dealer[0].r} up`, dl.bust, 0.3, 'drawing from this shoe');
   } else {
     rows += row('Small cards left (2–6)', sm, 20 / 52, `fresh shoe 38.5%`);
-    rows += row('Blackjack next hand', bj, 0.0475, 'fresh 4-deck shoe 4.7%');
+    rows += row('Blackjack next hand', bj, 0.0475, 'fresh shoe about 4.7%');
   }
   if (!h && skill('sides') && n > 1) { let pp = 0; for (let v = 2; v <= 11; v++) { const per = v === 10 ? 4 : 1; for (let k = 0; k < per; k++) { const c = cm[v] / per; pp += (c / n) * Math.max(0, c - 1) / (n - 1); } } rows += row('Perfect Pairs hits', pp, 0.06, 'skill: side-bet sense'); }
   rows += `<span class="lbl">${M.full ? `Every card is known: ${M.seenN} out, ${Math.round(n)} left.` : `You remember all ${M.seenN} cards you've seen from this shoe.${M.missN ? ` ${M.missN} came out before you sat: you only know their count.` : ''}`}</span>`;
@@ -1554,7 +1561,7 @@ function timeSkip() {
   });
 }
 function checkEnding() {
-  if (STOPS.some((x, k) => !S.prog[k].done) || S.ended) return;
+  if (STOPS.some((x, k) => !x.epilogue && !S.prog[k].done) || S.ended) return;
   if (S.debt) { storySeq([[BOSS, `Every casino on the list. Good. Now the money you owe me. A man who keeps my books knows exactly how much that is.`, 'office']], BOSS, 'All casinos cleared', 'Don Severo'); return; }
   S.ended = true; save();
   confetti(200);
@@ -1571,7 +1578,25 @@ function checkEnding() {
     [null, `Dawn on the beach at Puerto Ámbar, where it started. The book in his jacket pocket.`, 'dawn'],
     [VERA, `“It was never gambling, Jackie. It was the book.”`],
     [null, `Book Jack. The end, for now. The tables are still open.`]
-  ], null, 'Ending', 'Book Jack');
+  ], null, 'Ending', 'Book Jack', () => setTimeout(vegasCall, 600));
+}
+// After Mexico: Arturo's money has run to Las Vegas.
+function vegasCall() {
+  storySeq([
+    [null, `Three months later. A postcard on Jack's desk: the Las Vegas Strip at night. No message. Just a casino circled in red.`, 'vegas'],
+    [BOSS, `Arturo ran, and his money ran first. To the Silver Mesa, on the Strip. His son-in-law owns it.`, 'office'],
+    [BOSS, `Their pit has seen every team that ever counted. They think nobody does it anymore.`],
+    [YOU, `Then they've stopped watching for it.`],
+    [BOSS, `$100,000 off the Silver Mesa. Take the whole crew.`]
+  ], BOSS, 'One more job', 'Las Vegas', () => { save(); render(); openMap('casinos'); });
+}
+function vegasDone() {
+  storySeq([
+    [BOSS, `One hundred thousand from the Silver Mesa. Arturo's son-in-law called me himself, asking who you were.`, 'office'],
+    [YOU, `What did you tell him?`],
+    [BOSS, `Walt's grandson. He hung up.`],
+    [null, `Book Jack. The tables are still open.`, 'vegas']
+  ], BOSS, 'Casino cleared', 'The Silver Mesa', () => { save(); render(); });
 }
 function meetRecruits() {
   if (!S || dlgOpen() || !$('#modal').hidden) return;
@@ -1604,7 +1629,8 @@ function checkMission() {
     p.done = true; save();
     Snd.level(); confetti(110);
     if (i === 0) { timeSkip(); return; }
-    const nx = STOPS.findIndex((x, k) => !S.prog[k].done);
+    if (STOPS[i].epilogue) { vegasDone(); return; }
+    const nx = STOPS.findIndex((x, k) => !S.prog[k].done && !x.epilogue);
     if (nx < 0) { checkEnding(); return; }
     const done = [``, `The Frontera is ${fmt(Math.floor(S.prog[i].profit))} short tonight, and they still can't work out why. My brother would have liked you.`, `${fmt(Math.floor(S.prog[i].profit))} of old Monterrey money. They're watching every tape from the month and finding a tourist who tips badly.`, `El Faro. ${fmt(Math.floor(S.prog[i].profit))}, and a hundred cameras that never saw a thing.`, ``][i] || `${STOPS[i].name} is done. ${fmt(Math.floor(S.prog[i].profit))} of their money.`;
     storySeq([[BOSS, done], [BOSS, `Next, ${STOPS[nx].name} in ${STOPS[nx].where}. Rest a day first. And don't go back to a room that knows your face.`]], BOSS, 'Casino cleared', STOPS[i].name, () => { save(); render(); openMap('casinos'); });
@@ -1627,8 +1653,8 @@ function renderRoute() {
   $('#route').innerHTML = STOPS.map((s, i) => {
     const un = unlocked(i), p = S.prog[i], cur = i === S.stop;
     const h = cur ? S.heat : S.loc[i] || 0, ht = h >= 60 ? 'Hot: they know your face' : h >= 30 ? 'Warm: they\'ve noticed you' : 'Cool';
-    const btn = cur ? '<button class="btn" disabled>You are here</button>' : un ? `<button class="btn primary" data-go="${i}">Go here</button>` : `<button class="btn" disabled>${i === 1 ? 'Pass the test first' : `Clear ${esc(STOPS[i - 1].name)} first`}</button>`;
-    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">${i ? `Casino ${i}` : 'The test'}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · 4 decks · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${i && un ? `<span class="lbl locheat${h >= 60 ? ' hot' : h >= 30 ? ' warm' : ''}">Heat here: ${ht}</span>` : ''}${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
+    const btn = cur ? '<button class="btn" disabled>You are here</button>' : un ? `<button class="btn primary" data-go="${i}">Go here</button>` : `<button class="btn" disabled>${i === 1 ? 'Pass the test first' : STOPS[i].epilogue ? 'Finish the story first' : `Clear ${esc(STOPS[i - 1].name)} first`}</button>`;
+    return `<article class="stop${cur ? ' cur' : ''}${un ? '' : ' lock'}" style="--sf:${s.felt};--sa:${s.acc}"><div class="sky">${skyline(i)}<span class="num">${STOPS[i].epilogue ? 'Epilogue' : i ? `Casino ${i}` : 'The test'}${p.done ? ' · Cleared' : ''}</span></div><div class="bd"><h3>${s.name}</h3><span class="lbl">${s.where} · ${[...new Set(s.shoes || [s.decks])].sort((a, b) => a - b).map(d => d === 2 ? 'double deck' : d + '-deck shoes').join(', ')} · ${s.h17 ? 'hits' : 'stands on'} soft 17${s.surrender ? ' · surrender' : ''} · ${fmt(s.min)} min</span>${i && un ? `<span class="lbl locheat${h >= 60 ? ' hot' : h >= 30 ? ' warm' : ''}">Heat here: ${ht}</span>` : ''}${p.done ? '<span class="lbl">Cleared.</span>' : goalHTML(i)}${btn}</div></article>`;
   }).join('');
 }
 let menuTab = 'casinos';
@@ -1819,6 +1845,7 @@ function normalize(saved) {
   for (const k of ['opts', 'stats']) n[k] = { ...DEF[k], ...(saved && saved[k]) };
   for (const k of ['recruits', 'lore', 'biz', 'skills']) if (!Array.isArray(n[k])) n[k] = [];
   n.name = 'Jack';
+  n.loc = STOPS.map((_, i) => (saved && saved.loc && saved.loc[i]) || 0);
   n.night = { ...freshNight(), ...(saved && saved.night) };
   if (![1, 2, 4].includes(n.opts.speed)) n.opts.speed = 1;
   n.prog = DEF.prog.map((p, i) => ({ ...p, ...(saved && saved.prog && saved.prog[i]) }));

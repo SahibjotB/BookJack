@@ -155,6 +155,14 @@
       `<rect x="770" y="300" width="60" height="420" fill="#1e1630"/><path d="M770 300 L 800 240 L 830 300 Z" fill="#1e1630"/>` +
       `<rect y="790" width="${W}" height="110" fill="#120c1e"/>` + neon(800, 860, 'CLUB ZAFIRO', '#ffd36b', 40)
     ),
+    // Las Vegas: the Strip at night
+    vegas: () => svg(
+      sky('lv', [[0, '#0b0620'], [0.55, '#3a1260'], [1, '#c2410c']]) + stars(40, 91, 260) +
+      `<path d="M0 560 L 260 420 L 420 470 L 640 380 L 900 470 L 1120 400 L 1380 460 L 1600 420 V 600 H 0 Z" fill="#1a0b2a"/>` +
+      city(91, 760, 140, 460, '#140a24', '#f5c542', 0.4) + city(92, 800, 60, 220, '#0c0618', '#ff6fb5', 0.3) +
+      `<rect x="740" y="250" width="120" height="510" fill="#1d2b4f"/><rect x="752" y="270" width="96" height="470" fill="#f5c54222"/>` + glow('lvg', 800, 300, 360, '#f5c542', 0.35) +
+      `<rect y="780" width="${W}" height="120" fill="#07040f"/>` + neon(800, 860, 'THE SILVER MESA', '#f5c542', 44)
+    ),
     // an old cantina: where the old-timers talk about Walt
     cantina: () => svg(
       `<rect width="${W}" height="${H}" fill="#2a160c"/>` + glow('ctg', 800, 300, 700, '#ffb36b', 0.3) +
