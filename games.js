@@ -1090,12 +1090,12 @@ function ballRun(n) {
     const wheel = $('#rwrot'); if (!wheel) return done();
     wheel.style.transition = 'none';
     const pocket = WORDER.indexOf(n) * RSEG, W0 = RL.rot;
-    const T = RM ? 600 : 7200, Tland = T * 0.68, Tdrop = T * 0.5;           // ms: whole spin, ball settles, ball leaves the rim
-    const Wtot = 360 * 3 + Math.random() * 360;                               // the wheel: about three and a half turns, slowing
-    const Wat = p => W0 + Wtot * (1 - Math.pow(1 - p, 2.2));
+    const T = RM ? 600 : 5200, Tw = T * 0.94, Tland = T, Tdrop = T * 0.62;   // ms: ball settles, wheel stops just before, ball leaves the rim
+    const Wtot = 360 * 2 + Math.random() * 360;                               // the wheel: two or three turns, slowing to a stop
+    const Wat = p => W0 + Wtot * (1 - Math.pow(1 - Math.min(1, p * T / Tw), 2.2));
     const B0 = RL.ball == null ? Math.random() * 360 : RL.ball;
     const landAbs = Wat(Tland / T) + pocket;                                  // where the pocket is when the ball lands
-    let Btot = B0 - landAbs; Btot = ((Btot % 360) + 360) % 360 + 360 * 9;     // the ball: about nine turns the other way
+    let Btot = B0 - landAbs; Btot = ((Btot % 360) + 360) % 360 + 360 * 7;     // the ball: about seven turns the other way
     const Bat = q => B0 - Btot * (1 - Math.pow(1 - q, 1.8));
     const jit = [(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 12];
     let lastFret = null; const t0 = performance.now();
