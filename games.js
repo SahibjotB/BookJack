@@ -838,6 +838,37 @@ function cellHTML(m, c, cls = '') {
   const y = m.sym[c.s]; return `<div class="tc ${/^[A-Z0-9]{1,2}$/.test(y.i) ? 'lt' : ''} ${cls}" data-id="${c.id}" data-s="${c.s}"><span>${y.i}</span></div>`;
 }
 const tw = () => $('#twin') || document.createElement('div');
+// a number that counts up instead of jumping
+function countTo(el, from, to, ms, fmtf) {
+  return new Promise(res => {
+    if (!el || RM) { if (el) el.innerHTML = fmtf(to); return res(); }
+    const t0 = performance.now(); el.classList.add('tcount');
+    const step = now => { const p = Math.min(1, (now - t0) / (ms * (TM.spinner ? 0.55 : 1))), e = 1 - Math.pow(1 - p, 3); el.innerHTML = fmtf(Math.round((from + (to - from) * e) * 100) / 100); if (p < 1) requestAnimationFrame(step); else { el.classList.remove('tcount'); res(); } };
+    requestAnimationFrame(step);
+  });
+}
+// a "+$12.50" tag over the cells that paid
+function tpop(cells, text, sub) {
+  const box = $('.tmach'); if (!box) return;
+  const b = box.getBoundingClientRect(); let x = 0, y = 0;
+  cells.forEach(c => { const r = c.getBoundingClientRect(); x += r.left + r.width / 2; y += r.top + r.height / 2; });
+  const el = document.createElement('div'); el.className = 'tpop';
+  el.innerHTML = `<b>${text}</b><i>${sub}</i>`;
+  el.style.left = (x / cells.length - b.left) + 'px'; el.style.top = (y / cells.length - b.top) + 'px';
+  box.appendChild(el); setTimeout(() => el.remove(), 1300);
+}
+// a multiplier orb leaves its cell and flies into the multiplier counter
+function flyTo(fromEl, toEl, html) {
+  return new Promise(res => {
+    const box = $('.tmach'); if (!box || !fromEl || !toEl || RM) return res();
+    const b = box.getBoundingClientRect(), f = fromEl.getBoundingClientRect(), t = toEl.getBoundingClientRect();
+    const el = document.createElement('div'); el.className = 'tfly'; el.innerHTML = html;
+    el.style.left = (f.left + f.width / 2 - b.left) + 'px'; el.style.top = (f.top + f.height / 2 - b.top) + 'px';
+    box.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translate(${t.left + t.width / 2 - f.left - f.width / 2}px, ${t.top + t.height / 2 - f.top - f.height / 2}px) translate(-50%, -50%) scale(.8)`; }));
+    setTimeout(() => { el.remove(); res(); }, TM.spinner ? 380 : 650);
+  });
+}
 ROOMS.tumble = {
   title: 'Slots',
   enter(id) {
@@ -884,7 +915,7 @@ ROOMS.tumble = {
     b.innerHTML = TM.buyArm ? `Tap again: pay ${fmt(m.buy * TM.bet)}` : `Buy free spins · ${fmt(m.buy * TM.bet)}`;
     b.classList.toggle('arm', TM.buyArm);
     $('#tluck').textContent = luckBadge(TM.spinner);
-    $('#tmult').textContent = TM.free && TM.carry ? `Total ×${TM.carry}` : '';
+    $('#tmult').textContent = TM.free && TM.carry ? `×${TM.carry}` : '';
     $('#tinfo').innerHTML = TM.free ? `<span class="sfree">FREE SPINS · ${TM.free} left · won ${fmt(TM.fsWin)}</span>` : m.tag;
     $('.tmach').classList.toggle('free', !!TM.free);
     const s = $('#tspinner');
@@ -925,19 +956,38 @@ ROOMS.tumble = {
         this.draw(st.g, !prev, prev); await twait(prev ? 420 : 650);
         if (st.hit.length) {
           this.mark(t => st.hit.includes(t.dataset.s), 'hit'); Snd.coins();
-          run += st.win; tw().textContent = fmt(run);
-          await twait(650);
+          // each winning symbol shows what it paid, right where it landed
+          st.hit.forEach(k => {
+            const cells = $$(`#tgrid .tc[data-s="${k}"]`), amt = m.sym[k].pay[bucket(st.cnt[k])] * bet * m.k;
+            if (cells.length) tpop(cells, `+${fmt(amt)}`, `${st.cnt[k]}× ${m.sym[k].i}`);
+          });
+          await countTo(tw(), run, run + st.win, 520, v => `<span class="tstep">TUMBLE WIN</span>${fmt(v)}`);
+          run += st.win;
+          await twait(420);
           this.mark(t => st.hit.includes(t.dataset.s), 'boom'); await twait(260);
         }
         prev = st.g;
       }
       total = res.chain;
-      if (total > 0 && res.bsum) {
-        this.mark(t => t.classList.contains('bx'), 'hit'); Snd.level();
-        if (free && m.bomb.sticky) { TM.carry += res.bsum; total *= TM.carry; tw().textContent = `${fmt(res.chain)} × ${TM.carry} = ${fmt(total)}`; }
-        else { total *= res.bsum; tw().textContent = `${fmt(res.chain)} × ${res.bsum} = ${fmt(total)}`; }
-        await twait(1100);
-      } else if (total > 0 && free && TM.carry) { total *= TM.carry; tw().textContent = `${fmt(res.chain)} × ${TM.carry} = ${fmt(total)}`; await twait(700); }
+      const sticky = free && m.bomb && m.bomb.sticky;
+      if (total > 0 && (res.bsum || (free && TM.carry))) {
+        // the multipliers fly up to the win one by one and add up, then the win jumps
+        let mult = sticky ? TM.carry : 0;
+        const side = $('#tmult');
+        const show = () => { side.textContent = `×${mult}`; side.classList.remove('bump'); void side.offsetWidth; side.classList.add('bump'); };
+        if (mult) show();
+        for (const el of $$('#tgrid .tc.bx')) {
+          const v = +el.querySelector('em').textContent.slice(1);
+          el.classList.add('hit'); Snd.level();
+          await flyTo(el, side, `×${v}`);
+          mult += v; show(); await twait(160);
+        }
+        if (sticky) TM.carry = mult;
+        total = res.chain * mult;
+        Snd.bj();
+        await countTo(tw(), res.chain, total, 1400, v => `<span class="tstep">${fmt(res.chain)} × ${mult}</span>${fmt(v)}`);
+        await twait(500);
+      }
     }
     total = Math.round((total + res.scPay) * 100) / 100;
     if (res.sc >= (free ? m.sc.re : m.sc.need)) this.mark(t => t.classList.contains('sc'), 'hit');
@@ -998,7 +1048,7 @@ function makeStorm(forced) {
   while (out.length < k) { const n = Math.floor(Math.random() * 37); if (!out.some(z => z.n === n)) out.push({ n, m: STORM.mults[Math.floor(Math.random() * STORM.mults.length)] }); }
   return out;
 }
-const RL = { bets: {}, last: {}, chip: 0, spinning: false, hist: [], rot: 0, buyStorm: false, hist2: [] };
+const RL = { ball: null, bets: {}, last: {}, chip: 0, spinning: false, hist: [], rot: 0, buyStorm: false, hist2: [] };
 const rTotal = b => Object.values(b).reduce((a, v) => a + v, 0);
 const rStraight = b => Object.entries(b).filter(([k]) => k[0] === 'n').reduce((a, [, v]) => a + v, 0);
 const stormCost = () => Math.max(stop().min, Math.round(STORM.buy * rStraight(RL.bets)));
@@ -1029,6 +1079,52 @@ function boardHTML(tall) {
   ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => { h += cell(k, k === 'red' || k === 'black' ? '◆' : OUT[k][0], 'o vt ' + k, 2 + i * 2, 1, 2, 1); });
   return `<div class="rboard tall">${h}</div>`;
 }
+/* The spin. The result is drawn first (a fair 1 in 37), then the ball is flown to it: the wheel turns one way and
+   slows, the ball runs the other way round the rim, loses speed, drops off the track, rattles over the frets and
+   settles in the winning pocket, where it rides the wheel round. */
+const RSEG = 360 / 37;
+const ballXY = (a, r) => { const t = a * Math.PI / 180; return [100 + r * Math.sin(t), 100 - r * Math.cos(t)]; };
+function placeBall(a, r) { const b = $('#rball'); if (!b) return; const [x, y] = ballXY(a, r); b.setAttribute('cx', x.toFixed(2)); b.setAttribute('cy', y.toFixed(2)); }
+function ballRun(n) {
+  return new Promise(done => {
+    const wheel = $('#rwrot'); if (!wheel) return done();
+    wheel.style.transition = 'none';
+    const pocket = WORDER.indexOf(n) * RSEG, W0 = RL.rot;
+    const T = RM ? 600 : 7200, Tland = T * 0.68, Tdrop = T * 0.5;           // ms: whole spin, ball settles, ball leaves the rim
+    const Wtot = 360 * 3 + Math.random() * 360;                               // the wheel: about three and a half turns, slowing
+    const Wat = p => W0 + Wtot * (1 - Math.pow(1 - p, 2.2));
+    const B0 = RL.ball == null ? Math.random() * 360 : RL.ball;
+    const landAbs = Wat(Tland / T) + pocket;                                  // where the pocket is when the ball lands
+    let Btot = B0 - landAbs; Btot = ((Btot % 360) + 360) % 360 + 360 * 9;     // the ball: about nine turns the other way
+    const Bat = q => B0 - Btot * (1 - Math.pow(1 - q, 1.8));
+    const jit = [(Math.random() - 0.5) * 30, (Math.random() - 0.5) * 22, (Math.random() - 0.5) * 12];
+    let lastFret = null; const t0 = performance.now();
+    const frame = now => {
+      const t = Math.min(T, now - t0), p = t / T, w = Wat(p);
+      wheel.style.transform = `rotate(${w}deg)`;
+      let a, r;
+      if (t < Tland) {
+        const q = t / Tland;
+        a = Bat(q);
+        if (t < Tdrop) r = 93;
+        else {
+          // off the rim: falls inward, bounces off the frets a few times, each bounce smaller
+          const d = (t - Tdrop) / (Tland - Tdrop);
+          r = 93 - 26 * d + Math.abs(Math.sin(d * Math.PI * 3.5)) * 9 * (1 - d);
+          const k = Math.min(2, Math.floor(d * 3));
+          a += jit[k] * Math.sin(d * Math.PI * 3) * (1 - d);
+          const fret = Math.floor((a - w) / RSEG);
+          if (fret !== lastFret) { lastFret = fret; if (!RM) Snd.tick(); }
+        }
+      } else { a = w + pocket; r = 67; }
+      placeBall(a, r);
+      if (t < T) requestAnimationFrame(frame);
+      else { RL.rot = w % 360; RL.ball = (w + pocket) % 360; wheel.style.transform = `rotate(${RL.rot}deg)`; placeBall(RL.ball, 67); done(); }
+    };
+    let ticked = 0; const rim = setInterval(() => { if (++ticked > 14) clearInterval(rim); else if (!RM) Snd.tick(); }, 180);
+    requestAnimationFrame(frame);
+  });
+}
 ROOMS.roulette = {
   title: 'Roulette',
   enter() {
@@ -1036,7 +1132,7 @@ ROOMS.roulette = {
     const chips = stop().chips; if (!chips.includes(RL.chip)) RL.chip = chips[1];
     RL.bets = {}; RL.spinning = false; RL.buyStorm = false;
     $('#gbody').innerHTML = `<div class="rroom ${tall ? 'tall' : 'wide'}">
-      <div class="rtop"><div class="rwheel" id="rwheel">${wheelSVG()}<div class="rptr">▼</div><div class="rres" id="rres"></div></div>
+      <div class="rtop"><div class="rwheel" id="rwheel">${wheelSVG()}<div class="rres" id="rres"></div></div>
       <div class="rinfo"><div class="rhist" id="rhist"></div><div class="rstorminfo" id="rstorminfo"></div><div class="rwin" id="rwin"></div></div></div>
       ${boardHTML(tall)}
       <div class="rbar"><div class="rchips">${chips.map(v => `<button class="rcsel${v === RL.chip ? ' on' : ''}" data-g="chip:${v}">${chipHTML(v)}</button>`).join('')}</div>
@@ -1045,6 +1141,7 @@ ROOMS.roulette = {
       <details class="spay"><summary>Payouts and the storm</summary><p class="lbl">Straight number 35:1 · Dozen or column 2:1 · Red, black, odd, even, 1–18, 19–36 1:1. Single zero: zero loses every outside bet.</p><p class="lbl">⚡ The storm: about one spin in five, lightning strikes 1 to 5 numbers before the ball drops. A straight bet on a struck number pays ×50 to ×500 instead of 35:1. Buy the storm and it strikes on your next spin, for a quarter of your straight-up bets (at least the table minimum).</p></details></div>`;
     this.mark(); this.hist(); this.ui();
     const r = $('#rwrot'); r.style.transformOrigin = '100px 100px'; r.style.transform = `rotate(${RL.rot}deg)`;
+    if (RL.ball != null) placeBall(RL.ball, 67); else placeBall(0, 93);
   },
   held: () => RL.spinning,
   leave() { if (!RL.spinning) { S.bank += rTotal(RL.bets); RL.bets = {}; } },
@@ -1088,14 +1185,8 @@ ROOMS.roulette = {
       for (const z of storm) { await wait(550); const b = $(`.rb[data-k="n${z.n}"]`); if (b) { b.classList.add('struck'); b.querySelector('.rstorm').textContent = `×${z.m}`; } Snd.level(); $('#rstorminfo').innerHTML += `<span class="rz">${z.n} ×${z.m}</span>`; }
       await wait(500);
     } else $('#rstorminfo').innerHTML = '';
-    const n = Math.floor(Math.random() * 37), i = WORDER.indexOf(n), seg = 360 / 37;
-    RL.rot += 360 * 5 + (360 - ((RL.rot % 360) + i * seg) % 360);
-    const r = $('#rwrot'), ball = $('#rball');
-    r.style.transition = 'transform 4.6s cubic-bezier(.12,.6,.15,1)'; r.style.transform = `rotate(${RL.rot}deg)`;
-    ball.classList.add('spin');
-    for (let k = 0; k < 22; k++) setTimeout(() => Snd.tick(), 300 + k * k * 9);
-    await wait(4700);
-    ball.classList.remove('spin');
+    const n = Math.floor(Math.random() * 37);
+    await ballRun(n);
     RL.hist.unshift(n); this.hist();
     $('#rres').innerHTML = `<b class="${rcol(n)}">${n}</b>`;
     const win = rouletteWin(RL.bets, n, storm);

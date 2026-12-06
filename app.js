@@ -159,7 +159,7 @@ const SAY = {
 /* ---------- the route ---------- */
 const CITY = 'Mexico';
 const STOPS = [
-  { name: 'La Perla', where: 'Puerto Ámbar', scene: 'perla', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 2 },
+  { name: 'La Perla', where: 'Puerto Ámbar', scene: 'perla', decks: 4, h17: false, surrender: false, min: 25, max: 5000, side: 500, felt: '#0f6b43', acc: '#b8f25c', accink: '#10200a', chips: [5, 25, 100, 500, 1000], heat: 0, goal: { lessons: 2, bank: 250000 },
     dealer: { n: 'Rosa', c: '#b8f25c', look: { skin: 2, hair: 'bun', hc: '#d4d4dc', shirt: '#111', vest: 1, build: 0.95, glasses: 1 } },
     intro: [[VERA, `“Four decks, cut at three quarters. Count every card, bet the count, play the book. That's all it ever was.”`, 'perla']] },
   { name: 'Casino Frontera', where: 'Tijuana', scene: 'tijuana', decks: 4, h17: true, surrender: false, min: 25, max: 5000, side: 1000, felt: '#7a1530', acc: '#ff8a73', accink: '#2a0a05', chips: [25, 100, 500, 1000, 5000], heat: 0.6, goal: { profit: 5000 },
@@ -208,7 +208,7 @@ function kellyBet(t, bank) {
 
 /* The first night is Grandpa's rules, no tests. hot: hands only count at a spotter's table. */
 const LESSONS = [
-  { t: 'Answer the call', hands: 2, hot: true, k: 'Bet the number, play the glowing move', x: '“Sit where the count is. Bet what it tells you. Play every hand by the book.”' },
+  { t: 'Answer the call', hands: 4, hot: true, k: 'Bet the number, play the glowing move', x: '“Sit where the count is. Bet what it tells you. Play every hand by the book.”' },
   { t: 'Walk, then skip', hands: 2, hot: true, walk: true, k: 'Walk the floor, skip to the next call, play it', x: '“Good shoe, you sit down. Bad shoe, you get up. Never fall in love with a chair.”' }
 ];
 const curLesson = () => LESSONS[S.tut] || { hands: 0, hot: false, t: '', k: '', x: '' };
@@ -449,6 +449,8 @@ const save = () => {
 const unlocked = i => i === 0 || S.prog[i - 1].done;
 const tut = () => S.stop === 0 && !S.prog[0].done;
 const exam = () => false;
+// Grandpa's two lessons: strict rules (bet his number, walk when it's cold). After them, La Perla is yours to play.
+const drill = () => tut() && S.tut < LESSONS.length;
 const signalsOn = () => S.stage !== 'opener';
 const assist = () => S.mode === 'coach';
 const countVisible = () => true; // the exact count is shown at every table, always
@@ -651,7 +653,7 @@ function kidnap() {
 // odd on the panel is the true chance from what is left in that shoe.
 function rigHot(t) {
   freshShoe(t);
-  const left = { lo: 6, mid: 24, hi: 36 }, have = { lo: 0, mid: 0, hi: 0 }, keep = [], gone = [];
+  const left = { lo: 14, mid: 34, hi: 50 }, have = { lo: 0, mid: 0, hi: 0 }, keep = [], gone = [];
   const band = c => { const v = E.val(c.r); return v <= 6 ? 'lo' : v <= 9 ? 'mid' : 'hi'; };
   for (const c of t.shoe.sort(() => Math.random() - 0.5)) { const b = band(c); if (have[b] < left[b]) { have[b]++; keep.push(c); } else gone.push(c); }
   t.shoe = keep; gone.forEach(c => { t.rc += E.hilo(c.r); t.mem[E.val(c.r)]++; });
@@ -878,8 +880,8 @@ const betTarget = () => S.stage === 'opener' ? Math.floor(kellyBet(tc()) / 100) 
 const curBet = () => phase === 'bet' ? S.bets.main : R ? R.hands[0].bet / (R.hands[0].dbl ? 2 : 1) : 0;
 const atCrew = () => !!T().host;
 const cold = () => atCrew() && tc() < 1;
-const mustBet = () => tut() && !exam() && phase === 'bet' && !cold() && S.bets.main !== betTarget();
-const mustWalk = () => tut() && !exam() && phase === 'bet' && cold();
+const mustBet = () => drill() && phase === 'bet' && !cold() && S.bets.main !== betTarget();
+const mustWalk = () => drill() && phase === 'bet' && cold();
 const waitSignal = () => tut() && !exam() && S.stage !== 'opener' && curLesson().hot && !atCrew();
 function betCall() {
   const tg = betTarget(), cur = curBet();
@@ -963,6 +965,7 @@ function oddsHTML() {
 function goalHTML(i) {
   const g = STOPS[i].goal, p = S.prog[i], out = [];
   if (g.lessons) out.push([`Training`, Math.min(S.tut, g.lessons), g.lessons, `${Math.min(S.tut, g.lessons)} / ${g.lessons}`]);
+  if (g.bank) out.push([`Turn ${fmt(25000)} into ${fmt(g.bank)}`, Math.max(0, S.bank - 25000), g.bank - 25000, `${short(S.bank)} / ${short(g.bank)}`]);
   if (g.profit) out.push(['Take ' + fmt(g.profit) + ' from the house', Math.max(0, p.profit), g.profit, fmt(Math.max(0, Math.floor(p.profit))) + ' / ' + fmt(g.profit)]);
   if (g.book) out.push([`${g.book} book moves`, p.book, g.book, `${Math.min(p.book, g.book)} / ${g.book}`]);
   if (g.hands) out.push([`Play ${g.hands} hands`, p.hands || 0, g.hands, `${Math.min(p.hands || 0, g.hands)} / ${g.hands}`]);
@@ -996,6 +999,7 @@ function renderRail() {
   if (S.stage === 'opener') html += `<div class="card2 lesson"><span class="kick">La Perla · hand ${Math.min(S.openN + 1, OPEN_HANDS)} of ${OPEN_HANDS}</span><h3>A shoe you watched from the shuffle</h3><span class="lbl">You remember every card that came out. Bet what the math says, play the move with the best odds.</span><div class="bar2"><i style="width:${100 * S.openN / OPEN_HANDS}%"></i></div></div>`;
   else if (tut()) {
     const L = curLesson();
+    if (!L.hands) html += `<div class="card2"><span class="kick">Don Severo's test</span>${goalHTML(0)}<span class="lbl">Keep playing the calls, or end the night to skip ahead.</span></div>`;
     if (L.hands) html += `<div class="card2 lesson"><span class="kick">${exam() ? 'Final exam' : `Training ${S.tut + 1} of ${LESSONS.length}`}</span><h3>${L.t}</h3><div class="key">${L.k}</div><span class="lbl">${L.x}</span><div class="bar2"><i style="width:${100 * S.tutHands / L.hands}%"></i></div></div>`;
   } else html += `<div class="card2"><span class="kick">${esc(stop().name)}</span>${S.prog[S.stop].done ? '<span class="lbl">Mission complete. Play on, or open the map.</span>' : goalHTML(S.stop)}</div>`;
   if ((phase === 'play' || phase === 'ins') && assist() && !tut()) {
@@ -1072,7 +1076,7 @@ function doubleBets() {
   S.bank -= sum; Snd.chip(); save(); render();
 }
 function rebet() {
-  if (tut() && !exam()) S.last = { main: betTarget(), pp: S.last.pp || 0, t3: S.last.t3 || 0 };
+  if (drill()) S.last = { main: betTarget(), pp: S.last.pp || 0, t3: S.last.t3 || 0 };
   const c = stop(), l = S.last, sum = l.main + l.pp + l.t3;
   if (S.bets.main + S.bets.pp + S.bets.t3 > 0) return;
   if (l.main < c.min || l.main > c.max || S.backed === S.stop) return;
@@ -1524,6 +1528,10 @@ function closeModal(v) { $('#modal').hidden = true; const cb = modalCb; modalCb 
 /* ---------- missions and the route ---------- */
 const TEST_GOAL = 250000, FUND = 100000;
 // The first night is played for real. The next six weeks of the same system are told, not dealt.
+function skipTest() {
+  if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
+  refund(); S.bank = Math.max(S.bank, TEST_GOAL); save(); checkMission();
+}
 function timeSkip() {
   storySeq([
     [OLD.rosa, `Señor. Sixty years I've dealt here. One other man tapped the felt like you. Walt.`, 'perla'],
@@ -1592,7 +1600,7 @@ function backedOff() {
 function checkMission() {
   const i = S.stop, p = S.prog[i], g = STOPS[i].goal;
   if (p.done) return;
-  if ((!g.profit || p.profit >= g.profit) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
+  if ((!g.profit || p.profit >= g.profit) && (!g.bank || S.bank >= g.bank) && (!g.lessons || S.tut >= g.lessons) && (!g.book || p.book >= g.book) && (!g.checks || p.checks >= g.checks)) {
     p.done = true; save();
     Snd.level(); confetti(110);
     if (i === 0) { timeSkip(); return; }
@@ -1772,7 +1780,7 @@ document.addEventListener('click', e => {
   if (a === 'table') { view = 'table'; render(); return; }
   if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 25000))); if (!amt || phase !== 'bet' || tut()) return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); addChat(BOSS, S.debt ? `${fmt(amt)} received. You still owe me ${fmt(S.debt)}.` : 'Paid in full. You are a free man. A rich one, if you stay.', 'crewmsg'); if (!S.debt) checkEnding(); save(); render(); return; }
   if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } $('#map').hidden = true; refund(); endNight(() => { save(); showTitle(); }); return; }
-  if (a === 'endnight') { if (tut()) { toast('Finish tonight first.'); return; } endNight(null); return; }
+  if (a === 'endnight') { if (tut()) { if (drill()) { toast('Finish Grandpa\'s lessons first.'); return; } skipTest(); return; } endNight(null); return; }
   if (a === 'deal') deal();
   else if (a === 'clear') clearBets();
   else if (a === 'x2') doubleBets();
