@@ -547,7 +547,12 @@ function tickTables() {
   if (changed || me.shufUntil) { renderCrew(); renderFeltTop(); renderFloor(); if (me.shufUntil) renderDock(); }
 }
 function fastForward() {
-  if (phase !== 'bet' || busy || !signalsOn() || tables.some(x => x.sig) || dlgOpen()) return;
+  if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; }
+  if (!signalsOn()) { toast('Finish this shoe first.'); return; }
+  if (dlgOpen()) return;
+  const live = tables.find(x => x.sig && x !== T());
+  if (live) { toast(`${live.host ? live.host.short : live.name} is already calling: ${live.name}.`); return; }
+  tables.forEach(x => { if (x === T()) x.sig = null; });
   let rounds = 0;
   for (; rounds < 400 && !tables.some(x => x.sig); rounds++) {
     for (const t of tables) {
@@ -559,7 +564,7 @@ function fastForward() {
       r.seen.forEach(c => { t.rc += E.hilo(c.r); });
       t.last = r.seen.slice(-5);
       if (t.shoe.length < cutOf(t)) { t.shufUntil = 1; continue; }
-      if ((t.host || !tut()) && tcOf(t) >= hotLine() && tcOf(t) > tc() && !(tut() && curLesson().hot && at > 0)) { signal(t); break; }
+      if ((t.host || !tut()) && tcOf(t) >= hotLine()) { signal(t); break; }
     }
   }
   tables.forEach(t => { if (t.shufUntil === 1) t.shufUntil = Date.now() + 1500; t.nextAt = Date.now() + 2000; });
@@ -880,7 +885,7 @@ function renderTable() {
   $$('.spot').forEach(b => {
     const k = b.dataset.spot, a = amts[k];
     b.disabled = phase !== 'bet';
-    const r = R && R.side[k] ? R.side[k] : null;
+    const r = R && phase !== 'bet' && R.side[k] ? R.side[k] : null;
     const shown = r && r.win ? (r.shown != null ? r.shown : r.win) : a;
     b.querySelector('.amt').innerHTML = shown ? chipHTML(topChip(shown), 'mini') + `<span class="ct">${fmt(shown)}</span>` : '';
     b.classList.toggle('hitw', !!(r && r.win));
