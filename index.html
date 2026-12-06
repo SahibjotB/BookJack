@@ -61,7 +61,12 @@ main{flex:1;min-height:0;padding:10px max(2.4vw,14px) 12px;max-width:1400px;widt
 .tm .openav{background:none;border:2px dashed #ffffff55;box-sizing:border-box}
 .tablewrap{grid-area:felt;min-height:0;position:relative;border-radius:28px;padding:8px;display:flex;container-type:size;background:linear-gradient(160deg,#3a2a22,#1a120e);box-shadow:0 30px 60px #000a,inset 0 1px 0 #ffffff22}
 .dock{grid-area:dock;display:grid;gap:8px;justify-items:center}
-.rail{grid-area:rail;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto}
+.rail{grid-area:rail;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.rail>.card2{flex:none}
+.whisper{position:absolute;left:50%;bottom:30%;transform:translate(-50%,10px);display:flex;gap:10px;align-items:center;max-width:min(520px,86%);background:#0b0a10e6;border:1px solid #b8f25c66;border-radius:16px;padding:8px 14px 8px 8px;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;z-index:6;box-shadow:0 10px 30px #000a}
+.whisper.on{opacity:1;transform:translate(-50%,0)}
+.whisper .av{width:36px;height:36px;flex:none}
+.whisper span{display:grid;gap:2px;font-size:13px;line-height:1.35}.whisper b{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#b8f25c}
 .morebtn{display:none}
 .howbtn{margin-left:auto;font-size:12px;font-weight:800;color:var(--acc);background:none;border:0;cursor:pointer;text-decoration:underline}
 

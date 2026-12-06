@@ -722,7 +722,13 @@ function dealerSay(text) {
   addChat({ ...d, short: d.n + ' (dealer)' }, text);
   if (view === 'table') bubbleAt($('#dtag'), text, 'dealer');
 }
-function veraSay(text) { addChat({ ...VERA, short: 'Grandpa (in your head)' }, text, 'crewmsg'); }
+function veraSay(text) {
+  const felt = $('#felt'); if (!felt) return;
+  let w = $('#whisper'); if (!w) { w = document.createElement('div'); w.id = 'whisper'; w.className = 'whisper'; felt.appendChild(w); }
+  w.innerHTML = `${avatar(VERA)}<span><b>Grandpa, in your head</b>${esc(text)}</span>`;
+  w.classList.remove('on'); void w.offsetWidth; w.classList.add('on');
+  clearTimeout(veraSay.h); veraSay.h = setTimeout(() => w.classList.remove('on'), 6500);
+}
 
 /* ---------- cards ---------- */
 const SUITN = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
@@ -1020,12 +1026,19 @@ function renderRail() {
     html += last ? `<div class="card2 miss"><span class="lbl">Missed</span><div><b>${last.you}</b> → book says <b>${last.book}</b></div><span class="lbl">${last.why}</span></div>`
       : `<div class="card2 hit"><b>All book moves</b><span class="lbl">${R.dec.length} of ${R.dec.length}</span></div>`;
   }
-  html += `<div class="card2 talk"><span class="kick">Table talk</span><div class="log" id="log">${chat.map(msgHTML).join('')}</div></div>`;
-  const acc = S.stats.dec ? Math.round(100 * S.stats.ok / S.stats.dec) : 0;
-  html += `<div class="card2"><div class="trio"><div><b>${acc}%</b><span>Book</span></div><div><b>${S.best}</b><span>Best streak</span></div><div><b>${S.stats.hands}</b><span>Hands</span></div></div></div>`;
   $('#rail').innerHTML = html;
-  const log = $('#log'); if (log) log.scrollTop = log.scrollHeight;
+  fitRail();
 }
+// The side panel always fits the screen: when it would overflow, the least important cards step aside.
+function fitRail() {
+  const rail = $('#rail'); if (!rail || innerWidth <= 900) return;
+  const order = ['.memory', '.odds', '.card2.hit, .card2.miss', '.card2.lesson ~ .card2, .card2:last-child:not(.prime):not(.signal):not(.moveodds)'];
+  for (const sel of order) {
+    if (rail.scrollHeight <= rail.clientHeight + 1) return;
+    const el = rail.querySelector(sel); if (el) el.remove();
+  }
+}
+addEventListener('resize', () => { if (typeof S !== 'undefined' && S) fitRail(); });
 function renderDock() {
   const c = stop(), t = T();
   $('#rack').innerHTML = c.chips.map(v => `<button class="chip" style="--c:${CHIP[v][0]};--t:${CHIP[v][1]}" data-chip="${v}" aria-pressed="${S.chip === v}" aria-label="${fmt(v)} chip"><span>${chipLabel(v)}</span></button>`).join('');
@@ -1708,7 +1721,7 @@ function setHTML() {
 function buyBiz(id) {
   const b = BIZ.find(x => x.id === id); if (!b || S.biz.includes(id) || S.bank < b.cost || cleared() < b.need || phase !== 'bet' || busy) return;
   S.bank -= b.cost; S.biz.push(id); Snd.stack(10); confetti(60); save(); render(); openMap('biz');
-  addChat(BOSS, `${b.n}. Good. Make it pay.`, 'crewmsg');
+  toast(`Don Severo: ${b.n}. Good. Make it pay.`);
 }
 /* ---------- the end of the night: XP and money from the table, then the bonus ---------- */
 function nightBonus() {
@@ -1804,7 +1817,7 @@ document.addEventListener('click', e => {
   if (a === 'map') { openMap(); return; }
   if (a === 'floor') { view = 'floor'; render(); return; }
   if (a === 'table') { view = 'table'; render(); return; }
-  if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 25000))); if (!amt || phase !== 'bet' || tut()) return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); addChat(BOSS, S.debt ? `${fmt(amt)} received. You still owe me ${fmt(S.debt)}.` : 'Paid in full. You are a free man. A rich one, if you stay.', 'crewmsg'); if (!S.debt) checkEnding(); save(); render(); return; }
+  if (a === 'pay') { const amt = Math.max(0, Math.min(S.debt, Math.floor(S.bank - 25000))); if (!amt || phase !== 'bet' || tut()) return; S.bank -= amt; S.debt -= amt; S.paid += amt; Snd.level(); confetti(S.debt ? 40 : 160); toast(S.debt ? `Don Severo: ${fmt(amt)} received. You still owe me ${fmt(S.debt)}.` : 'Don Severo: Paid in full. You are a free man.'); if (!S.debt) checkEnding(); save(); render(); return; }
   if (a === 'menu') { if (phase !== 'bet' || busy) { toast('Finish this hand first.'); return; } $('#map').hidden = true; refund(); endNight(() => { save(); showTitle(); }); return; }
   if (a === 'endnight') { if (tut()) { if (drill()) { toast('Finish Grandpa\'s lessons first.'); return; } skipTest(); return; } endNight(null); return; }
   if (a === 'deal') deal();
@@ -1813,7 +1826,7 @@ document.addEventListener('click', e => {
   else if (a === 'ins1') insurance(true, t);
   else if (a === 'ins0') insurance(false, t);
   else if (a === 'hint' && R) { const ad = advice(); if (ad) { R.hinted = true; R.hint = NAMES[ad.move]; renderRail(); } }
-  else if (a === 'stake') { const amt = Math.max(1000, stop().min * 40); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); addChat(BOSS, `Another ${fmt(got)}. Last time, genius. Bet the count.`, 'crewmsg'); }); }
+  else if (a === 'stake') { const amt = Math.max(1000, stop().min * 40); Monetize.stake(amt, got => { S.bank += got; save(); render(); coins($('#bar'), 12); toast(`Don Severo: another ${fmt(got)}. Last time. Bet the count.`); }); }
   else if (a === 'disguise') {
     const fee = stop().min * 10;
     if (S.bank < fee) { toast('Not enough for a disguise.'); return; }
